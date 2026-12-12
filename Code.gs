@@ -52,6 +52,9 @@ function handleApiRequest(action, payload) {
       case 'verwijderRit':
         result = verwijderRit(payload.id);
         break;
+      case 'bewerkRit':
+        result = bewerkRit(payload);
+        break;
       case 'verwijderRitReeks':
         result = verwijderRitReeks(payload);
         break;
@@ -640,6 +643,104 @@ function slaRitOp(rit) {
 
   SpreadsheetApp.flush();
   return eersteRow || { aantalRegels: datums.length };
+}
+
+
+function bewerkRit(payload) {
+  ensureSheetsExist();
+  const ss = getTargetSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.VERVOER);
+  const agendaSheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
+  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
+  const nu = new Date();
+  const aangemaaktOp = Utilities.formatDate(nu, tz, 'yyyy-MM-dd HH:mm:ss');
+
+  const id = String(payload.id || '').trim();
+  if (!id) throw new Error('Geen rit-ID opgegeven om op te slaan.');
+
+  const values = sheet.getDataRange().getValues();
+  const vHeaders = values.length ? values[0].map(v => String(v || '').trim()) : [];
+
+  let foundRowIdx = -1;
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][0]).trim() === id) {
+      foundRowIdx = i + 1;
+      break;
+    }
+  }
+  if (foundRowIdx === -1) throw new Error('Rit niet gevonden in tabblad Vervoer: ' + id);
+
+  const existingRow = values[foundRowIdx - 1];
+  const serieId = payload.serieId !== undefined ? String(payload.serieId || '') : String(existingRow[vHeaders.indexOf('serieId')] || '');
+  const datum = formatDateStr(payload.datum || existingRow[vHeaders.indexOf('datum')], tz);
+  const bedrijf = String(payload.bedrijf !== undefined ? payload.bedrijf : 'Prive').trim();
+  const vervoerder = String(payload.vervoerder !== undefined ? payload.vervoerder : 'Luuk').trim();
+  const vanNaar = String(payload.vanNaar !== undefined ? payload.vanNaar : '').trim();
+  const afspraakTijd = String(payload.afspraakTijd !== undefined ? payload.afspraakTijd : '').trim();
+  const startTijd = String(payload.startTijd !== undefined ? payload.startTijd : '').trim();
+  const stopTijd = String(payload.stopTijd !== undefined ? payload.stopTijd : '').trim();
+  const tussenstops = String(payload.tussenstops !== undefined ? payload.tussenstops : '').trim();
+  const kenteken = String(payload.kenteken !== undefined ? payload.kenteken : '').trim().toUpperCase();
+  const herhaling = String(payload.herhaling !== undefined ? payload.herhaling : 'Geen').trim();
+  const eindDatumHerhaling = formatDateStr(payload.eindDatumHerhaling !== undefined ? payload.eindDatumHerhaling : '', tz);
+
+  leerVervoerOptie(ss, 'vervoerstype', bedrijf);
+  leerVervoerOptie(ss, 'vervoerder', vervoerder);
+  leerVervoerOptie(ss, 'route', vanNaar);
+
+  const rowMap = {
+    id: id,
+    serieId: serieId,
+    datum: datum,
+    bedrijf: bedrijf,
+    vervoerder: vervoerder,
+    vanNaar: vanNaar,
+    afspraakTijd: afspraakTijd,
+    startTijd: startTijd,
+    stopTijd: stopTijd,
+    tussenstops: tussenstops,
+    kenteken: kenteken,
+    herhaling: herhaling,
+    eindDatumHerhaling: eindDatumHerhaling,
+    aangemaaktOp: aangemaaktOp
+  };
+
+  const newRowValues = vHeaders.map((h, idx) => (h in rowMap) ? rowMap[h] : existingRow[idx]);
+  sheet.getRange(foundRowIdx, 1, 1, vHeaders.length).setValues([newRowValues]);
+
+  // Update bijbehorende regel in Agenda indien aanwezig
+  const routeLabel = vanNaar ? vanNaar : vervoerder;
+  const titel = bedrijf + ': ' + routeLabel + (kenteken ? ' (' + kenteken + ')' : '');
+  const beginAgenda = afspraakTijd || startTijd;
+  const eindAgenda = stopTijd || startTijd || afspraakTijd;
+  const heleDag = !beginAgenda;
+  const extraInfo = [
+    afspraakTijd ? ('Afspraak: ' + afspraakTijd) : '',
+    startTijd ? ('Start: ' + startTijd) : '',
+    stopTijd ? ('Stop: ' + stopTijd) : '',
+    tussenstops ? ('Stops: ' + tussenstops) : ''
+  ].filter(Boolean).join(' | ');
+
+  const agValues = agendaSheet.getDataRange().getValues();
+  const targetAgId = 'AF-' + id;
+  for (let j = 1; j < agValues.length; j++) {
+    if (String(agValues[j][0]).trim() === targetAgId) {
+      agendaSheet.getRange(j + 1, 3, 1, 8).setValues([[
+        datum,
+        heleDag ? '' : beginAgenda,
+        heleDag ? '' : eindAgenda,
+        heleDag,
+        titel,
+        'Vervoer',
+        herhaling,
+        extraInfo || ('Vervoerder: ' + vervoerder)
+      ]]);
+      break;
+    }
+  }
+
+  SpreadsheetApp.flush();
+  return { id, datum, bedrijf, vervoerder, vanNaar, afspraakTijd, startTijd, stopTijd, tussenstops, kenteken, herhaling, eindDatumHerhaling };
 }
 
 function verwijderRit(id) {
