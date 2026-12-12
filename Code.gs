@@ -1367,7 +1367,7 @@ function slaDialyseOp(payload) {
   const verplegingNaam = String(payload.verpleging || '').trim();
   if (verplegingNaam) leerVerplegingNaam(ss, verplegingNaam);
 
-  const datums = genVoorHerhaling(basisDatum, herhaling, payload.eindDatumHerhaling || '');
+  const datums = genereerHerhaalData(basisDatum, payload.eindDatumHerhaling || '', herhaling, tz);
   const serieId = datums.length > 1 ? ('DLSER-' + Utilities.getUuid().slice(0, 8)) : '';
   const headers = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0].map(v => String(v || '').trim());
 

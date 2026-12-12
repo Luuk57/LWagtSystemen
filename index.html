@@ -2006,30 +2006,43 @@
 
           <div id="bloeddruk-sub-grafiek" class="card" style="display:none;">
             <div class="pos-top">
-              <h3 style="margin:0;">Grafiek Bloeddruk</h3>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <select id="bdMetricSelect" onchange="renderBloeddrukGrafiek()" style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-weight:700;">
-                  <option value="systolisch">Bovendruk (mmHg)</option>
-                  <option value="diastolisch">Onderdruk (mmHg)</option>
-                  <option value="pols">Pols (bpm)</option>
-                </select>
-                <button type="button" id="bdPeriod-week" class="btn-primary" onclick="setBloeddrukGrafiekPeriode('week')">Week</button>
-                <button type="button" id="bdPeriod-maand" class="btn-secondary" onclick="setBloeddrukGrafiekPeriode('maand')">Maand</button>
-                <button type="button" id="bdPeriod-jaar" class="btn-secondary" onclick="setBloeddrukGrafiekPeriode('jaar')">Jaar</button>
+              <div>
+                <h3 style="margin:0;">Grafiek Bloeddruk &amp; Hartslag</h3>
+                <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:13px;font-weight:700;">
+                  <span style="display:inline-flex;align-items:center;gap:6px;color:#dc2626;">
+                    <span style="display:inline-block;width:14px;height:4px;border-radius:2px;background:#dc2626;"></span>
+                    Bovendruk (mmHg)
+                  </span>
+                  <span style="display:inline-flex;align-items:center;gap:6px;color:#2563eb;">
+                    <span style="display:inline-block;width:14px;height:4px;border-radius:2px;background:#2563eb;"></span>
+                    Onderdruk (mmHg)
+                  </span>
+                  <span style="display:inline-flex;align-items:center;gap:6px;color:#16a34a;">
+                    <span style="display:inline-block;width:14px;height:4px;border-radius:2px;background:#16a34a;"></span>
+                    Hartslag (bpm)
+                  </span>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <button type="button" id="bdPeriod-week" class="btn-primary" onclick="setBloeddrukGrafiekPeriode('week')">Week (7)</button>
+                <button type="button" id="bdPeriod-maand" class="btn-secondary" onclick="setBloeddrukGrafiekPeriode('maand')">Maand (14)</button>
+                <button type="button" id="bdPeriod-jaar" class="btn-secondary" onclick="setBloeddrukGrafiekPeriode('jaar')">Jaar (30)</button>
               </div>
             </div>
             <div class="chart-layout">
               <div class="chart-today-box">
                 <div>
                   <div style="font-size:12px;font-weight:800;color:var(--muted);">LAATSTE METING</div>
-                  <div id="bdChartTodayDate" style="font-size:14px;font-weight:700;margin-top:2px;"></div>
-                  <div id="bdChartTodayVal" class="chart-big-num" style="color:#dc2626;">-</div>
-                  <div id="bdChartTodaySub" style="font-size:13px;color:var(--muted);font-weight:600;"></div>
+                  <div id="bdChartTodayDate" style="font-size:13px;font-weight:700;margin-top:2px;">Geen meting</div>
+                  <div id="bdChartTodayVal" class="chart-big-num" style="color:#dc2626;font-size:26px;">-</div>
+                  <div id="bdChartTodaySub" style="font-size:13px;color:var(--muted);font-weight:700;margin-top:4px;"></div>
                 </div>
               </div>
-              <div>
-                <div id="bdChartTitle" style="font-size:14px;font-weight:800;margin-bottom:4px;">Recente metingen</div>
-                <div id="bdChartBars" class="chart-bars-wrap"></div>
+              <div style="min-width:0;">
+                <div id="bdChartTitle" style="font-size:14px;font-weight:800;margin-bottom:6px;">Bovendruk, onderdruk &amp; hartslag</div>
+                <div id="bdLineChartWrap" style="width:100%;overflow-x:auto;background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:10px;">
+                  <svg id="bdLineSvg" viewBox="0 0 760 270" style="width:100%;min-width:440px;height:auto;display:block;"></svg>
+                </div>
               </div>
             </div>
           </div>
@@ -4637,48 +4650,127 @@
     }
 
     function renderBloeddrukGrafiek() {
-      const metric = document.getElementById('bdMetricSelect')?.value || 'systolisch';
-      const unit = (metric === 'pols') ? 'bpm' : 'mmHg';
-      const labels = {
-        systolisch: 'Bovendruk (mmHg)',
-        diastolisch: 'Onderdruk (mmHg)',
-        pols: 'Pols (bpm)'
-      };
-      const entries = (state.bloeddrukEntries || []).filter(m => Number(m[metric] || 0) > 0);
-      const last = entries.length ? entries[entries.length - 1] : null;
+      const allEntries = (state.bloeddrukEntries || []).filter(m =>
+        Number(m.systolisch || 0) > 0 || Number(m.diastolisch || 0) > 0 || Number(m.pols || 0) > 0
+      );
+      const last = allEntries.length ? allEntries[allEntries.length - 1] : null;
 
       const tDate = document.getElementById('bdChartTodayDate');
       const tVal = document.getElementById('bdChartTodayVal');
       const tSub = document.getElementById('bdChartTodaySub');
       if (tDate) tDate.textContent = last ? `${last.datum} ${last.tijd || ''}` : 'Geen meting';
-      if (tVal) tVal.textContent = last ? `${Number(last[metric])} ${unit}` : '-';
-      if (tSub) tSub.textContent = last ? `${labels[metric]} • ${last.moment}` : labels[metric];
+      if (tVal) {
+        tVal.textContent = last
+          ? `${Number(last.systolisch || 0)}/${Number(last.diastolisch || 0)}`
+          : '-';
+      }
+      if (tSub) {
+        tSub.textContent = last
+          ? `Hartslag: ${Number(last.pols || 0) || '-'} bpm • ${last.moment || ''}`
+          : 'Bovendruk / Onderdruk & Hartslag';
+      }
 
-      const barsWrap = document.getElementById('bdChartBars');
+      const svg = document.getElementById('bdLineSvg');
       const titleEl = document.getElementById('bdChartTitle');
-      if (!barsWrap) return;
-      barsWrap.innerHTML = '';
+      if (!svg) return;
 
       const periode = state.bloeddrukGrafiekPeriode || 'week';
-      const lim = periode === 'week' ? 7 : (periode === 'maand' ? 14 : 20);
-      if (titleEl) titleEl.textContent = `${labels[metric]} (laatste ${lim} metingen)`;
+      const lim = periode === 'week' ? 7 : (periode === 'maand' ? 14 : 30);
+      if (titleEl) {
+        titleEl.textContent = `Lijngrafiek — laatste ${lim} metingen (Bovendruk, Onderdruk & Hartslag)`;
+      }
 
-      const slice = entries.slice(-lim);
-      const maxVal = Math.max(...slice.map(x => Number(x[metric] || 0)), 100);
-      slice.forEach(m => {
-        const val = Number(m[metric] || 0);
-        const k = getBloeddrukKleurInfo(m.systolisch, m.diastolisch, m.pols);
-        const barColor = k.cls === 'bd-red' ? '#dc2626' : (k.cls === 'bd-orange' ? '#ea580c' : '#16a34a');
-        const col = document.createElement('div');
-        col.className = 'chart-col';
-        const hPct = Math.round((val / maxVal) * 165);
-        col.innerHTML = `
-          <div class="chart-val">${val}</div>
-          <div class="chart-bar" style="height:${Math.max(3, hPct)}px;background:${barColor};"></div>
-          <div class="chart-lbl">${m.datum.slice(5)}</div>
+      const slice = allEntries.slice(-lim);
+      const W = 760, H = 270;
+      const padL = 44, padR = 20, padT = 22, padB = 38;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      if (!slice.length) {
+        svg.innerHTML = `
+          <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff" rx="8" />
+          <text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#6b7280" font-size="14" font-family="sans-serif">
+            Nog geen bloeddruk- en hartslagmetingen beschikbaar voor de lijngrafiek.
+          </text>
         `;
-        barsWrap.appendChild(col);
+        return;
+      }
+
+      const vals = [];
+      slice.forEach(m => {
+        if (Number(m.systolisch || 0) > 0) vals.push(Number(m.systolisch));
+        if (Number(m.diastolisch || 0) > 0) vals.push(Number(m.diastolisch));
+        if (Number(m.pols || 0) > 0) vals.push(Number(m.pols));
       });
+
+      const rawMin = vals.length ? Math.min(...vals) : 40;
+      const rawMax = vals.length ? Math.max(...vals) : 180;
+      const minY = Math.max(0, Math.floor((rawMin - 15) / 10) * 10);
+      const maxY = Math.max(minY + 40, Math.ceil((rawMax + 15) / 10) * 10);
+
+      const xPos = (idx) => {
+        if (slice.length === 1) return padL + plotW / 2;
+        return padL + (idx / (slice.length - 1)) * plotW;
+      };
+      const yPos = (val) => {
+        const clamped = Math.max(minY, Math.min(maxY, Number(val)));
+        return padT + plotH - ((clamped - minY) / (maxY - minY)) * plotH;
+      };
+
+      const gridLines = 5;
+      let gridSvg = `<rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff" rx="8" />`;
+      for (let g = 0; g <= gridLines; g++) {
+        const ratio = g / gridLines;
+        const y = padT + plotH - ratio * plotH;
+        const tickVal = Math.round(minY + ratio * (maxY - minY));
+        gridSvg += `
+          <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#e5e7eb" stroke-width="1" stroke-dasharray="${g === 0 ? '0' : '4,4'}" />
+          <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#6b7280" font-size="11" font-family="sans-serif">${tickVal}</text>
+        `;
+      }
+
+      const buildSeries = (key, color) => {
+        const pts = [];
+        slice.forEach((m, idx) => {
+          const v = Number(m[key] || 0);
+          if (v > 0) {
+            pts.push({ x: xPos(idx), y: yPos(v), val: v, m: m });
+          }
+        });
+        if (!pts.length) return '';
+
+        const polyPoints = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+        let s = `<polyline fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${polyPoints}" />`;
+        pts.forEach((p, idx) => {
+          const showLabel = (slice.length <= 14) || (idx % 2 === 0) || (idx === pts.length - 1);
+          const lblDy = (key === 'systolisch') ? -9 : (key === 'diastolisch' ? 14 : -9);
+          s += `
+            <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="${color}" stroke="#ffffff" stroke-width="1.5">
+              <title>${p.m.datum} ${p.m.tijd || ''} — ${p.val}</title>
+            </circle>
+            ${showLabel ? `<text x="${p.x.toFixed(1)}" y="${(p.y + lblDy).toFixed(1)}" text-anchor="middle" fill="${color}" font-size="10.5" font-weight="700" font-family="sans-serif">${p.val}</text>` : ''}
+          `;
+        });
+        return s;
+      };
+
+      let xLabelsSvg = '';
+      slice.forEach((m, idx) => {
+        const showX = (slice.length <= 14) || (idx % 3 === 0) || (idx === slice.length - 1);
+        if (!showX) return;
+        const x = xPos(idx);
+        const dateShort = String(m.datum || '').slice(5);
+        const timeShort = m.tijd ? ` ${String(m.tijd).slice(0, 5)}` : '';
+        xLabelsSvg += `
+          <text x="${x.toFixed(1)}" y="${H - 12}" text-anchor="middle" fill="#374151" font-size="10.5" font-weight="600" font-family="sans-serif">${escapeHtml(dateShort + timeShort)}</text>
+        `;
+      });
+
+      const sysLine = buildSeries('systolisch', '#dc2626');
+      const diaLine = buildSeries('diastolisch', '#2563eb');
+      const polsLine = buildSeries('pols', '#16a34a');
+
+      svg.innerHTML = gridSvg + sysLine + diaLine + polsLine + xLabelsSvg;
     }
 
     async function bdSaveMeting() {
