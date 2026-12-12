@@ -1,4 +1,3 @@
-const SPREADSHEET_ID = SpreadsheetApp.getActiveSpreadsheet().getId();
 const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzX8AiBfvfHChK6Fo4qBXN0hasaMhwc63UbgPJYfOGFcVWAKAztT6BDuwR275fk8Ubvxg/exec";
 
 const SHEET_NAMES = {
@@ -20,8 +19,14 @@ function includeFile(filename) {
   return HtmlService.createHtmlOutputFromFile(filename).getContent();
 }
 
+function getTargetSpreadsheet() {
+  const active = SpreadsheetApp.getActiveSpreadsheet();
+  if (active) return active;
+  throw new Error('Geen actieve Google Sheet gekoppeld. Open dit script via Extensies -> Apps Script vanuit je Google Sheet.');
+}
+
 function ensureSheetsExist() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getTargetSpreadsheet();
 
   let agendaSheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
   if (!agendaSheet) {
@@ -80,9 +85,9 @@ function ensureSheetsExist() {
 
 function getInitialData() {
   ensureSheetsExist();
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getTargetSpreadsheet();
   const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
-  const lastModified = new Date(DriveApp.getFileById(SPREADSHEET_ID).getLastUpdated()).toISOString();
+  const nuIso = new Date().toISOString();
 
   // Agenda ophalen
   const agendaSheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
@@ -152,7 +157,7 @@ function getInitialData() {
 
   return {
     webappUrl: WEBAPP_URL,
-    lastUpdated: lastModified,
+    lastUpdated: nuIso,
     vandaag: Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'),
     afspraken: afspraken,
     vochtEntries: vochtEntries,
@@ -275,7 +280,7 @@ function genereerHerhaalData(startIso, eindIso, herhaling, tz) {
 
 function slaAfspraakOp(payload) {
   ensureSheetsExist();
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getTargetSpreadsheet();
   const sheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
   const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
   const nuStr = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm:ss');
@@ -336,7 +341,7 @@ function slaAfspraakOp(payload) {
 }
 
 function verwijderAfspraak(id) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getTargetSpreadsheet();
   const sheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
   const values = sheet.getDataRange().getValues();
   for (let i = 1; i < values.length; i++) {
@@ -351,7 +356,7 @@ function verwijderAfspraak(id) {
 
 function slaVochtOp(entry) {
   ensureSheetsExist();
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getTargetSpreadsheet();
   const sheet = ss.getSheetByName(SHEET_NAMES.VOCHT);
   const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
   const nu = new Date();
@@ -375,7 +380,7 @@ function slaVochtOp(entry) {
 }
 
 function verwijderVocht(id) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getTargetSpreadsheet();
   const sheet = ss.getSheetByName(SHEET_NAMES.VOCHT);
   const values = sheet.getDataRange().getValues();
   for (let i = 1; i < values.length; i++) {
@@ -390,7 +395,7 @@ function verwijderVocht(id) {
 
 function slaRitOp(rit) {
   ensureSheetsExist();
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getTargetSpreadsheet();
   const sheet = ss.getSheetByName(SHEET_NAMES.VERVOER);
   const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
   const nu = new Date();

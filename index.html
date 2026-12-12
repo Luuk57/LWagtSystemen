@@ -266,10 +266,19 @@
       border-radius: 999px;
     }
 
+    .status-pill.error {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
     .sync-meta {
       font-size: 12px;
       color: var(--muted);
       font-weight: 600;
+      max-width: 260px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .content-container {
@@ -734,7 +743,6 @@
       autoDetectDeviceMode();
       renderCategoryFilters();
       refreshAllData();
-      // Bij terugkeren naar tabblad/app (bijv. op telefoon) direct allerlaatste data ophalen
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) {
           refreshAllData();
@@ -848,9 +856,19 @@
       });
     }
 
-    // Altijd vers uit Google Sheet ophalen zonder lokale cache
     function refreshAllData() {
-      document.getElementById('sheetStatus').textContent = 'Synchroniseren...';
+      const statusEl = document.getElementById('sheetStatus');
+      const syncTextEl = document.getElementById('lastSyncText');
+      statusEl.classList.remove('error');
+      statusEl.textContent = 'Synchroniseren...';
+
+      if (typeof google === 'undefined' || !google.script || !google.script.run) {
+        statusEl.classList.add('error');
+        statusEl.textContent = 'Geen GAS verbinding';
+        syncTextEl.textContent = 'Open via de Google Web-app URL';
+        return;
+      }
+
       google.script.run
         .withSuccessHandler(data => {
           state.vandaag = data.vandaag || '2026-12-12';
@@ -868,16 +886,21 @@
 
           const nu = new Date();
           const tijdLabel = String(nu.getHours()).padStart(2, '0') + ':' + String(nu.getMinutes()).padStart(2, '0');
-          document.getElementById('lastSyncText').textContent = 'Bijgewerkt ' + tijdLabel;
-          document.getElementById('sheetStatus').textContent = 'Sheet OK';
+          syncTextEl.textContent = 'Bijgewerkt ' + tijdLabel;
+          statusEl.classList.remove('error');
+          statusEl.textContent = 'Sheet OK';
 
           renderCalendar();
           renderAgendaTable();
           renderVochtModule();
           renderVervoerModule();
         })
-        .withFailureHandler(() => {
-          document.getElementById('sheetStatus').textContent = 'Sheet fout';
+        .withFailureHandler(err => {
+          const msg = (err && err.message) ? err.message : 'Verbindingsfout';
+          statusEl.classList.add('error');
+          statusEl.textContent = 'Sheet fout';
+          syncTextEl.textContent = msg;
+          syncTextEl.title = msg;
         })
         .getInitialData();
     }
@@ -1062,13 +1085,20 @@
         eindTijd: document.getElementById('appEindTijd').value
       };
 
-      document.getElementById('saveApptMsg').textContent = 'Opslaan in Google Sheet...';
-      google.script.run.withSuccessHandler(res => {
-        document.getElementById('saveApptMsg').textContent =
-          `${res.aantalRegels} regel(s) opgeslagen in tabblad Agenda.`;
-        document.getElementById('appTitel').value = '';
-        refreshAllData();
-      }).slaAfspraakOp(payload);
+      const msgEl = document.getElementById('saveApptMsg');
+      msgEl.style.color = 'var(--green)';
+      msgEl.textContent = 'Opslaan in Google Sheet...';
+      google.script.run
+        .withSuccessHandler(res => {
+          msgEl.textContent = `${res.aantalRegels} regel(s) opgeslagen in tabblad Agenda.`;
+          document.getElementById('appTitel').value = '';
+          refreshAllData();
+        })
+        .withFailureHandler(err => {
+          msgEl.style.color = 'var(--red)';
+          msgEl.textContent = (err && err.message) ? err.message : 'Opslaan mislukt';
+        })
+        .slaAfspraakOp(payload);
     }
 
     function renderAgendaTable() {
