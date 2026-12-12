@@ -1,7 +1,6 @@
 /**
  * L. Wagt Systems - Persoonlijk Dashboard Backend (Code.gs)
- * Plak deze volledige code in Google Apps Script (Extensies > Apps Script)
- * en implementeer als Web-app (Uitvoeren als: Ik / Toegang: Iedereen).
+ * Ondersteunt zowel nieuwe als bestaande kolomnamen (bijv. Datum/date, Drankje/naam, Hoeveelheid/ml)
  */
 
 const SHEET_CONFIG = {
@@ -17,10 +16,6 @@ const SHEET_CONFIG = {
   Geluid: ['id', 'date', 'time', 'naam', 'driveUrl']
 };
 
-/**
- * Zorgt dat alle benodigde tabbladen en kolomkoppen aanwezig zijn,
- * zonder bestaande gegevens te verwijderen.
- */
 function ensureSheetsExist_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   Object.keys(SHEET_CONFIG).forEach(sheetName => {
@@ -39,13 +34,25 @@ function ensureSheetsExist_() {
 }
 
 /**
- * Leest alle gegevens uit de Google Spreadsheet voor de app (GET-verzoek).
+ * Hulpfunctie: haalt een waarde op uit een rij-object ongeacht hoofdletters of Nederlandse/Engelse kolomnaam.
  */
+function pickField_(obj, candidates, fallback = '') {
+  const keys = Object.keys(obj);
+  for (let i = 0; i < candidates.length; i++) {
+    const target = candidates[i].toLowerCase();
+    const foundKey = keys.find(k => k.toLowerCase() === target);
+    if (foundKey !== undefined && obj[foundKey] !== '' && obj[foundKey] !== null && obj[foundKey] !== undefined) {
+      return obj[foundKey];
+    }
+  }
+  return fallback;
+}
+
 function doGet(e) {
   try {
     const ss = ensureSheetsExist_();
 
-    // 1. Instellingen uitlezen
+    // 1. Instellingen
     const settingsSheet = ss.getSheetByName('Instellingen');
     const settings = {};
     const sLast = settingsSheet.getLastRow();
@@ -53,110 +60,118 @@ function doGet(e) {
       const sRows = settingsSheet.getRange(2, 1, sLast - 1, 2).getValues();
       sRows.forEach(r => {
         const key = String(r[0] || '').trim();
-        if (key) {
-          settings[key] = r[1];
-        }
+        if (key) settings[key] = r[1];
       });
     }
 
-    // 2. Categorieën uitlezen
+    // 2. Categorieën
     const categories = readObjectsFromSheet_(ss.getSheetByName('Categorieen'), SHEET_CONFIG.Categorieen).map(c => ({
-      id: String(c.id || ''),
-      name: String(c.name || ''),
-      color: String(c.color || '#1a73e8'),
-      visible: c.visible === true || String(c.visible).toLowerCase() === 'true',
-      locked: c.locked === true || String(c.locked).toLowerCase() === 'true'
+      id: String(pickField_(c, ['id'], '')),
+      name: String(pickField_(c, ['name', 'naam'], '')),
+      color: String(pickField_(c, ['color', 'kleur'], '#1a73e8')),
+      visible: String(pickField_(c, ['visible', 'zichtbaar'], 'true')).toLowerCase() === 'true',
+      locked: String(pickField_(c, ['locked', 'vergrendeld'], 'false')).toLowerCase() === 'true'
     }));
 
-    // 3. Agenda uitlezen
+    // 3. Agenda
     const events = readObjectsFromSheet_(ss.getSheetByName('Agenda'), SHEET_CONFIG.Agenda).map(ev => ({
-      id: String(ev.id || ''),
-      title: String(ev.title || ''),
-      date: formatDateStr_(ev.date),
-      allDay: ev.allDay === true || String(ev.allDay).toLowerCase() === 'true',
-      startTime: formatTimeStr_(ev.startTime),
-      endTime: formatTimeStr_(ev.endTime),
-      repeat: String(ev.repeat || 'geen'),
-      categoryId: String(ev.categoryId || 'cat_agenda'),
-      notes: String(ev.notes || '')
+      id: String(pickField_(ev, ['id'], '')),
+      title: String(pickField_(ev, ['title', 'titel'], '')),
+      date: formatDateStr_(pickField_(ev, ['date', 'datum'], '')),
+      allDay: String(pickField_(ev, ['allDay', 'heledag'], 'false')).toLowerCase() === 'true',
+      startTime: formatTimeStr_(pickField_(ev, ['startTime', 'begintijd'], '')),
+      endTime: formatTimeStr_(pickField_(ev, ['endTime', 'eindtijd'], '')),
+      repeat: String(pickField_(ev, ['repeat', 'herhaling'], 'geen')),
+      categoryId: String(pickField_(ev, ['categoryId', 'categorie'], 'cat_agenda')),
+      notes: String(pickField_(ev, ['notes', 'notitie'], ''))
     }));
 
-    // 4. Vocht uitlezen
-    const vocht = readObjectsFromSheet_(ss.getSheetByName('Vocht'), SHEET_CONFIG.Vocht).map(v => ({
-      id: Number(v.id) || Date.now(),
-      date: formatDateStr_(v.date),
-      time: formatTimeStr_(v.time),
-      naam: String(v.naam || ''),
-      ml: Number(v.ml) || 0
+    // 4. Vocht (ondersteunt zowel id/date/time/naam/ml als Datum/Tijd/Drankje/Hoeveelheid/Aantal)
+    const vocht = readObjectsFromSheet_(ss.getSheetByName('Vocht'), SHEET_CONFIG.Vocht).map((v, idx) => {
+      const rawId = pickField_(v, ['id'], '');
+      const rawDate = pickField_(v, ['date', 'datum'], '');
+      const rawTime = pickField_(v, ['time', 'tijd'], '');
+      const rawNaam = pickField_(v, ['naam', 'drankje', 'drank', 'soort', 'name', 'omschrijving'], 'Drankje');
+      const rawMl = pickField_(v, ['ml', 'hoeveelheid', 'aantal', 'volume'], 0);
+      const numericMl = Number(String(rawMl).replace(/[^\d.-]/g, '')) || 0;
+
+      return {
+        id: Number(rawId) || (Date.now() + idx),
+        date: formatDateStr_(rawDate),
+        time: formatTimeStr_(rawTime),
+        naam: String(rawNaam || 'Drankje'),
+        ml: numericMl
+      };
+    }).filter(v => v.date !== '' || v.ml > 0);
+
+    // 5. Voeding
+    const voeding = readObjectsFromSheet_(ss.getSheetByName('Voeding'), SHEET_CONFIG.Voeding).map((v, idx) => ({
+      id: Number(pickField_(v, ['id'], '')) || (Date.now() + idx),
+      date: formatDateStr_(pickField_(v, ['date', 'datum'], '')),
+      time: formatTimeStr_(pickField_(v, ['time', 'tijd'], '')),
+      text: String(pickField_(v, ['text', 'maaltijd', 'eten', 'omschrijving'], '')),
+      gewicht: String(pickField_(v, ['gewicht', 'weight'], ''))
     }));
 
-    // 5. Voeding uitlezen
-    const voeding = readObjectsFromSheet_(ss.getSheetByName('Voeding'), SHEET_CONFIG.Voeding).map(v => ({
-      id: Number(v.id) || Date.now(),
-      date: formatDateStr_(v.date),
-      time: formatTimeStr_(v.time),
-      text: String(v.text || ''),
-      gewicht: v.gewicht !== '' && v.gewicht !== null ? String(v.gewicht) : ''
-    }));
-
-    // 6. Vervoer uitlezen
-    const vervoer = readObjectsFromSheet_(ss.getSheetByName('Vervoer'), SHEET_CONFIG.Vervoer).map(r => {
+    // 6. Vervoer
+    const vervoer = readObjectsFromSheet_(ss.getSheetByName('Vervoer'), SHEET_CONFIG.Vervoer).map((r, idx) => {
       let tussenstops = [];
-      if (r.tussenstopsJson) {
+      const tsRaw = pickField_(r, ['tussenstopsJson', 'tussenstops'], '');
+      if (tsRaw) {
         try {
-          const parsed = JSON.parse(String(r.tussenstopsJson));
+          const parsed = JSON.parse(String(tsRaw));
           if (Array.isArray(parsed)) tussenstops = parsed;
         } catch (err) {}
       }
-      const bedrijf = String(r.bedrijf || r.type || 'Prive');
+      const bedrijf = String(pickField_(r, ['bedrijf', 'type'], 'Prive'));
       return {
-        id: Number(r.id) || Date.now(),
-        date: formatDateStr_(r.date),
-        time: formatTimeStr_(r.time || r.startTime),
+        id: Number(pickField_(r, ['id'], '')) || (Date.now() + idx),
+        date: formatDateStr_(pickField_(r, ['date', 'datum'], '')),
+        time: formatTimeStr_(pickField_(r, ['time', 'startTime', 'tijd'], '')),
         type: bedrijf,
         bedrijf: bedrijf,
-        vervoerder: String(r.vervoerder || ''),
-        route: String(r.route || ''),
-        startTime: formatTimeStr_(r.startTime || r.time),
-        stopTime: formatTimeStr_(r.stopTime),
+        vervoerder: String(pickField_(r, ['vervoerder', 'chauffeur'], '')),
+        route: String(pickField_(r, ['route', 'traject'], '')),
+        startTime: formatTimeStr_(pickField_(r, ['startTime', 'time', 'starttijd'], '')),
+        stopTime: formatTimeStr_(pickField_(r, ['stopTime', 'stoptijd'], '')),
         tussenstops: tussenstops
       };
     });
 
-    // 7. Dialyse Bloeddruk uitlezen
-    const dialyse = readObjectsFromSheet_(ss.getSheetByName('Dialyse'), SHEET_CONFIG.Dialyse).map(m => ({
-      id: Number(m.id) || Date.now(),
-      date: formatDateStr_(m.date),
-      time: formatTimeStr_(m.time),
-      sys: String(m.sys || ''),
-      dia: String(m.dia || ''),
-      pulse: String(m.pulse || ''),
-      note: String(m.note || '')
+    // 7. Dialyse
+    const dialyse = readObjectsFromSheet_(ss.getSheetByName('Dialyse'), SHEET_CONFIG.Dialyse).map((m, idx) => ({
+      id: Number(pickField_(m, ['id'], '')) || (Date.now() + idx),
+      date: formatDateStr_(pickField_(m, ['date', 'datum'], '')),
+      time: formatTimeStr_(pickField_(m, ['time', 'tijd'], '')),
+      sys: String(pickField_(m, ['sys', 'bovendruk'], '')),
+      dia: String(pickField_(m, ['dia', 'onderdruk'], '')),
+      pulse: String(pickField_(m, ['pulse', 'hartslag', 'pols'], '')),
+      note: String(pickField_(m, ['note', 'notitie'], ''))
     }));
 
-    // 8. Medicatie uitlezen
-    const medicatie = readObjectsFromSheet_(ss.getSheetByName('Medicatie'), SHEET_CONFIG.Medicatie).map(m => ({
-      id: Number(m.id) || Date.now(),
-      naam: String(m.naam || ''),
-      tijd: formatTimeStr_(m.tijd),
-      ingenomenDatum: formatDateStr_(m.ingenomenDatum)
+    // 8. Medicatie
+    const medicatie = readObjectsFromSheet_(ss.getSheetByName('Medicatie'), SHEET_CONFIG.Medicatie).map((m, idx) => ({
+      id: Number(pickField_(m, ['id'], '')) || (Date.now() + idx),
+      naam: String(pickField_(m, ['naam', 'medicijn'], '')),
+      tijd: formatTimeStr_(pickField_(m, ['tijd', 'time'], '')),
+      ingenomenDatum: formatDateStr_(pickField_(m, ['ingenomenDatum', 'datum'], ''))
     }));
 
-    // 9. Archief uitlezen
-    const archief = readObjectsFromSheet_(ss.getSheetByName('Archief'), SHEET_CONFIG.Archief).map(a => ({
-      id: Number(a.id) || Date.now(),
-      date: formatDateStr_(a.date),
-      title: String(a.title || ''),
-      body: String(a.body || '')
+    // 9. Archief
+    const archief = readObjectsFromSheet_(ss.getSheetByName('Archief'), SHEET_CONFIG.Archief).map((a, idx) => ({
+      id: Number(pickField_(a, ['id'], '')) || (Date.now() + idx),
+      date: formatDateStr_(pickField_(a, ['date', 'datum'], '')),
+      title: String(pickField_(a, ['title', 'titel'], '')),
+      body: String(pickField_(a, ['body', 'inhoud'], ''))
     }));
 
-    // 10. Geluid uitlezen
-    const geluid = readObjectsFromSheet_(ss.getSheetByName('Geluid'), SHEET_CONFIG.Geluid).map(g => ({
-      id: Number(g.id) || Date.now(),
-      date: formatDateStr_(g.date),
-      time: formatTimeStr_(g.time),
-      naam: String(g.naam || ''),
-      driveUrl: String(g.driveUrl || '')
+    // 10. Geluid
+    const geluid = readObjectsFromSheet_(ss.getSheetByName('Geluid'), SHEET_CONFIG.Geluid).map((g, idx) => ({
+      id: Number(pickField_(g, ['id'], '')) || (Date.now() + idx),
+      date: formatDateStr_(pickField_(g, ['date', 'datum'], '')),
+      time: formatTimeStr_(pickField_(g, ['time', 'tijd'], '')),
+      naam: String(pickField_(g, ['naam', 'bestandsnaam'], '')),
+      driveUrl: String(pickField_(g, ['driveUrl', 'url', 'link'], ''))
     }));
 
     return jsonResponse_({
@@ -179,12 +194,6 @@ function doGet(e) {
   }
 }
 
-/**
- * Verwerkt alle POST-verzoeken vanuit de web-app:
- * - saveSettings: schrijft ALLEEN naar het tabblad 'Instellingen'
- * - syncAll: werkt tabbladen bij zonder gevulde tabbladen te wissen bij lege lijsten
- * - uploadAudio: slaat audio op in Google Drive map 'LWagt_Audio'
- */
 function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
@@ -206,23 +215,18 @@ function doPost(e) {
       if (d.settings && typeof d.settings === 'object') {
         upsertSettings_(ss.getSheetByName('Instellingen'), d.settings);
       }
-
       if (Array.isArray(d.categories) && d.categories.length > 0) {
         writeObjectsToSheet_(ss.getSheetByName('Categorieen'), SHEET_CONFIG.Categorieen, d.categories, true);
       }
-
       if (Array.isArray(d.events)) {
         writeObjectsToSheet_(ss.getSheetByName('Agenda'), SHEET_CONFIG.Agenda, d.events, false);
       }
-
       if (Array.isArray(d.vocht)) {
         writeObjectsToSheet_(ss.getSheetByName('Vocht'), SHEET_CONFIG.Vocht, d.vocht, false);
       }
-
       if (Array.isArray(d.voeding)) {
         writeObjectsToSheet_(ss.getSheetByName('Voeding'), SHEET_CONFIG.Voeding, d.voeding, false);
       }
-
       if (Array.isArray(d.vervoer)) {
         const mappedVervoer = d.vervoer.map(r => ({
           id: r.id || Date.now(),
@@ -238,19 +242,15 @@ function doPost(e) {
         }));
         writeObjectsToSheet_(ss.getSheetByName('Vervoer'), SHEET_CONFIG.Vervoer, mappedVervoer, false);
       }
-
       if (Array.isArray(d.dialyse)) {
         writeObjectsToSheet_(ss.getSheetByName('Dialyse'), SHEET_CONFIG.Dialyse, d.dialyse, false);
       }
-
       if (Array.isArray(d.medicatie) && d.medicatie.length > 0) {
         writeObjectsToSheet_(ss.getSheetByName('Medicatie'), SHEET_CONFIG.Medicatie, d.medicatie, false);
       }
-
       if (Array.isArray(d.archief)) {
         writeObjectsToSheet_(ss.getSheetByName('Archief'), SHEET_CONFIG.Archief, d.archief, false);
       }
-
       if (Array.isArray(d.geluid)) {
         writeObjectsToSheet_(ss.getSheetByName('Geluid'), SHEET_CONFIG.Geluid, d.geluid, false);
       }
@@ -262,15 +262,12 @@ function doPost(e) {
       const fileName = body.fileName || ('Opname_' + Date.now() + '.webm');
       const mimeType = body.mimeType || 'audio/webm';
       const base64 = body.base64 || '';
-
       if (!base64) {
         return jsonResponse_({ status: 'error', message: 'Geen audiogegevens ontvangen' });
       }
-
       const folderName = 'LWagt_Audio';
       const folders = DriveApp.getFoldersByName(folderName);
       const folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
-
       const bytes = Utilities.base64Decode(base64);
       const blob = Utilities.newBlob(bytes, mimeType, fileName);
       const file = folder.createFile(blob);
@@ -321,14 +318,15 @@ function upsertSettings_(sheet, newSettings) {
 
 function writeObjectsToSheet_(sheet, headers, items, allowClear) {
   const lastRow = sheet.getLastRow();
-  sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
 
   if (!items || items.length === 0) {
     if (allowClear && lastRow >= 2) {
-      sheet.getRange(2, 1, lastRow - 1, headers.length).clearContent();
+      sheet.getRange(2, 1, lastRow - 1, Math.max(sheet.getLastColumn(), headers.length)).clearContent();
     }
     return;
   }
+
+  sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
 
   const rows = items.map(obj => headers.map(h => {
     const val = obj[h];
@@ -368,7 +366,16 @@ function formatDateStr_(val) {
   if (val instanceof Date) {
     return Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
   }
-  return String(val).trim();
+  const s = String(val).trim();
+  const dmy = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (dmy) {
+    return dmy[3] + '-' + ('0' + dmy[2]).slice(-2) + '-' + ('0' + dmy[1]).slice(-2);
+  }
+  const ymd = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (ymd) {
+    return ymd[1] + '-' + ('0' + ymd[2]).slice(-2) + '-' + ('0' + ymd[3]).slice(-2);
+  }
+  return s;
 }
 
 function formatTimeStr_(val) {

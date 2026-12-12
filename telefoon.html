@@ -1419,7 +1419,15 @@
           }
           if (d.categories && d.categories.length > 0) state.categories = d.categories;
           if (d.events) state.events = d.events;
-          if (d.vocht) state.vocht = d.vocht;
+          if (Array.isArray(d.vocht)) {
+            state.vocht = d.vocht.map((v, i) => ({
+              id: Number(v.id) || (Date.now() + i),
+              date: String(v.date || v.Datum || '').trim().slice(0, 10),
+              time: String(v.time || v.Tijd || '').trim().slice(0, 5),
+              naam: String(v.naam || v.Drankje || v.Soort || 'Drankje').trim(),
+              ml: Number(v.ml || v.Hoeveelheid || v.Aantal || 0) || 0
+            }));
+          }
           if (d.voeding) state.voeding = d.voeding;
           if (d.vervoer) state.vervoer = d.vervoer;
           if (d.dialyse) state.dialyse = d.dialyse;
