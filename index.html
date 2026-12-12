@@ -2997,10 +2997,12 @@
         choiceArea.appendChild(btnVoeding);
       }
 
-      if (app.categorie === 'Dialyse') {
+      const catLower = String(app.categorie || '').trim().toLowerCase();
+      const titelLower = String(app.titel || '').trim().toLowerCase();
+      if (catLower.includes('dialyse') || titelLower.startsWith('dialyse')) {
         const btnAgendaKeuze = document.createElement('button');
         btnAgendaKeuze.className = 'choice-btn';
-        btnAgendaKeuze.textContent = '📅 Agenda (' + app.datum + ')';
+        btnAgendaKeuze.textContent = '📅 Agenda (' + (app.datum || '') + ')';
         btnAgendaKeuze.onclick = () => {
           closeEventModal();
           openModule('agenda_maand');
@@ -3009,7 +3011,7 @@
 
         const btnDl = document.createElement('button');
         btnDl.className = 'choice-btn';
-        btnDl.textContent = '🩺 Dialyse (' + app.datum + ')';
+        btnDl.textContent = '🩺 Dialyse (' + (app.datum || '') + ')';
         btnDl.onclick = () => {
           closeEventModal();
           openModule('dialyse_sessie');
@@ -3018,10 +3020,10 @@
 
         const btnBd = document.createElement('button');
         btnBd.className = 'choice-btn';
-        btnBd.textContent = '❤️ Bloeddruk (' + app.datum + ')';
+        btnBd.textContent = '❤️ Bloeddruk (' + (app.datum || '') + ')';
         btnBd.onclick = () => {
           closeEventModal();
-          setBloeddrukDag(app.datum);
+          if (app.datum) setBloeddrukDag(app.datum);
           openModule('bloeddruk_invoer');
         };
         choiceArea.appendChild(btnBd);
