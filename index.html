@@ -1248,7 +1248,8 @@
         });
         const json = await res.json();
         if (json.status === 'ok') {
-          setSyncStatus('ok', 'Sheet OK');
+          const cnt = typeof json.eventsCount === 'number' ? ` (${json.eventsCount})` : '';
+          setSyncStatus('ok', 'Sheet OK' + cnt);
         } else {
           setSyncStatus('err', 'Fout in Sheet');
         }
@@ -1809,7 +1810,7 @@
 
     document.getElementById('btnOpenEventModal').addEventListener('click', () => openEventModal());
 
-    document.getElementById('btnSaveEvent').addEventListener('click', () => {
+    document.getElementById('btnSaveEvent').addEventListener('click', async () => {
       const id = document.getElementById('evId').value;
       const occDate = document.getElementById('evOccurrenceDate').value;
       const title = document.getElementById('evTitle').value.trim();
@@ -1842,9 +1843,10 @@
             date: dStr
           });
         });
-        saveState();
+        saveLocal();
         closeModal('eventModal');
         renderApp();
+        await pushToGoogleSheet();
         return;
       }
 
@@ -1876,9 +1878,10 @@
         } else {
           state.events[idx] = { ...existing, ...formValues };
         }
-        saveState();
+        saveLocal();
         closeModal('eventModal');
         renderApp();
+        await pushToGoogleSheet();
         return;
       }
 

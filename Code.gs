@@ -268,7 +268,8 @@ function doPost(e) {
         writeObjectsToSheet_(ss.getSheetByName('Geluid'), SHEET_CONFIG.Geluid, d.geluid, false);
       }
 
-      return jsonResponse_({ status: 'ok', message: 'Gegevens gesynchroniseerd' });
+      const evCount = Array.isArray(d.events) ? d.events.length : 0;
+      return jsonResponse_({ status: 'ok', message: 'Gegevens gesynchroniseerd (' + evCount + ' agendaregels)', eventsCount: evCount });
     }
 
     if (action === 'uploadAudio') {
