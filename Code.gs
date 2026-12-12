@@ -342,11 +342,20 @@ function writeObjectsToSheet_(sheet, headers, items, allowClear) {
   sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
 
   const timeCols = ['time', 'startTime', 'endTime', 'stopTime', 'tijd'];
+  const dateCols = ['date', 'datum'];
   const rows = items.map(obj => headers.map(h => {
     const val = obj[h];
     if (val === undefined || val === null) return '';
     if (timeCols.indexOf(h) > -1 && String(val).trim() !== '') {
       return "'" + formatTimeStr_(val);
+    }
+    if (dateCols.indexOf(h) > -1 && String(val).trim() !== '') {
+      const cleanD = formatDateStr_(val);
+      const m = cleanD.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (m) {
+        return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      }
+      return cleanD;
     }
     return val;
   }));
