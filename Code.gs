@@ -6,7 +6,7 @@
 const SHEET_CONFIG = {
   Instellingen: ['Sleutel', 'Waarde'],
   Categorieen: ['id', 'name', 'color', 'visible', 'locked'],
-  Agenda: ['id', 'seriesId', 'title', 'date', 'allDay', 'startTime', 'endTime', 'repeat', 'categoryId', 'notes'],
+  Agenda: ['id', 'title', 'date', 'allDay', 'startTime', 'endTime', 'repeat', 'categoryId', 'notes', 'untilDate', 'excludedDatesJson'],
   Vocht: ['id', 'date', 'time', 'naam', 'ml'],
   Voeding: ['id', 'date', 'time', 'text', 'gewicht'],
   Vervoer: ['id', 'date', 'time', 'type', 'bedrijf', 'vervoerder', 'route', 'startTime', 'stopTime', 'tussenstopsJson'],
@@ -73,19 +73,30 @@ function doGet(e) {
       locked: String(pickField_(c, ['locked', 'vergrendeld'], 'false')).toLowerCase() === 'true'
     }));
 
-    // 3. Agenda (elke dag staat als losse rij in de Sheet, gekoppeld via seriesId)
-    const events = readObjectsFromSheet_(ss.getSheetByName('Agenda'), SHEET_CONFIG.Agenda).map((ev, idx) => ({
-      id: String(pickField_(ev, ['id'], 'ev_' + idx)),
-      seriesId: String(pickField_(ev, ['seriesId', 'reeksId'], '')),
-      title: String(pickField_(ev, ['title', 'titel'], '')),
-      date: formatDateStr_(pickField_(ev, ['date', 'datum'], '')),
-      allDay: String(pickField_(ev, ['allDay', 'heledag'], 'false')).toLowerCase() === 'true',
-      startTime: formatTimeStr_(pickField_(ev, ['startTime', 'begintijd'], '')),
-      endTime: formatTimeStr_(pickField_(ev, ['endTime', 'eindtijd'], '')),
-      repeat: String(pickField_(ev, ['repeat', 'herhaling'], 'geen')),
-      categoryId: String(pickField_(ev, ['categoryId', 'categorie'], 'cat_agenda')),
-      notes: String(pickField_(ev, ['notes', 'notitie'], ''))
-    }));
+    // 3. Agenda
+    const events = readObjectsFromSheet_(ss.getSheetByName('Agenda'), SHEET_CONFIG.Agenda).map(ev => {
+      let excludedDates = [];
+      const exRaw = pickField_(ev, ['excludedDatesJson', 'excludedDates'], '');
+      if (exRaw) {
+        try {
+          const parsed = JSON.parse(String(exRaw));
+          if (Array.isArray(parsed)) excludedDates = parsed;
+        } catch (err) {}
+      }
+      return {
+        id: String(pickField_(ev, ['id'], '')),
+        title: String(pickField_(ev, ['title', 'titel'], '')),
+        date: formatDateStr_(pickField_(ev, ['date', 'datum'], '')),
+        allDay: String(pickField_(ev, ['allDay', 'heledag'], 'false')).toLowerCase() === 'true',
+        startTime: formatTimeStr_(pickField_(ev, ['startTime', 'begintijd'], '')),
+        endTime: formatTimeStr_(pickField_(ev, ['endTime', 'eindtijd'], '')),
+        repeat: String(pickField_(ev, ['repeat', 'herhaling'], 'geen')),
+        categoryId: String(pickField_(ev, ['categoryId', 'categorie'], 'cat_agenda')),
+        notes: String(pickField_(ev, ['notes', 'notitie'], '')),
+        untilDate: formatDateStr_(pickField_(ev, ['untilDate'], '')),
+        excludedDates: excludedDates
+      };
+    });
 
     // 4. Vocht (ondersteunt zowel id/date/time/naam/ml als Datum/Tijd/Drankje/Hoeveelheid/Aantal)
     const vocht = readObjectsFromSheet_(ss.getSheetByName('Vocht'), SHEET_CONFIG.Vocht).map((v, idx) => {
@@ -222,15 +233,16 @@ function doPost(e) {
       if (Array.isArray(d.events)) {
         const mappedEvents = d.events.map(ev => ({
           id: ev.id || '',
-          seriesId: ev.seriesId || '',
           title: ev.title || '',
           date: ev.date || '',
           allDay: !!ev.allDay,
-          startTime: formatTimeStr_(ev.startTime || ''),
-          endTime: formatTimeStr_(ev.endTime || ''),
+          startTime: ev.startTime || '',
+          endTime: ev.endTime || '',
           repeat: ev.repeat || 'geen',
           categoryId: ev.categoryId || 'cat_agenda',
-          notes: ev.notes || ''
+          notes: ev.notes || '',
+          untilDate: ev.untilDate || '',
+          excludedDatesJson: JSON.stringify(Array.isArray(ev.excludedDates) ? ev.excludedDates : [])
         }));
         writeObjectsToSheet_(ss.getSheetByName('Agenda'), SHEET_CONFIG.Agenda, mappedEvents, false);
       }
@@ -341,14 +353,9 @@ function writeObjectsToSheet_(sheet, headers, items, allowClear) {
 
   sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
 
-  const timeCols = ['time', 'startTime', 'endTime', 'stopTime', 'tijd'];
   const rows = items.map(obj => headers.map(h => {
     const val = obj[h];
-    if (val === undefined || val === null) return '';
-    if (timeCols.indexOf(h) > -1 && String(val).trim() !== '') {
-      return "'" + formatTimeStr_(val);
-    }
-    return val;
+    return val !== undefined && val !== null ? val : '';
   }));
 
   if (lastRow >= 2) {
