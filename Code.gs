@@ -52,6 +52,9 @@ function handleApiRequest(action, payload) {
       case 'verwijderRit':
         result = verwijderRit(payload.id);
         break;
+      case 'verwijderRitReeks':
+        result = verwijderRitReeks(payload);
+        break;
       default:
         throw new Error('Onbekende actie: ' + action);
     }
@@ -71,6 +74,9 @@ function jsonResponse(obj) {
 function getTargetSpreadsheet() {
   const active = SpreadsheetApp.getActiveSpreadsheet();
   if (active) return active;
+  const props = PropertiesService.getScriptProperties();
+  const savedId = props.getProperty('SPREADSHEET_ID');
+  if (savedId) return SpreadsheetApp.openById(savedId);
   throw new Error('Geen actieve Google Sheet gekoppeld.');
 }
 
@@ -93,21 +99,27 @@ function ensureSheetsExist() {
   }
 
   let vervoerSheet = ss.getSheetByName(SHEET_NAMES.VERVOER);
+  const gewensteKoppen = [
+    'id', 'serieId', 'datum', 'bedrijf', 'vervoerder', 'vanNaar',
+    'afspraakTijd', 'startTijd', 'stopTijd', 'tussenstops', 'kenteken',
+    'herhaling', 'eindDatumHerhaling', 'aangemaaktOp'
+  ];
   if (!vervoerSheet) {
     vervoerSheet = ss.insertSheet(SHEET_NAMES.VERVOER);
-    vervoerSheet.appendRow([
-      'id', 'datum', 'bedrijf', 'vervoerder', 'vanNaar',
-      'afspraakTijd', 'startTijd', 'stopTijd', 'tussenstops', 'kenteken', 'aangemaaktOp'
-    ]);
+    vervoerSheet.appendRow(gewensteKoppen);
   } else {
-    // Controleer of oudere versie nog zonder afspraakTijd staat en breid header uit indien nodig
     const lastCol = vervoerSheet.getLastColumn();
-    if (lastCol >= 10) {
-      const h6 = String(vervoerSheet.getRange(1, 6).getValue());
-      if (h6 !== 'afspraakTijd') {
-        vervoerSheet.insertColumnBefore(6);
-        vervoerSheet.getRange(1, 6).setValue('afspraakTijd');
-      }
+    if (lastCol === 0) {
+      vervoerSheet.appendRow(gewensteKoppen);
+    } else {
+      const huidigeKoppen = vervoerSheet.getRange(1, 1, 1, lastCol).getValues()[0].map(v => String(v || '').trim());
+      gewensteKoppen.forEach(kop => {
+        if (huidigeKoppen.indexOf(kop) === -1) {
+          const nieuweCol = vervoerSheet.getLastColumn() + 1;
+          vervoerSheet.getRange(1, nieuweCol).setValue(kop);
+          huidigeKoppen.push(kop);
+        }
+      });
     }
   }
 
@@ -189,26 +201,43 @@ function getInitialData() {
     });
   }
 
-  const vervoerValues = ss.getSheetByName(SHEET_NAMES.VERVOER).getDataRange().getValues();
+  const vervoerSheet = ss.getSheetByName(SHEET_NAMES.VERVOER);
+  const vervoerValues = vervoerSheet.getDataRange().getValues();
+  const vHeaders = vervoerValues[0].map(String);
+  const idxSerie = vHeaders.indexOf('serieId');
+  const idxDatum = vHeaders.indexOf('datum');
+  const idxBedrijf = vHeaders.indexOf('bedrijf');
+  const idxVervoerder = vHeaders.indexOf('vervoerder');
+  const idxVanNaar = vHeaders.indexOf('vanNaar');
+  const idxAfspraakTijd = vHeaders.indexOf('afspraakTijd');
+  const idxStartTijd = vHeaders.indexOf('startTijd');
+  const idxStopTijd = vHeaders.indexOf('stopTijd');
+  const idxTussenstops = vHeaders.indexOf('tussenstops');
+  const idxKenteken = vHeaders.indexOf('kenteken');
+  const idxHerhaling = vHeaders.indexOf('herhaling');
+  const idxEindDatum = vHeaders.indexOf('eindDatumHerhaling');
+
   const ritten = [];
   for (let i = 1; i < vervoerValues.length; i++) {
     const r = vervoerValues[i];
     if (!r[0]) continue;
     ritten.push({
       id: String(r[0]),
-      datum: formatDateStr(r[1], tz),
-      bedrijf: String(r[2] || ''),
-      vervoerder: String(r[3] || ''),
-      vanNaar: String(r[4] || ''),
-      afspraakTijd: formatTimeStr(r[5], tz),
-      startTijd: formatTimeStr(r[6], tz),
-      stopTijd: formatTimeStr(r[7], tz),
-      tussenstops: String(r[8] || ''),
-      kenteken: String(r[9] || '')
+      serieId: idxSerie >= 0 ? String(r[idxSerie] || '') : '',
+      datum: formatDateStr(idxDatum >= 0 ? r[idxDatum] : r[1], tz),
+      bedrijf: String((idxBedrijf >= 0 ? r[idxBedrijf] : r[2]) || ''),
+      vervoerder: String((idxVervoerder >= 0 ? r[idxVervoerder] : r[3]) || ''),
+      vanNaar: String((idxVanNaar >= 0 ? r[idxVanNaar] : r[4]) || ''),
+      afspraakTijd: formatTimeStr(idxAfspraakTijd >= 0 ? r[idxAfspraakTijd] : '', tz),
+      startTijd: formatTimeStr(idxStartTijd >= 0 ? r[idxStartTijd] : r[5], tz),
+      stopTijd: formatTimeStr(idxStopTijd >= 0 ? r[idxStopTijd] : r[7], tz),
+      tussenstops: String((idxTussenstops >= 0 ? r[idxTussenstops] : r[6]) || ''),
+      kenteken: String((idxKenteken >= 0 ? r[idxKenteken] : r[8]) || ''),
+      herhaling: idxHerhaling >= 0 ? String(r[idxHerhaling] || 'Geen') : 'Geen',
+      eindDatumHerhaling: idxEindDatum >= 0 ? formatDateStr(r[idxEindDatum], tz) : ''
     });
   }
 
-  // Zelflerende opties verzamelen uit VervoerOpties + historische ritten
   const optValues = ss.getSheetByName(SHEET_NAMES.VERVOER_OPTIES).getDataRange().getValues();
   const sets = {
     vervoerstype: new Set(['Prive', 'Comtax', 'Bluecab']),
@@ -526,64 +555,91 @@ function slaRitOp(rit) {
   const agendaSheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
   const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
   const nu = new Date();
-  const id = 'RT-' + Utilities.getUuid().slice(0, 8);
-  const datum = rit.datum || Utilities.formatDate(nu, tz, 'yyyy-MM-dd');
   const aangemaaktOp = Utilities.formatDate(nu, tz, 'yyyy-MM-dd HH:mm:ss');
 
-  const row = {
-    id,
-    datum,
-    bedrijf: String(rit.bedrijf || 'Prive').trim(),
-    vervoerder: String(rit.vervoerder || 'Luuk').trim(),
-    vanNaar: String(rit.vanNaar || '').trim(),
-    afspraakTijd: String(rit.afspraakTijd || '').trim(),
-    startTijd: String(rit.startTijd || '').trim(),
-    stopTijd: String(rit.stopTijd || '').trim(),
-    tussenstops: String(rit.tussenstops || '').trim(),
-    kenteken: String(rit.kenteken || '').trim().toUpperCase()
-  };
+  const startDatum = rit.datum || Utilities.formatDate(nu, tz, 'yyyy-MM-dd');
+  const herhaling = rit.herhaling || 'Geen';
+  const eindDatumHerhaling = rit.eindDatumHerhaling || '';
+  const datums = genereerHerhaalData(startDatum, eindDatumHerhaling, herhaling, tz);
+  const serieId = 'VSER-' + Utilities.getUuid().slice(0, 8);
 
-  // Zelflerende lijsten bijwerken met nieuwe keuzes
-  leerVervoerOptie(ss, 'vervoerstype', row.bedrijf);
-  leerVervoerOptie(ss, 'vervoerder', row.vervoerder);
-  leerVervoerOptie(ss, 'route', row.vanNaar);
+  const bedrijf = String(rit.bedrijf || 'Prive').trim();
+  const vervoerder = String(rit.vervoerder || 'Luuk').trim();
+  const vanNaar = String(rit.vanNaar || '').trim();
+  const afspraakTijd = String(rit.afspraakTijd || '').trim();
+  const startTijd = String(rit.startTijd || '').trim();
+  const stopTijd = String(rit.stopTijd || '').trim();
+  const tussenstops = String(rit.tussenstops || '').trim();
+  const kenteken = String(rit.kenteken || '').trim().toUpperCase();
 
-  sheet.appendRow([
-    row.id, row.datum, row.bedrijf, row.vervoerder, row.vanNaar,
-    row.afspraakTijd, row.startTijd, row.stopTijd, row.tussenstops, row.kenteken, aangemaaktOp
-  ]);
+  leerVervoerOptie(ss, 'vervoerstype', bedrijf);
+  leerVervoerOptie(ss, 'vervoerder', vervoerder);
+  leerVervoerOptie(ss, 'route', vanNaar);
 
-  // Automatisch afspraak in Agenda zetten (gebruik afspraakTijd of startTijd)
-  const agendaId = 'AF-' + row.id;
-  const routeLabel = row.vanNaar ? row.vanNaar : row.vervoerder;
-  const titel = row.bedrijf + ': ' + routeLabel + (row.kenteken ? ' (' + row.kenteken + ')' : '');
-  const beginAgenda = row.afspraakTijd || row.startTijd;
-  const eindAgenda = row.stopTijd || row.startTijd || row.afspraakTijd;
+  const routeLabel = vanNaar ? vanNaar : vervoerder;
+  const titel = bedrijf + ': ' + routeLabel + (kenteken ? ' (' + kenteken + ')' : '');
+  const beginAgenda = afspraakTijd || startTijd;
+  const eindAgenda = stopTijd || startTijd || afspraakTijd;
   const heleDag = !beginAgenda;
 
   const extraInfo = [
-    row.afspraakTijd ? ('Afspraak: ' + row.afspraakTijd) : '',
-    row.startTijd ? ('Start: ' + row.startTijd) : '',
-    row.stopTijd ? ('Stop: ' + row.stopTijd) : '',
-    row.tussenstops ? ('Stops: ' + row.tussenstops) : ''
+    afspraakTijd ? ('Afspraak: ' + afspraakTijd) : '',
+    startTijd ? ('Start: ' + startTijd) : '',
+    stopTijd ? ('Stop: ' + stopTijd) : '',
+    tussenstops ? ('Stops: ' + tussenstops) : ''
   ].filter(Boolean).join(' | ');
 
-  agendaSheet.appendRow([
-    agendaId,
-    'SER-AUTO-VERVOER',
-    row.datum,
-    heleDag ? '' : beginAgenda,
-    heleDag ? '' : eindAgenda,
-    heleDag,
-    titel,
-    'Vervoer',
-    'Geen',
-    extraInfo || ('Vervoerder: ' + row.vervoerder),
-    aangemaaktOp
-  ]);
+  let eersteRow = null;
+
+  const vHeaders = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0].map(v => String(v || '').trim());
+
+  datums.forEach((dStr, idx) => {
+    const id = 'RT-' + Utilities.getUuid().slice(0, 8) + '-' + idx;
+    const rowMap = {
+      id: id,
+      serieId: serieId,
+      datum: dStr,
+      bedrijf: bedrijf,
+      vervoerder: vervoerder,
+      vanNaar: vanNaar,
+      afspraakTijd: afspraakTijd,
+      startTijd: startTijd,
+      stopTijd: stopTijd,
+      tussenstops: tussenstops,
+      kenteken: kenteken,
+      herhaling: herhaling,
+      eindDatumHerhaling: eindDatumHerhaling,
+      aangemaaktOp: aangemaaktOp
+    };
+    const rowValues = vHeaders.map(h => (h in rowMap) ? rowMap[h] : '');
+    sheet.appendRow(rowValues);
+
+    const agendaId = 'AF-' + id;
+    agendaSheet.appendRow([
+      agendaId,
+      serieId,
+      dStr,
+      heleDag ? '' : beginAgenda,
+      heleDag ? '' : eindAgenda,
+      heleDag,
+      titel,
+      'Vervoer',
+      herhaling,
+      extraInfo || ('Vervoerder: ' + vervoerder),
+      aangemaaktOp
+    ]);
+
+    if (idx === 0) {
+      eersteRow = {
+        id, serieId, datum: dStr, bedrijf, vervoerder, vanNaar,
+        afspraakTijd, startTijd, stopTijd, tussenstops, kenteken,
+        herhaling, eindDatumHerhaling, aantalRegels: datums.length
+      };
+    }
+  });
 
   SpreadsheetApp.flush();
-  return row;
+  return eersteRow || { aantalRegels: datums.length };
 }
 
 function verwijderRit(id) {
@@ -606,4 +662,58 @@ function verwijderRit(id) {
     }
   }
   return { ok: false };
+}
+
+function verwijderRitReeks(payload) {
+  const ss = getTargetSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.VERVOER);
+  const agendaSheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
+  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
+  const values = sheet.getDataRange().getValues();
+  const vHeaders = values[0].map(String);
+  const idxSerie = vHeaders.indexOf('serieId');
+  const idxDatum = vHeaders.indexOf('datum');
+
+  const bereik = payload.bereik || 'deze';
+  const targetId = String(payload.id || '');
+  const targetSerieId = String(payload.serieId || '');
+  const refDatum = String(payload.datum || '');
+
+  const verwijderdeIds = [];
+  const rijen = [];
+
+  for (let i = 1; i < values.length; i++) {
+    const r = values[i];
+    if (!r[0]) continue;
+    const rowId = String(r[0]);
+    const rowSerie = idxSerie >= 0 ? String(r[idxSerie] || '') : '';
+    const rowDatum = formatDateStr(idxDatum >= 0 ? r[idxDatum] : r[1], tz);
+
+    const match =
+      (bereik === 'deze' && rowId === targetId) ||
+      (bereik === 'volgende' && ((targetSerieId && rowSerie === targetSerieId && rowDatum >= refDatum) || rowId === targetId)) ||
+      (bereik === 'alle' && ((targetSerieId && rowSerie === targetSerieId) || rowId === targetId));
+
+    if (match) {
+      rijen.push(i + 1);
+      verwijderdeIds.push('AF-' + rowId);
+    }
+  }
+
+  for (let j = rijen.length - 1; j >= 0; j--) {
+    sheet.deleteRow(rijen[j]);
+  }
+
+  if (verwijderdeIds.length) {
+    const idSet = new Set(verwijderdeIds);
+    const agValues = agendaSheet.getDataRange().getValues();
+    for (let k = agValues.length - 1; k >= 1; k--) {
+      if (idSet.has(String(agValues[k][0]))) {
+        agendaSheet.deleteRow(k + 1);
+      }
+    }
+  }
+
+  SpreadsheetApp.flush();
+  return { aantalVerwijderd: rijen.length };
 }
