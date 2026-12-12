@@ -898,6 +898,58 @@
     </div>
   </div>
 
+  <!-- Modal: Keuze bij Vervoer in Agenda (Afspraak of Rit Registreren) -->
+  <div class="modal-overlay" id="vervoerChoiceModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="vervoerChoiceTitle">Vervoer — Keuze</h3>
+        <button class="icon-btn" style="width:36px;height:36px;" onclick="closeModal('vervoerChoiceModal')">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <p id="vervoerChoiceSub" style="color:var(--g-text-sub);margin-bottom:14px;font-size:14px;"></p>
+      <div class="choice-btn-stack">
+        <button type="button" class="choice-btn" id="btnVervoerChoiceAppointment">
+          <span class="material-symbols-outlined" style="color:var(--g-blue);">event</span>
+          <span>Afspraak</span>
+        </button>
+        <button type="button" class="choice-btn" id="btnVervoerChoiceRit">
+          <span class="material-symbols-outlined" style="color:#f9ab00;">directions_car</span>
+          <span>Rit Registreren</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Keuze bij Herhalende Afspraak Bewerken of Verwijderen -->
+  <div class="modal-overlay" id="recurrenceScopeModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="recurrenceScopeTitle">Herhalende afspraak</h3>
+        <button class="icon-btn" style="width:36px;height:36px;" onclick="closeModal('recurrenceScopeModal')">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <p id="recurrenceScopeSub" style="color:var(--g-text-sub);margin-bottom:14px;font-size:14px;">
+        Voor welke afspraken wil je deze wijziging doorvoeren?
+      </p>
+      <div class="choice-btn-stack">
+        <button type="button" class="choice-btn" id="btnScopeThis">
+          <span class="material-symbols-outlined" style="color:var(--g-blue);">event_available</span>
+          <span>Deze afspraak</span>
+        </button>
+        <button type="button" class="choice-btn" id="btnScopeFollowing">
+          <span class="material-symbols-outlined" style="color:#e37400;">date_range</span>
+          <span>Volgende afspraken (deze en hierna)</span>
+        </button>
+        <button type="button" class="choice-btn" id="btnScopeAll">
+          <span class="material-symbols-outlined" style="color:var(--g-green);">event_repeat</span>
+          <span>Alle afspraken</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Vochtinname Invullen voor Specifieke Agenda-dag -->
   <div class="modal-overlay" id="vochtDayModal">
     <div class="modal-box">
@@ -921,6 +973,7 @@
         </button>
       </div>
       <input type="hidden" id="evId">
+      <input type="hidden" id="evOccurrenceDate">
       <div class="form-group">
         <label>Titel</label>
         <input type="text" id="evTitle" class="form-control" placeholder="Titel toevoegen">
@@ -1069,6 +1122,7 @@
         routes: defaultRoutes
       },
       vervoerDraft: JSON.parse(localStorage.getItem('lw_vervoer_draft')) || {
+        date: '',
         bedrijf: 'Prive',
         vervoerder: 'Luuk',
         route: '',
@@ -1101,7 +1155,12 @@
 
     btnRefresh.addEventListener('click', async () => {
       btnRefresh.classList.add('spinning');
-      renderSidebarCategories();
+      setInterval(() => {
+      const clk = document.getElementById('liveTussenstopClock');
+      if (clk) clk.textContent = nowTimeStr();
+    }, 1000);
+
+    renderSidebarCategories();
       renderApp();
       if ((state.settings.scriptUrl || '').trim()) {
         await pullFromGoogleSheet(false);
@@ -1261,7 +1320,12 @@
           if (d.geluid) state.geluid = d.geluid;
 
           saveLocal();
-          renderSidebarCategories();
+          setInterval(() => {
+      const clk = document.getElementById('liveTussenstopClock');
+      if (clk) clk.textContent = nowTimeStr();
+    }, 1000);
+
+    renderSidebarCategories();
           renderApp();
           setSyncStatus('ok', 'Sheet OK');
           if (showAlert) alert('Alle gegevens en instellingen zijn opgehaald uit de Google Spreadsheet!');
@@ -1286,7 +1350,8 @@
     }
 
     function nowTimeStr() {
-      return new Date().toTimeString().slice(0, 5);
+      const d = new Date();
+      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
     }
 
     function getVochtStatsForDate(dateStr) {
@@ -1408,7 +1473,12 @@
             if (confirm(`Categorie "${cat.name}" verwijderen?`)) {
               state.categories = state.categories.filter(c => c.id !== cat.id);
               saveState();
-              renderSidebarCategories();
+              setInterval(() => {
+      const clk = document.getElementById('liveTussenstopClock');
+      if (clk) clk.textContent = nowTimeStr();
+    }, 1000);
+
+    renderSidebarCategories();
               renderApp();
             }
           });
@@ -1429,7 +1499,12 @@
 
       state.categories.push({ id: 'cat_' + Date.now(), name, color, visible: true, locked: false });
       saveState();
-      renderSidebarCategories();
+      setInterval(() => {
+      const clk = document.getElementById('liveTussenstopClock');
+      if (clk) clk.textContent = nowTimeStr();
+    }, 1000);
+
+    renderSidebarCategories();
       closeModal('catModal');
     });
 
@@ -1446,6 +1521,13 @@
       return ev.categoryId === 'cat_vocht' || catName.includes('vocht');
     }
 
+    function isVervoerEvent(ev) {
+      if (!ev) return false;
+      const cat = state.categories.find(c => c.id === ev.categoryId);
+      const catName = (cat && cat.name ? cat.name : '').toLowerCase();
+      return ev.categoryId === 'cat_vervoer' || catName.includes('vervoer');
+    }
+
     function handleAgendaEventClick(ev, cellDateStr = null) {
       const targetDate = cellDateStr || ev.date;
       if (isVochtEvent(ev)) {
@@ -1454,7 +1536,7 @@
 
         document.getElementById('btnChoiceAppointment').onclick = () => {
           closeModal('vochtChoiceModal');
-          openEventModal(ev.date, ev);
+          openEventModal(targetDate, ev, targetDate);
         };
 
         document.getElementById('btnChoiceVochtInname').onclick = () => {
@@ -1463,8 +1545,33 @@
         };
 
         document.getElementById('vochtChoiceModal').classList.add('open');
+      } else if (isVervoerEvent(ev)) {
+        document.getElementById('vervoerChoiceTitle').textContent = ev.title || 'Vervoer';
+        document.getElementById('vervoerChoiceSub').textContent = `Datum: ${targetDate} — Wat wil je doen?`;
+
+        document.getElementById('btnVervoerChoiceAppointment').onclick = () => {
+          closeModal('vervoerChoiceModal');
+          openEventModal(targetDate, ev, targetDate);
+        };
+
+        document.getElementById('btnVervoerChoiceRit').onclick = () => {
+          closeModal('vervoerChoiceModal');
+          state.vervoerDraft.date = targetDate;
+          if (ev.title && !state.vervoerDraft.route) {
+            state.vervoerDraft.route = ev.title;
+          }
+          if (!ev.allDay && ev.startTime && !state.vervoerDraft.startTime) {
+            state.vervoerDraft.startTime = ev.startTime;
+          }
+          saveLocal();
+          state.currentModule = 'vervoer';
+          state.currentSub = 'rit';
+          renderApp();
+        };
+
+        document.getElementById('vervoerChoiceModal').classList.add('open');
       } else {
-        openEventModal(ev.date, ev);
+        openEventModal(targetDate, ev, targetDate);
       }
     }
 
@@ -1561,15 +1668,23 @@
       document.getElementById('timeInputGroup').style.display = e.target.checked ? 'none' : 'flex';
     });
 
-    function openEventModal(dateStr = todayISO(), eventObj = null) {
+    function prevDayISO(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const prev = new Date(y, m - 1, d - 1);
+      return prev.getFullYear() + '-' + String(prev.getMonth() + 1).padStart(2, '0') + '-' + String(prev.getDate()).padStart(2, '0');
+    }
+
+    function openEventModal(dateStr = todayISO(), eventObj = null, occurrenceDateStr = null) {
       const catSelect = document.getElementById('evCategory');
       catSelect.innerHTML = state.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
 
       if (eventObj) {
+        const occDate = occurrenceDateStr || dateStr || eventObj.date;
         document.getElementById('eventModalTitle').textContent = 'Afspraak bewerken';
         document.getElementById('evId').value = eventObj.id;
+        document.getElementById('evOccurrenceDate').value = occDate;
         document.getElementById('evTitle').value = eventObj.title;
-        document.getElementById('evDate').value = eventObj.date;
+        document.getElementById('evDate').value = occDate;
         document.getElementById('evAllDay').checked = eventObj.allDay;
         document.getElementById('evStartTime').value = eventObj.startTime || '09:00';
         document.getElementById('evEndTime').value = eventObj.endTime || '10:00';
@@ -1581,6 +1696,7 @@
       } else {
         document.getElementById('eventModalTitle').textContent = 'Nieuwe afspraak';
         document.getElementById('evId').value = '';
+        document.getElementById('evOccurrenceDate').value = '';
         document.getElementById('evTitle').value = '';
         document.getElementById('evDate').value = dateStr;
         document.getElementById('evAllDay').checked = false;
@@ -1595,16 +1711,33 @@
       document.getElementById('eventModal').classList.add('open');
     }
 
+    function askRecurrenceScope(modeLabel, callback) {
+      document.getElementById('recurrenceScopeTitle').textContent = modeLabel;
+      document.getElementById('btnScopeThis').onclick = () => {
+        closeModal('recurrenceScopeModal');
+        callback('this');
+      };
+      document.getElementById('btnScopeFollowing').onclick = () => {
+        closeModal('recurrenceScopeModal');
+        callback('following');
+      };
+      document.getElementById('btnScopeAll').onclick = () => {
+        closeModal('recurrenceScopeModal');
+        callback('all');
+      };
+      document.getElementById('recurrenceScopeModal').classList.add('open');
+    }
+
     document.getElementById('btnOpenEventModal').addEventListener('click', () => openEventModal());
 
     document.getElementById('btnSaveEvent').addEventListener('click', () => {
       const id = document.getElementById('evId').value;
+      const occDate = document.getElementById('evOccurrenceDate').value;
       const title = document.getElementById('evTitle').value.trim();
       const date = document.getElementById('evDate').value;
       if (!title || !date) return alert('Vul een titel en datum in.');
 
-      const payload = {
-        id: id || 'ev_' + Date.now(),
+      const formValues = {
         title,
         date,
         allDay: document.getElementById('evAllDay').checked,
@@ -1615,26 +1748,116 @@
         notes: document.getElementById('evNotes').value.trim()
       };
 
-      if (id) {
-        const idx = state.events.findIndex(e => e.id === id);
-        if (idx > -1) state.events[idx] = payload;
-      } else {
-        state.events.push(payload);
+      if (!id) {
+        state.events.push({
+          id: 'ev_' + Date.now(),
+          ...formValues,
+          untilDate: '',
+          excludedDates: []
+        });
+        saveState();
+        closeModal('eventModal');
+        renderApp();
+        return;
       }
 
-      saveState();
+      const idx = state.events.findIndex(e => e.id === id);
+      if (idx === -1) return;
+      const existing = state.events[idx];
+      const isRecurring = existing.repeat && existing.repeat !== 'geen';
+
+      if (!isRecurring) {
+        state.events[idx] = { ...existing, ...formValues };
+        saveState();
+        closeModal('eventModal');
+        renderApp();
+        return;
+      }
+
       closeModal('eventModal');
-      renderApp();
+      askRecurrenceScope('Herhalende afspraak opslaan', (scope) => {
+        const targetOcc = occDate || existing.date;
+        if (scope === 'all') {
+          state.events[idx] = {
+            ...existing,
+            ...formValues,
+            date: existing.date
+          };
+        } else if (scope === 'this') {
+          if (!Array.isArray(existing.excludedDates)) existing.excludedDates = [];
+          if (!existing.excludedDates.includes(targetOcc)) {
+            existing.excludedDates.push(targetOcc);
+          }
+          state.events.push({
+            id: 'ev_' + Date.now(),
+            ...formValues,
+            date: date,
+            repeat: 'geen',
+            untilDate: '',
+            excludedDates: []
+          });
+        } else if (scope === 'following') {
+          if (targetOcc <= existing.date) {
+            state.events[idx] = {
+              ...existing,
+              ...formValues,
+              date: date
+            };
+          } else {
+            const oldUntil = existing.untilDate || '';
+            existing.untilDate = prevDayISO(targetOcc);
+            state.events.push({
+              id: 'ev_' + Date.now(),
+              ...formValues,
+              date: date,
+              untilDate: oldUntil,
+              excludedDates: []
+            });
+          }
+        }
+        saveState();
+        renderApp();
+      });
     });
 
     document.getElementById('btnDeleteEvent').addEventListener('click', () => {
       const id = document.getElementById('evId').value;
-      if (confirm('Deze afspraak (en eventuele herhalingen) verwijderen?')) {
-        state.events = state.events.filter(e => e.id !== id);
-        saveState();
-        closeModal('eventModal');
-        renderApp();
+      const occDate = document.getElementById('evOccurrenceDate').value;
+      const idx = state.events.findIndex(e => e.id === id);
+      if (idx === -1) return;
+      const existing = state.events[idx];
+      const isRecurring = existing.repeat && existing.repeat !== 'geen';
+
+      if (!isRecurring) {
+        if (confirm('Deze afspraak verwijderen?')) {
+          state.events = state.events.filter(e => e.id !== id);
+          saveState();
+          closeModal('eventModal');
+          renderApp();
+        }
+        return;
       }
+
+      closeModal('eventModal');
+      askRecurrenceScope('Herhalende afspraak verwijderen', (scope) => {
+        const targetOcc = occDate || existing.date;
+        if (scope === 'all') {
+          state.events = state.events.filter(e => e.id !== id);
+        } else if (scope === 'this') {
+          if (!Array.isArray(existing.excludedDates)) existing.excludedDates = [];
+          if (!existing.excludedDates.includes(targetOcc)) {
+            existing.excludedDates.push(targetOcc);
+          }
+        } else if (scope === 'following') {
+          if (targetOcc <= existing.date) {
+            state.events = state.events.filter(e => e.id !== id);
+          } else {
+            existing.untilDate = prevDayISO(targetOcc);
+          }
+        }
+        saveState();
+        renderApp();
+      });
     });
 
     function getEventsForDate(targetDate) {
@@ -1644,6 +1867,9 @@
       return state.events.filter(ev => {
         const cat = state.categories.find(c => c.id === ev.categoryId);
         if (cat && !cat.visible) return false;
+
+        if (Array.isArray(ev.excludedDates) && ev.excludedDates.includes(tStr)) return false;
+        if (ev.untilDate && tStr > ev.untilDate) return false;
 
         const [y, m, d] = ev.date.split('-').map(Number);
         const sMidnight = new Date(y, m - 1, d);
@@ -1977,11 +2203,13 @@
     }
 
     function syncDraftFromInputs() {
+      const dt = document.getElementById('vervoerDateInput');
       const b = document.getElementById('vervoerBedrijfInput');
       const v = document.getElementById('vervoerderInput');
       const r = document.getElementById('vervoerRouteInput');
       const st = document.getElementById('vervoerStartTimeInput');
       const sp = document.getElementById('vervoerStopTimeInput');
+      if (dt) state.vervoerDraft.date = dt.value;
       if (b) state.vervoerDraft.bedrijf = b.value;
       if (v) state.vervoerDraft.vervoerder = v.value;
       if (r) state.vervoerDraft.route = r.value;
@@ -1999,6 +2227,11 @@
       container.innerHTML = `
         <div class="module-card">
           <div class="module-title"><span class="material-symbols-outlined">directions_car</span> Rit Registreren</div>
+
+          <div class="form-group">
+            <label>Datum van de rit</label>
+            <input type="date" id="vervoerDateInput" class="form-control" style="max-width:200px;" value="${draft.date || todayISO()}" oninput="syncDraftFromInputs()">
+          </div>
 
           <!-- 1. BEDRIJF (zelflerend) -->
           <div class="form-group">
@@ -2059,7 +2292,7 @@
           </div>
           <button type="button" class="big-transport-btn btn-tussenstop-rit" style="margin-bottom:12px;" onclick="pressTussenstopRit()">
             <span class="material-symbols-outlined">pause_circle</span>
-            <span>TUSSENSTOP VASTLEGGEN (${nowTimeStr()})</span>
+            <span>TUSSENSTOP VASTLEGGEN (<span id="liveTussenstopClock">${nowTimeStr()}</span>)</span>
           </button>
 
           ${(draft.tussenstops && draft.tussenstops.length > 0) ? `
@@ -2179,11 +2412,12 @@
 
     window.saveCompleteRit = async function() {
       syncDraftFromInputs();
+      const ritDate = (state.vervoerDraft.date || '').trim() || todayISO();
       const bedrijf = (state.vervoerDraft.bedrijf || '').trim() || 'Prive';
       const vervoerder = (state.vervoerDraft.vervoerder || '').trim();
       const route = (state.vervoerDraft.route || '').trim();
-      const startTime = state.vervoerDraft.startTime || nowTimeStr();
-      const stopTime = state.vervoerDraft.stopTime || nowTimeStr();
+      const startTime = (state.vervoerDraft.startTime || '').trim() || nowTimeStr();
+      const stopTime = (state.vervoerDraft.stopTime || '').trim() || nowTimeStr();
       const tussenstops = state.vervoerDraft.tussenstops || [];
 
       if (!route) return alert('Vul een Van - Naar traject in.');
@@ -2194,7 +2428,7 @@
 
       state.vervoer.push({
         id: Date.now(),
-        date: todayISO(),
+        date: ritDate,
         time: startTime,
         type: bedrijf,
         bedrijf,
@@ -2206,6 +2440,7 @@
       });
 
       state.vervoerDraft = {
+        date: '',
         bedrijf,
         vervoerder,
         route: '',
@@ -2601,6 +2836,11 @@
     };
 
     window.delGeluid = function(id) { state.geluid = state.geluid.filter(g => g.id !== id); saveState(); renderApp(); };
+
+    setInterval(() => {
+      const clk = document.getElementById('liveTussenstopClock');
+      if (clk) clk.textContent = nowTimeStr();
+    }, 1000);
 
     renderSidebarCategories();
     renderApp();
