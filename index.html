@@ -1656,24 +1656,20 @@
                   </select>
                 </div>
                 <div class="field">
-                  <label>Herhalen</label>
-                  <select id="dlHerhaling">
-                    <option value="Geen">Geen</option>
-                    <option value="Om de dag">Om de dag</option>
-                    <option value="Ma-Wo-Vrij">Ma-Wo-Vrij</option>
-                    <option value="Di-Do-Za">Di-Do-Za</option>
-                    <option value="Elke dag">Elke dag</option>
-                    <option value="Wekelijks">Wekelijks</option>
+                  <label>Dag / Nacht</label>
+                  <select id="dlDagNacht" onchange="dlOnDagNachtChange()">
+                    <option value="Dag">Dag (+4u stop · +0,6 UF)</option>
+                    <option value="Nacht">Nacht (+7u vanaf afspraak · +0,3 UF)</option>
                   </select>
                 </div>
                 <div class="field">
                   <label>Afspraak datum/tijd</label>
-                  <input type="datetime-local" id="dlAfspraakDt" onchange="dlRecalcDuurEnLed()" />
+                  <input type="datetime-local" id="dlAfspraakDt" onchange="dlOnAfspraakChange()" />
                 </div>
                 <div class="field">
                   <label>Start datum/tijd</label>
                   <div class="pos-row-inline">
-                    <input type="datetime-local" id="dlStartDt" style="flex:1;" onchange="dlRecalcDuurEnLed()" />
+                    <input type="datetime-local" id="dlStartDt" style="flex:1;" onchange="dlOnStartChange()" />
                     <button type="button" class="btn-secondary" style="padding:10px 10px;" onclick="dlSetNuDatetime('dlStartDt')">Nu</button>
                   </div>
                 </div>
@@ -1707,11 +1703,11 @@
                 </div>
                 <div class="field">
                   <label>Uf advies (L)</label>
-                  <input type="number" id="dlUfAdvies" step="0.01" placeholder="0.00" />
+                  <input type="number" id="dlUfAdvies" step="0.01" placeholder="0.00" readonly style="background:#f8fafc;font-weight:700;" />
                 </div>
                 <div class="field">
                   <label>Uf ingesteld (L)</label>
-                  <input type="number" id="dlUfIngesteld" step="0.01" placeholder="0.00" />
+                  <input type="number" id="dlUfIngesteld" step="0.01" placeholder="0.00" oninput="dlBerekenGewichtEnUf()" />
                 </div>
                 <div class="field">
                   <label>Uf werkelijk (L)</label>
@@ -1719,7 +1715,7 @@
                 </div>
                 <div class="field">
                   <label>Geschat gewicht (kg)</label>
-                  <input type="number" id="dlGeschatGewicht" step="0.1" placeholder="0.0" />
+                  <input type="number" id="dlGeschatGewicht" step="0.1" placeholder="0.0" readonly style="background:#f8fafc;font-weight:700;" />
                 </div>
               </div>
             </div>
@@ -1741,13 +1737,14 @@
               </div>
 
               <div class="field" style="margin-top:14px;">
-                <label>Verpleging (Zelflerende dropdown - kies uit lijst of voeg nieuwe naam toe)</label>
+                <label>Verpleging (Zelflerende dropdown met meervoudige selectie)</label>
+                <div id="dlVerplegingChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;"></div>
                 <div class="pos-row-inline" style="flex-wrap:wrap;">
                   <div class="combo-wrap" style="flex:1;min-width:210px;">
                     <input
                       type="text"
                       id="dlVerplegingSelect"
-                      placeholder="- Kies uit opgeslagen verpleging -"
+                      placeholder="- Kies één of meer verpleegkundigen -"
                       oninput="onVerplegingComboInput(this.value)"
                       onfocus="openVerplegingComboMenu()"
                     />
@@ -1759,8 +1756,9 @@
                     id="dlNieuweVerpleging"
                     placeholder="Nieuwe naam toevoegen..."
                     style="flex:1;min-width:190px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault();dlVoegVerplegingToe();}"
                   />
-                  <button type="button" class="btn-secondary" onclick="dlVoegVerplegingToe()">+ Opslaan &amp; Kies</button>
+                  <button type="button" class="btn-secondary" onclick="dlVoegVerplegingToe()">+ Toevoegen</button>
                 </div>
               </div>
             </div>
@@ -1873,6 +1871,10 @@
               <div class="field">
                 <label>Standaard Kant</label>
                 <input type="text" id="dlInstKant" placeholder="Bijv. Links / Rechts" />
+              </div>
+              <div class="field">
+                <label>Standaard Bed</label>
+                <input type="text" id="dlInstBed" placeholder="Bednummer" />
               </div>
               <div class="field">
                 <label>Standaard Machine</label>
@@ -2492,6 +2494,7 @@
       verplegingOpties: [],
       dialyseGrafiekPeriode: 'week',
       droogGewichtKg: 118.0,
+      dialyseInstellingen: { kant: '', bed: '', machine: '' },
       bloeddrukEntries: [],
       bloeddrukSelectedDag: vandaagInit,
       bloeddrukGrafiekPeriode: 'week',
@@ -3938,12 +3941,64 @@
       dlRecalcDuurEnLed();
     }
 
-    function dlVulTijdenUitAfspraak() {
-      const afs = document.getElementById('dlAfspraakDt')?.value;
-      if (!afs) return;
+    let dlGeselecteerdeVerpleging = [];
+
+    function addHoursToDatetimeLocal(dtStr, hours) {
+      if (!dtStr) return '';
+      const parts = dtStr.split('T');
+      if (parts.length !== 2) return '';
+      const dParts = parts[0].split('-').map(Number);
+      const tParts = parts[1].split(':').map(Number);
+      if (dParts.length !== 3 || tParts.length < 2) return '';
+      const dt = new Date(dParts[0], dParts[1] - 1, dParts[2], tParts[0], tParts[1] || 0, 0);
+      if (isNaN(dt.getTime())) return '';
+      dt.setHours(dt.getHours() + Number(hours || 0));
+      const pad = n => String(n).padStart(2, '0');
+      return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+    }
+
+    function dlOnAfspraakChange() {
+      const afs = document.getElementById('dlAfspraakDt')?.value || '';
       const stEl = document.getElementById('dlStartDt');
-      if (stEl && !stEl.value) stEl.value = afs;
+      if (afs && stEl) {
+        stEl.value = afs;
+      }
+      dlRecalcStopVanuitKeuze();
       dlRecalcDuurEnLed();
+    }
+
+    function dlOnStartChange() {
+      const dagNacht = document.getElementById('dlDagNacht')?.value || 'Dag';
+      if (dagNacht === 'Dag') {
+        dlRecalcStopVanuitKeuze();
+      }
+      dlRecalcDuurEnLed();
+    }
+
+    function dlOnDagNachtChange() {
+      dlRecalcStopVanuitKeuze();
+      dlRecalcDuurEnLed();
+      dlBerekenGewichtEnUf();
+    }
+
+    function dlVulTijdenUitAfspraak() {
+      dlOnAfspraakChange();
+    }
+
+    function dlRecalcStopVanuitKeuze() {
+      const dagNacht = document.getElementById('dlDagNacht')?.value || 'Dag';
+      const afsVal = document.getElementById('dlAfspraakDt')?.value || '';
+      const startVal = document.getElementById('dlStartDt')?.value || '';
+      const stopEl = document.getElementById('dlStopDt');
+      if (!stopEl) return;
+
+      if (dagNacht === 'Dag') {
+        const basis = startVal || afsVal;
+        if (basis) stopEl.value = addHoursToDatetimeLocal(basis, 4);
+      } else if (dagNacht === 'Nacht') {
+        if (afsVal) stopEl.value = addHoursToDatetimeLocal(afsVal, 7);
+        else if (startVal) stopEl.value = addHoursToDatetimeLocal(startVal, 7);
+      }
     }
 
     function dlRecalcDuurEnLed() {
@@ -3991,12 +4046,83 @@
     }
 
     function dlBerekenGewichtEnUf() {
-      const pre = parseFloat(document.getElementById('dlPreGewicht')?.value);
-      const post = parseFloat(document.getElementById('dlPostGewicht')?.value);
-      const ufWerk = document.getElementById('dlUfWerkelijk');
-      if (!isNaN(pre) && !isNaN(post) && pre > post && ufWerk && ufWerk.value === '') {
-        ufWerk.value = (Math.round((pre - post) * 100) / 100).toFixed(2);
+      const dagNacht = document.getElementById('dlDagNacht')?.value || 'Dag';
+      const preRaw = document.getElementById('dlPreGewicht')?.value;
+      const dwRaw = document.getElementById('dlDroogGewicht')?.value;
+      const postRaw = document.getElementById('dlPostGewicht')?.value;
+      const ufIngRaw = document.getElementById('dlUfIngesteld')?.value;
+
+      const pre = (preRaw === '' || preRaw === undefined) ? NaN : parseFloat(preRaw);
+      const dw = (dwRaw === '' || dwRaw === undefined) ? parseFloat(state.droogGewichtKg || 118.0) : parseFloat(dwRaw);
+      const post = (postRaw === '' || postRaw === undefined) ? NaN : parseFloat(postRaw);
+      const ufIng = (ufIngRaw === '' || ufIngRaw === undefined) ? NaN : parseFloat(ufIngRaw);
+
+      const ufAdvEl = document.getElementById('dlUfAdvies');
+      if (ufAdvEl) {
+        if (!isNaN(pre) && !isNaN(dw)) {
+          const toeslag = (dagNacht === 'Nacht') ? 0.3 : 0.6;
+          const advies = Math.max(0, Math.round((pre - dw + toeslag) * 100) / 100);
+          ufAdvEl.value = advies.toFixed(2);
+        } else {
+          ufAdvEl.value = '';
+        }
       }
+
+      const ufWerkEl = document.getElementById('dlUfWerkelijk');
+      if (ufWerkEl) {
+        if (!isNaN(pre) && !isNaN(post)) {
+          const werkelijk = Math.round((pre - post) * 100) / 100;
+          ufWerkEl.value = werkelijk.toFixed(2);
+        }
+      }
+
+      const geschatEl = document.getElementById('dlGeschatGewicht');
+      if (geschatEl) {
+        if (!isNaN(pre) && !isNaN(ufIng)) {
+          const geschat = Math.round((pre - ufIng) * 100) / 100;
+          geschatEl.value = geschat.toFixed(1);
+        } else if (!isNaN(pre)) {
+          geschatEl.value = pre.toFixed(1);
+        } else {
+          geschatEl.value = '';
+        }
+      }
+    }
+
+    function renderVerplegingChips() {
+      const wrap = document.getElementById('dlVerplegingChips');
+      const selInput = document.getElementById('dlVerplegingSelect');
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      dlGeselecteerdeVerpleging.forEach(naam => {
+        const chip = document.createElement('span');
+        chip.style.cssText = 'display:inline-flex;align-items:center;gap:6px;background:var(--primary-soft);color:var(--primary);border:1px solid #93c5fd;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;';
+        chip.innerHTML = `${escapeHtml(naam)} <button type="button" style="border:none;background:none;color:inherit;font-weight:800;cursor:pointer;padding:0 2px;" onclick="dlVerwijderGeselecteerdeVerpleging('${escapeHtml(naam.replace(/'/g, "\'"))}')">✕</button>`;
+        wrap.appendChild(chip);
+      });
+      if (selInput) {
+        selInput.value = dlGeselecteerdeVerpleging.join(', ');
+      }
+    }
+
+    function dlToggleVerplegingSelectie(naam) {
+      const clean = String(naam || '').trim();
+      if (!clean) return;
+      const idx = dlGeselecteerdeVerpleging.findIndex(x => x.toLowerCase() === clean.toLowerCase());
+      if (idx >= 0) {
+        dlGeselecteerdeVerpleging.splice(idx, 1);
+      } else {
+        dlGeselecteerdeVerpleging.push(clean);
+      }
+      if (!state.verplegingOpties.some(x => x.toLowerCase() === clean.toLowerCase())) {
+        state.verplegingOpties.unshift(clean);
+      }
+      renderVerplegingChips();
+    }
+
+    function dlVerwijderGeselecteerdeVerpleging(naam) {
+      dlGeselecteerdeVerpleging = dlGeselecteerdeVerpleging.filter(x => x !== naam);
+      renderVerplegingChips();
     }
 
     function toggleVerplegingComboMenu() {
@@ -4038,13 +4164,17 @@
         return;
       }
       lijst.forEach(naam => {
+        const isSelected = dlGeselecteerdeVerpleging.some(x => x.toLowerCase() === naam.toLowerCase());
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'combo-item';
-        btn.textContent = naam;
-        btn.onclick = () => {
-          document.getElementById('dlVerplegingSelect').value = naam;
-          closeAllComboMenus();
+        btn.style.fontWeight = isSelected ? '800' : '600';
+        btn.style.background = isSelected ? '#eff6ff' : '';
+        btn.textContent = (isSelected ? '☑ ' : '☐ ') + naam;
+        btn.onclick = (ev) => {
+          ev.stopPropagation();
+          dlToggleVerplegingSelectie(naam);
+          renderVerplegingComboItems(filterText);
         };
         menu.appendChild(btn);
       });
@@ -4052,20 +4182,43 @@
 
     function dlVoegVerplegingToe() {
       const nieuwEl = document.getElementById('dlNieuweVerpleging');
-      const selEl = document.getElementById('dlVerplegingSelect');
       const naam = (nieuwEl?.value || '').trim();
       if (!naam) return;
-      if (!state.verplegingOpties.includes(naam)) {
+      if (!state.verplegingOpties.some(x => x.toLowerCase() === naam.toLowerCase())) {
         state.verplegingOpties.unshift(naam);
       }
-      if (selEl) selEl.value = naam;
+      if (!dlGeselecteerdeVerpleging.some(x => x.toLowerCase() === naam.toLowerCase())) {
+        dlGeselecteerdeVerpleging.push(naam);
+      }
       if (nieuwEl) nieuwEl.value = '';
+      renderVerplegingChips();
       renderVerplegingComboItems('');
+    }
+
+    function dlPasInstellingenToeOpFormulier(overschrijfBestaand = false) {
+      const inst = state.dialyseInstellingen || {};
+      const dwInput = document.getElementById('dlDroogGewicht');
+      const kantInput = document.getElementById('dlKant');
+      const bedInput = document.getElementById('dlBed');
+      const machInput = document.getElementById('dlMachine');
+
+      if (dwInput && (overschrijfBestaand || !dwInput.value)) {
+        dwInput.value = state.droogGewichtKg || 118.0;
+      }
+      if (kantInput && inst.kant && (overschrijfBestaand || !kantInput.value)) {
+        kantInput.value = inst.kant;
+      }
+      if (bedInput && inst.bed && (overschrijfBestaand || !bedInput.value)) {
+        bedInput.value = inst.bed;
+      }
+      if (machInput && inst.machine && (overschrijfBestaand || !machInput.value)) {
+        machInput.value = inst.machine;
+      }
     }
 
     function dlResetForm() {
       document.getElementById('dlStatus').value = 'Open';
-      document.getElementById('dlHerhaling').value = 'Geen';
+      document.getElementById('dlDagNacht').value = 'Dag';
       document.getElementById('dlAfspraakDt').value = '';
       document.getElementById('dlStartDt').value = '';
       document.getElementById('dlStopDt').value = '';
@@ -4077,10 +4230,12 @@
       document.getElementById('dlUfIngesteld').value = '';
       document.getElementById('dlUfWerkelijk').value = '';
       document.getElementById('dlGeschatGewicht').value = '';
-      document.getElementById('dlKant').value = '';
-      document.getElementById('dlBed').value = '';
-      document.getElementById('dlMachine').value = '';
-      document.getElementById('dlVerplegingSelect').value = '';
+      const inst = state.dialyseInstellingen || {};
+      document.getElementById('dlKant').value = inst.kant || '';
+      document.getElementById('dlBed').value = inst.bed || '';
+      document.getElementById('dlMachine').value = inst.machine || '';
+      dlGeselecteerdeVerpleging = [];
+      renderVerplegingChips();
       document.getElementById('dlNieuweVerpleging').value = '';
       document.getElementById('dlFragmin2500').value = '';
       document.getElementById('dlFragmin5000').value = '';
@@ -4102,10 +4257,20 @@
         msgEl.textContent = 'Dialysesessie opslaan...';
       }
 
-      const verpl = (document.getElementById('dlNieuweVerpleging').value || document.getElementById('dlVerplegingSelect').value || '').trim();
+      const extraNieuw = (document.getElementById('dlNieuweVerpleging')?.value || '').trim();
+      const lijstVerpl = dlGeselecteerdeVerpleging.slice();
+      if (extraNieuw) {
+        extraNieuw.split(',').map(s => s.trim()).filter(Boolean).forEach(n => {
+          if (!lijstVerpl.some(x => x.toLowerCase() === n.toLowerCase())) lijstVerpl.push(n);
+          if (!state.verplegingOpties.some(x => x.toLowerCase() === n.toLowerCase())) state.verplegingOpties.unshift(n);
+        });
+      }
+      const verpl = lijstVerpl.join(', ');
+
       const payload = {
         status: document.getElementById('dlStatus').value,
-        herhaling: document.getElementById('dlHerhaling').value,
+        dagNacht: document.getElementById('dlDagNacht').value,
+        herhaling: 'Geen',
         afspraakDatumTijd: document.getElementById('dlAfspraakDt').value,
         startDatumTijd: document.getElementById('dlStartDt').value,
         stopDatumTijd: document.getElementById('dlStopDt').value,
@@ -4236,16 +4401,17 @@
       const dw = parseFloat(document.getElementById('dlInstDroogGewicht')?.value);
       if (!isNaN(dw) && dw > 0) {
         state.droogGewichtKg = dw;
-        const dwInput = document.getElementById('dlDroogGewicht');
-        if (dwInput) dwInput.value = dw;
       }
       const k = (document.getElementById('dlInstKant')?.value || '').trim();
-      if (k && document.getElementById('dlKant')) document.getElementById('dlKant').value = k;
+      const b = (document.getElementById('dlInstBed')?.value || '').trim();
       const m = (document.getElementById('dlInstMachine')?.value || '').trim();
-      if (m && document.getElementById('dlMachine')) document.getElementById('dlMachine').value = m;
+
+      state.dialyseInstellingen = { kant: k, bed: b, machine: m };
+      dlPasInstellingenToeOpFormulier(true);
+      dlBerekenGewichtEnUf();
 
       const msg = document.getElementById('dlInstMelding');
-      if (msg) msg.textContent = 'Instellingen bijgewerkt.';
+      if (msg) msg.textContent = 'Instellingen opgeslagen en toegepast op Actieve Sessie.';
     }
 
     function setDialyseGrafiekPeriode(periode) {
@@ -4260,7 +4426,10 @@
     function renderDialyseModule() {
       dlInitLedBalk();
       dlUpdateStatusPill();
+      dlPasInstellingenToeOpFormulier(false);
+      renderVerplegingChips();
       dlRecalcDuurEnLed();
+      dlBerekenGewichtEnUf();
 
       const sessies = state.dialyseSessies || [];
       const cntEl = document.getElementById('dlOverzichtCount');
@@ -4268,6 +4437,13 @@
 
       const instDw = document.getElementById('dlInstDroogGewicht');
       if (instDw && !instDw.value) instDw.value = state.droogGewichtKg;
+      const inst = state.dialyseInstellingen || {};
+      const instK = document.getElementById('dlInstKant');
+      if (instK && !instK.value && inst.kant) instK.value = inst.kant;
+      const instB = document.getElementById('dlInstBed');
+      if (instB && !instB.value && inst.bed) instB.value = inst.bed;
+      const instM = document.getElementById('dlInstMachine');
+      if (instM && !instM.value && inst.machine) instM.value = inst.machine;
 
       const body = document.getElementById('dlOverzichtBody');
       if (body) {

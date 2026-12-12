@@ -1255,16 +1255,22 @@ function bewerkRit(payload) {
 
 
 function leerVerplegingNaam(ss, naam) {
-  const clean = String(naam || '').trim();
-  if (!clean) return;
+  const parts = String(naam || '').split(',').map(p => p.trim()).filter(Boolean);
+  if (!parts.length) return;
   const sheet = ss.getSheetByName(SHEET_NAMES.VERPLEGING);
   const rows = sheet.getDataRange().getValues();
+  const bestaand = new Set();
   for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][0] || '').trim().toLowerCase() === clean.toLowerCase()) {
-      return;
-    }
+    const val = String(rows[i][0] || '').trim().toLowerCase();
+    if (val) bestaand.add(val);
   }
-  sheet.appendRow([clean]);
+  parts.forEach(clean => {
+    const key = clean.toLowerCase();
+    if (!bestaand.has(key)) {
+      bestaand.add(key);
+      sheet.appendRow([clean]);
+    }
+  });
 }
 
 function berekenDuurUurMin(startStr, stopStr) {
