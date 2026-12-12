@@ -1,6 +1,6 @@
 /**
- * L. Wagt Systems - Persoonlijk Dashboard Backend (Code.gs)
- * Ondersteunt zowel nieuwe als bestaande kolomnamen (bijv. Datum/date, Drankje/naam, Hoeveelheid/ml)
+ * L. Wagt Systems - Persoonlijk Dashboard Backend (Code.gs v11)
+ * Volledige, schone backend voor Google Sheets & Google Drive.
  */
 
 const SHEET_CONFIG = {
@@ -33,9 +33,6 @@ function ensureSheetsExist_() {
   return ss;
 }
 
-/**
- * Hulpfunctie: haalt een waarde op uit een rij-object ongeacht hoofdletters of Nederlandse/Engelse kolomnaam.
- */
 function pickField_(obj, candidates, fallback = '') {
   const keys = Object.keys(obj);
   for (let i = 0; i < candidates.length; i++) {
@@ -52,7 +49,6 @@ function doGet(e) {
   try {
     const ss = ensureSheetsExist_();
 
-    // 1. Instellingen
     const settingsSheet = ss.getSheetByName('Instellingen');
     const settings = {};
     const sLast = settingsSheet.getLastRow();
@@ -64,7 +60,6 @@ function doGet(e) {
       });
     }
 
-    // 2. Categorieën
     const categories = readObjectsFromSheet_(ss.getSheetByName('Categorieen'), SHEET_CONFIG.Categorieen).map(c => ({
       id: String(pickField_(c, ['id'], '')),
       name: String(pickField_(c, ['name', 'naam'], '')),
@@ -73,7 +68,6 @@ function doGet(e) {
       locked: String(pickField_(c, ['locked', 'vergrendeld'], 'false')).toLowerCase() === 'true'
     }));
 
-    // 3. Agenda (elke dag staat als losse rij in de Sheet, gekoppeld via seriesId)
     const events = readObjectsFromSheet_(ss.getSheetByName('Agenda'), SHEET_CONFIG.Agenda).map((ev, idx) => ({
       id: String(pickField_(ev, ['id'], 'ev_' + idx)),
       seriesId: String(pickField_(ev, ['seriesId', 'reeksId'], '')),
@@ -85,9 +79,8 @@ function doGet(e) {
       repeat: String(pickField_(ev, ['repeat', 'herhaling'], 'geen')),
       categoryId: String(pickField_(ev, ['categoryId', 'categorie'], 'cat_agenda')),
       notes: String(pickField_(ev, ['notes', 'notitie'], ''))
-    }));
+    })).filter(ev => ev.date !== '' || ev.title !== '');
 
-    // 4. Vocht (ondersteunt zowel id/date/time/naam/ml als Datum/Tijd/Drankje/Hoeveelheid/Aantal)
     const vocht = readObjectsFromSheet_(ss.getSheetByName('Vocht'), SHEET_CONFIG.Vocht).map((v, idx) => {
       const rawId = pickField_(v, ['id'], '');
       const rawDate = pickField_(v, ['date', 'datum'], '');
@@ -105,7 +98,6 @@ function doGet(e) {
       };
     }).filter(v => v.date !== '' || v.ml > 0);
 
-    // 5. Voeding
     const voeding = readObjectsFromSheet_(ss.getSheetByName('Voeding'), SHEET_CONFIG.Voeding).map((v, idx) => ({
       id: Number(pickField_(v, ['id'], '')) || (Date.now() + idx),
       date: formatDateStr_(pickField_(v, ['date', 'datum'], '')),
@@ -114,7 +106,6 @@ function doGet(e) {
       gewicht: String(pickField_(v, ['gewicht', 'weight'], ''))
     }));
 
-    // 6. Vervoer
     const vervoer = readObjectsFromSheet_(ss.getSheetByName('Vervoer'), SHEET_CONFIG.Vervoer).map((r, idx) => {
       let tussenstops = [];
       const tsRaw = pickField_(r, ['tussenstopsJson', 'tussenstops'], '');
@@ -139,7 +130,6 @@ function doGet(e) {
       };
     });
 
-    // 7. Dialyse
     const dialyse = readObjectsFromSheet_(ss.getSheetByName('Dialyse'), SHEET_CONFIG.Dialyse).map((m, idx) => ({
       id: Number(pickField_(m, ['id'], '')) || (Date.now() + idx),
       date: formatDateStr_(pickField_(m, ['date', 'datum'], '')),
@@ -150,7 +140,6 @@ function doGet(e) {
       note: String(pickField_(m, ['note', 'notitie'], ''))
     }));
 
-    // 8. Medicatie
     const medicatie = readObjectsFromSheet_(ss.getSheetByName('Medicatie'), SHEET_CONFIG.Medicatie).map((m, idx) => ({
       id: Number(pickField_(m, ['id'], '')) || (Date.now() + idx),
       naam: String(pickField_(m, ['naam', 'medicijn'], '')),
@@ -158,7 +147,6 @@ function doGet(e) {
       ingenomenDatum: formatDateStr_(pickField_(m, ['ingenomenDatum', 'datum'], ''))
     }));
 
-    // 9. Archief
     const archief = readObjectsFromSheet_(ss.getSheetByName('Archief'), SHEET_CONFIG.Archief).map((a, idx) => ({
       id: Number(pickField_(a, ['id'], '')) || (Date.now() + idx),
       date: formatDateStr_(pickField_(a, ['date', 'datum'], '')),
@@ -166,7 +154,6 @@ function doGet(e) {
       body: String(pickField_(a, ['body', 'inhoud'], ''))
     }));
 
-    // 10. Geluid
     const geluid = readObjectsFromSheet_(ss.getSheetByName('Geluid'), SHEET_CONFIG.Geluid).map((g, idx) => ({
       id: Number(pickField_(g, ['id'], '')) || (Date.now() + idx),
       date: formatDateStr_(pickField_(g, ['date', 'datum'], '')),
@@ -197,7 +184,7 @@ function doGet(e) {
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  lock.waitLock(20000);
 
   try {
     const ss = ensureSheetsExist_();
@@ -232,13 +219,13 @@ function doPost(e) {
           categoryId: ev.categoryId || 'cat_agenda',
           notes: ev.notes || ''
         }));
-        writeObjectsToSheet_(ss.getSheetByName('Agenda'), SHEET_CONFIG.Agenda, mappedEvents, false);
+        writeObjectsToSheet_(ss.getSheetByName('Agenda'), SHEET_CONFIG.Agenda, mappedEvents, true);
       }
       if (Array.isArray(d.vocht)) {
-        writeObjectsToSheet_(ss.getSheetByName('Vocht'), SHEET_CONFIG.Vocht, d.vocht, false);
+        writeObjectsToSheet_(ss.getSheetByName('Vocht'), SHEET_CONFIG.Vocht, d.vocht, true);
       }
       if (Array.isArray(d.voeding)) {
-        writeObjectsToSheet_(ss.getSheetByName('Voeding'), SHEET_CONFIG.Voeding, d.voeding, false);
+        writeObjectsToSheet_(ss.getSheetByName('Voeding'), SHEET_CONFIG.Voeding, d.voeding, true);
       }
       if (Array.isArray(d.vervoer)) {
         const mappedVervoer = d.vervoer.map(r => ({
@@ -253,23 +240,27 @@ function doPost(e) {
           stopTime: r.stopTime || '',
           tussenstopsJson: JSON.stringify(Array.isArray(r.tussenstops) ? r.tussenstops : [])
         }));
-        writeObjectsToSheet_(ss.getSheetByName('Vervoer'), SHEET_CONFIG.Vervoer, mappedVervoer, false);
+        writeObjectsToSheet_(ss.getSheetByName('Vervoer'), SHEET_CONFIG.Vervoer, mappedVervoer, true);
       }
       if (Array.isArray(d.dialyse)) {
-        writeObjectsToSheet_(ss.getSheetByName('Dialyse'), SHEET_CONFIG.Dialyse, d.dialyse, false);
+        writeObjectsToSheet_(ss.getSheetByName('Dialyse'), SHEET_CONFIG.Dialyse, d.dialyse, true);
       }
       if (Array.isArray(d.medicatie) && d.medicatie.length > 0) {
-        writeObjectsToSheet_(ss.getSheetByName('Medicatie'), SHEET_CONFIG.Medicatie, d.medicatie, false);
+        writeObjectsToSheet_(ss.getSheetByName('Medicatie'), SHEET_CONFIG.Medicatie, d.medicatie, true);
       }
       if (Array.isArray(d.archief)) {
-        writeObjectsToSheet_(ss.getSheetByName('Archief'), SHEET_CONFIG.Archief, d.archief, false);
+        writeObjectsToSheet_(ss.getSheetByName('Archief'), SHEET_CONFIG.Archief, d.archief, true);
       }
       if (Array.isArray(d.geluid)) {
-        writeObjectsToSheet_(ss.getSheetByName('Geluid'), SHEET_CONFIG.Geluid, d.geluid, false);
+        writeObjectsToSheet_(ss.getSheetByName('Geluid'), SHEET_CONFIG.Geluid, d.geluid, true);
       }
 
       const evCount = Array.isArray(d.events) ? d.events.length : 0;
-      return jsonResponse_({ status: 'ok', message: 'Gegevens gesynchroniseerd (' + evCount + ' agendaregels)', eventsCount: evCount });
+      return jsonResponse_({
+        status: 'ok',
+        message: 'Gegevens gesynchroniseerd (' + evCount + ' agendaregels)',
+        eventsCount: evCount
+      });
     }
 
     if (action === 'uploadAudio') {
@@ -332,10 +323,11 @@ function upsertSettings_(sheet, newSettings) {
 
 function writeObjectsToSheet_(sheet, headers, items, allowClear) {
   const lastRow = sheet.getLastRow();
+  const lastCol = Math.max(sheet.getLastColumn(), headers.length);
 
   if (!items || items.length === 0) {
     if (allowClear && lastRow >= 2) {
-      sheet.getRange(2, 1, lastRow - 1, Math.max(sheet.getLastColumn(), headers.length)).clearContent();
+      sheet.getRange(2, 1, lastRow - 1, lastCol).clearContent();
     }
     return;
   }
@@ -362,7 +354,7 @@ function writeObjectsToSheet_(sheet, headers, items, allowClear) {
   }));
 
   if (lastRow >= 2) {
-    sheet.getRange(2, 1, lastRow - 1, Math.max(sheet.getLastColumn(), headers.length)).clearContent();
+    sheet.getRange(2, 1, lastRow - 1, lastCol).clearContent();
   }
   sheet.getRange(2, 1, rows.length, headers.length).setValues(rows);
 }
@@ -409,8 +401,7 @@ function formatDateStr_(val) {
 function formatTimeStr_(val) {
   if (val === '' || val === null || val === undefined) return '';
   if (val instanceof Date) {
-    const tz = Session.getScriptTimeZone();
-    return Utilities.formatDate(val, tz, 'HH:mm');
+    return Utilities.formatDate(val, Session.getScriptTimeZone(), 'HH:mm');
   }
   if (typeof val === 'number' && !isNaN(val)) {
     const totalMinutes = Math.round((val % 1) * 24 * 60);
