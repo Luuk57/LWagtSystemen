@@ -1,4 +1,5 @@
 const SPREADSHEET_ID = SpreadsheetApp.getActiveSpreadsheet().getId();
+const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzX8AiBfvfHChK6Fo4qBXN0hasaMhwc63UbgPJYfOGFcVWAKAztT6BDuwR275fk8Ubvxg/exec";
 
 const SHEET_NAMES = {
   AGENDA: 'Agenda',
@@ -81,6 +82,7 @@ function getInitialData() {
   ensureSheetsExist();
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
+  const lastModified = new Date(DriveApp.getFileById(SPREADSHEET_ID).getLastUpdated()).toISOString();
 
   // Agenda ophalen
   const agendaSheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
@@ -149,6 +151,8 @@ function getInitialData() {
   }
 
   return {
+    webappUrl: WEBAPP_URL,
+    lastUpdated: lastModified,
     vandaag: Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'),
     afspraken: afspraken,
     vochtEntries: vochtEntries,
@@ -208,7 +212,6 @@ function genereerHerhaalData(startIso, eindIso, herhaling, tz) {
     }
   }
 
-  // Veiligheidslimiet op maximaal 730 dagen vooruit
   const maxDate = new Date(startDate.getTime() + 730 * 24 * 60 * 60 * 1000);
   if (endDate > maxDate) endDate = maxDate;
 
@@ -218,7 +221,7 @@ function genereerHerhaalData(startIso, eindIso, herhaling, tz) {
 
   while (cursor <= endDate) {
     const diffDagen = Math.round((cursor - startDate) / dagMs);
-    const dagVanWeek = cursor.getDay(); // 0=zo, 1=ma, 2=di, 3=wo, 4=do, 5=vr, 6=za
+    const dagVanWeek = cursor.getDay();
     let past = false;
 
     switch (herhaling) {
@@ -241,16 +244,10 @@ function genereerHerhaalData(startIso, eindIso, herhaling, tz) {
         past = (diffDagen % 7 === 0);
         break;
       case 'Maandelijks':
-        past = (
-          cursor.getDate() === startDate.getDate() &&
-          cursor.getDay() >= 0
-        );
+        past = (cursor.getDate() === startDate.getDate());
         break;
       case 'Jaarlijks':
-        past = (
-          cursor.getMonth() === startDate.getMonth() &&
-          cursor.getDate() === startDate.getDate()
-        );
+        past = (cursor.getMonth() === startDate.getMonth() && cursor.getDate() === startDate.getDate());
         break;
       default:
         past = (diffDagen === 0);
@@ -331,6 +328,7 @@ function slaAfspraakOp(payload) {
     });
   });
 
+  SpreadsheetApp.flush();
   return {
     aantalRegels: toegevoegd.length,
     afspraken: toegevoegd
@@ -344,6 +342,7 @@ function verwijderAfspraak(id) {
   for (let i = 1; i < values.length; i++) {
     if (String(values[i][0]) === String(id)) {
       sheet.deleteRow(i + 1);
+      SpreadsheetApp.flush();
       return { ok: true };
     }
   }
@@ -364,6 +363,7 @@ function slaVochtOp(entry) {
   const aangemaaktOp = Utilities.formatDate(nu, tz, 'yyyy-MM-dd HH:mm:ss');
 
   sheet.appendRow([id, datum, tijd, drankje, hoeveelheidMl, aangemaaktOp]);
+  SpreadsheetApp.flush();
 
   return {
     id: id,
@@ -381,6 +381,7 @@ function verwijderVocht(id) {
   for (let i = 1; i < values.length; i++) {
     if (String(values[i][0]) === String(id)) {
       sheet.deleteRow(i + 1);
+      SpreadsheetApp.flush();
       return { ok: true };
     }
   }
@@ -419,6 +420,7 @@ function slaRitOp(rit) {
     row.stopTijd,
     aangemaaktOp
   ]);
+  SpreadsheetApp.flush();
 
   return row;
 }

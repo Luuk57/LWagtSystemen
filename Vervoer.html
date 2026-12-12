@@ -134,10 +134,9 @@
       stopTijd: document.getElementById('ritStopTijd').value.trim()
     };
 
-    google.script.run.withSuccessHandler(saved => {
-      state.ritten.push(saved);
+    google.script.run.withSuccessHandler(() => {
       resetRitForm();
-      renderVervoerModule();
+      refreshAllData();
     }).slaRitOp(payload);
   }
 

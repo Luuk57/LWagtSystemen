@@ -38,7 +38,6 @@
       min-height: 100vh;
     }
 
-    /* Opvouwbare zijbalk */
     .sidebar {
       width: var(--sidebar-w);
       min-width: var(--sidebar-w);
@@ -155,14 +154,8 @@
       text-align: left;
     }
 
-    .nav-item:hover {
-      background: #f3f4f6;
-    }
-
-    .nav-item.active {
-      background: var(--primary-soft);
-      color: var(--primary);
-    }
+    .nav-item:hover { background: #f3f4f6; }
+    .nav-item.active { background: var(--primary-soft); color: var(--primary); }
 
     .submenu {
       display: none;
@@ -170,9 +163,7 @@
       margin-bottom: 4px;
     }
 
-    .submenu.open {
-      display: block;
-    }
+    .submenu.open { display: block; }
 
     .sub-item {
       display: block;
@@ -188,16 +179,8 @@
       text-align: left;
     }
 
-    .sub-item:hover {
-      background: #f9fafb;
-      color: var(--text);
-    }
-
-    .sub-item.active {
-      background: var(--primary-soft);
-      color: var(--primary);
-      font-weight: 700;
-    }
+    .sub-item:hover { background: #f9fafb; color: var(--text); }
+    .sub-item.active { background: var(--primary-soft); color: var(--primary); font-weight: 700; }
 
     .cat-section {
       margin-top: 12px;
@@ -221,7 +204,6 @@
       font-size: 13px;
     }
 
-    /* Hoofdvlak */
     .main-area {
       flex: 1;
       display: flex;
@@ -240,6 +222,7 @@
       position: sticky;
       top: 0;
       z-index: 15;
+      flex-wrap: wrap;
     }
 
     .topbar-left {
@@ -271,7 +254,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      flex-shrink: 0;
+      flex-wrap: wrap;
     }
 
     .status-pill {
@@ -281,6 +264,12 @@
       font-weight: 700;
       padding: 6px 10px;
       border-radius: 999px;
+    }
+
+    .sync-meta {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
     }
 
     .content-container {
@@ -298,7 +287,6 @@
       margin-bottom: 16px;
     }
 
-    /* Agenda kalender */
     .cal-header {
       display: flex;
       align-items: center;
@@ -320,9 +308,7 @@
       margin: 0 6px;
     }
 
-    .cal-grid-wrap {
-      overflow-x: auto;
-    }
+    .cal-grid-wrap { overflow-x: auto; }
 
     .cal-grid {
       display: grid;
@@ -351,10 +337,7 @@
       cursor: pointer;
     }
 
-    .cal-day.other-month {
-      background: #fafafa;
-      color: #9ca3af;
-    }
+    .cal-day.other-month { background: #fafafa; color: #9ca3af; }
 
     .cal-day-num {
       display: inline-flex;
@@ -368,10 +351,7 @@
       margin-bottom: 4px;
     }
 
-    .cal-day.today .cal-day-num {
-      background: var(--primary);
-      color: #fff;
-    }
+    .cal-day.today .cal-day-num { background: var(--primary); color: #fff; }
 
     .ev-pill {
       display: block;
@@ -397,7 +377,6 @@
     .ev-pill.cat-Dialyse\ Bloeddruk { background: #dc2626; }
     .ev-pill.cat-Medicatieinname\ lijst { background: #7c3aed; }
 
-    /* Formulier & Modals */
     .form-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -462,9 +441,7 @@
       z-index: 50;
     }
 
-    .modal-backdrop.open {
-      display: flex;
-    }
+    .modal-backdrop.open { display: flex; }
 
     .modal-box {
       background: #fff;
@@ -495,32 +472,15 @@
       cursor: pointer;
     }
 
-    .choice-btn:hover {
-      background: var(--primary);
-      color: #fff;
-    }
+    .choice-btn:hover { background: var(--primary); color: #fff; }
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-
-    th, td {
-      text-align: left;
-      padding: 9px 8px;
-      border-bottom: 1px solid var(--border);
-      font-size: 13px;
-    }
-
-    th {
-      color: var(--muted);
-      font-weight: 700;
-    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); font-size: 13px; }
+    th { color: var(--muted); font-weight: 700; }
   </style>
 </head>
 <body class="mode-tablet">
   <div class="app-shell">
-    <!-- OPVOUWBARE ZIJMENU -->
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-top">
         <div class="brand">
@@ -599,7 +559,6 @@
       </div>
     </aside>
 
-    <!-- HOOFDVENSTER -->
     <div class="main-area">
       <header class="topbar">
         <div class="topbar-left">
@@ -607,15 +566,15 @@
           <div id="pageHeading" class="page-heading">Agenda</div>
         </div>
         <div class="topbar-right">
+          <span id="lastSyncText" class="sync-meta">Live uit Sheet</span>
           <span id="deviceBadge" class="status-pill" style="background:#eff6ff;color:#1d4ed8;">Tablet</span>
           <span id="sheetStatus" class="status-pill">Sheet OK</span>
           <button class="btn-secondary" onclick="goToday()">Vandaag</button>
-          <button class="icon-btn" onclick="refreshAllData()" title="Vernieuwen">↻</button>
+          <button class="icon-btn" onclick="refreshAllData()" title="Direct allerlaatste data uit Sheet laden">↻</button>
         </div>
       </header>
 
       <main class="content-container">
-        <!-- AGENDA VIEW -->
         <section id="view-agenda" class="module-view">
           <div id="agendaMonthCard" class="card">
             <div class="cal-header">
@@ -715,21 +674,18 @@
           </div>
         </section>
 
-        <!-- APARTE MODULE: VOCHT -->
         <section id="view-vocht" class="module-view" style="display:none;">
           <?!= includeFile('Vocht'); ?>
         </section>
 
-        <!-- APARTE MODULE: VERVOER -->
         <section id="view-vervoer" class="module-view" style="display:none;">
           <?!= includeFile('Vervoer'); ?>
         </section>
 
-        <!-- OVERIGE MODULES -->
         <section id="view-overig" class="module-view" style="display:none;">
           <div class="card">
             <h2 id="overigTitel">Module</h2>
-            <p style="color:var(--muted);">Deze module kan als eigen HTML-bestand (`Voeding.html`, `Dialyse.html`, `Medicatie.html`, `Archief.html`, `Geluid.html`) op dezelfde manier aan de Agenda-schil worden gekoppeld.</p>
+            <p style="color:var(--muted);">Deze module kan als eigen HTML-bestand op dezelfde manier aan de Agenda-schil worden gekoppeld.</p>
             <button class="btn-primary" onclick="openModule('agenda_maand')">Terug naar Agenda</button>
           </div>
         </section>
@@ -737,7 +693,6 @@
     </div>
   </div>
 
-  <!-- MODAL: KEUZE BIJ AANTIKKEN VAN AFSPRAAK (BIJV. AGENDA / VOCHT) -->
   <div id="eventChoiceModal" class="modal-backdrop" onclick="if(event.target===this)closeEventModal()">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -754,6 +709,7 @@
   </div>
 
   <script>
+    const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzX8AiBfvfHChK6Fo4qBXN0hasaMhwc63UbgPJYfOGFcVWAKAztT6BDuwR275fk8Ubvxg/exec";
     const CATEGORIES = [
       { name: 'Agenda / Algemeen', color: '#2563eb' },
       { name: 'Vocht', color: '#0284c7' },
@@ -766,7 +722,7 @@
     let state = {
       vandaag: '2026-12-12',
       calYear: 2026,
-      calMonth: 11, // 0-indexed: 11 = december
+      calMonth: 11,
       afspraken: [],
       vochtEntries: [],
       ritten: [],
@@ -775,9 +731,23 @@
     };
 
     window.addEventListener('DOMContentLoaded', () => {
+      autoDetectDeviceMode();
       renderCategoryFilters();
       refreshAllData();
+      // Bij terugkeren naar tabblad/app (bijv. op telefoon) direct allerlaatste data ophalen
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          refreshAllData();
+        }
+      });
     });
+
+    function autoDetectDeviceMode() {
+      const w = window.innerWidth || 1024;
+      if (w < 680) setDeviceMode('telefoon');
+      else if (w < 1100) setDeviceMode('tablet');
+      else setDeviceMode('desktop');
+    }
 
     function toggleSidebar() {
       document.getElementById('sidebar').classList.toggle('collapsed');
@@ -878,8 +848,9 @@
       });
     }
 
+    // Altijd vers uit Google Sheet ophalen zonder lokale cache
     function refreshAllData() {
-      document.getElementById('sheetStatus').textContent = 'Laden...';
+      document.getElementById('sheetStatus').textContent = 'Synchroniseren...';
       google.script.run
         .withSuccessHandler(data => {
           state.vandaag = data.vandaag || '2026-12-12';
@@ -895,7 +866,11 @@
           state.calYear = Number(parts[0]);
           state.calMonth = Number(parts[1]) - 1;
 
+          const nu = new Date();
+          const tijdLabel = String(nu.getHours()).padStart(2, '0') + ':' + String(nu.getMinutes()).padStart(2, '0');
+          document.getElementById('lastSyncText').textContent = 'Bijgewerkt ' + tijdLabel;
           document.getElementById('sheetStatus').textContent = 'Sheet OK';
+
           renderCalendar();
           renderAgendaTable();
           renderVochtModule();
@@ -945,7 +920,7 @@
       });
 
       const firstDay = new Date(state.calYear, state.calMonth, 1);
-      const startOffset = (firstDay.getDay() + 6) % 7; // maandag = 0
+      const startOffset = (firstDay.getDay() + 6) % 7;
       const startCellDate = new Date(state.calYear, state.calMonth, 1 - startOffset);
 
       for (let i = 0; i < 42; i++) {
@@ -967,7 +942,6 @@
         num.textContent = dObj.getDate();
         cell.appendChild(num);
 
-        // Vochtbalans samenvatting per dag indien actief
         const dagVocht = state.vochtEntries
           .filter(v => v.datum === iso)
           .reduce((sum, v) => sum + Number(v.hoeveelheidMl || 0), 0);
@@ -990,7 +964,6 @@
           cell.appendChild(vBtn);
         }
 
-        // Geplande afspraken voor deze dag
         const dayApps = state.afspraken.filter(a => a.datum === iso && state.activeCategories.has(a.categorie));
         dayApps.forEach(app => {
           const pill = document.createElement('button');
@@ -1017,7 +990,6 @@
       const choiceArea = document.getElementById('modalChoiceArea');
       choiceArea.innerHTML = '';
 
-      // Altijd keuze voor Agenda
       const btnAgenda = document.createElement('button');
       btnAgenda.className = 'choice-btn';
       btnAgenda.textContent = '📅 Agenda';
@@ -1027,7 +999,6 @@
       };
       choiceArea.appendChild(btnAgenda);
 
-      // Bij categorie Vocht: directe keuze voor Vocht
       if (app.categorie === 'Vocht') {
         const btnVocht = document.createElement('button');
         btnVocht.className = 'choice-btn';
@@ -1053,10 +1024,8 @@
         delBtn.style.display = 'inline-block';
         delBtn.onclick = () => {
           google.script.run.withSuccessHandler(() => {
-            state.afspraken = state.afspraken.filter(x => x.id !== app.id);
             closeEventModal();
-            renderCalendar();
-            renderAgendaTable();
+            refreshAllData();
           }).verwijderAfspraak(app.id);
         };
       } else {
@@ -1093,14 +1062,12 @@
         eindTijd: document.getElementById('appEindTijd').value
       };
 
-      document.getElementById('saveApptMsg').textContent = 'Opslaan...';
+      document.getElementById('saveApptMsg').textContent = 'Opslaan in Google Sheet...';
       google.script.run.withSuccessHandler(res => {
-        state.afspraken = state.afspraken.concat(res.afspraken || []);
         document.getElementById('saveApptMsg').textContent =
           `${res.aantalRegels} regel(s) opgeslagen in tabblad Agenda.`;
         document.getElementById('appTitel').value = '';
-        renderCalendar();
-        renderAgendaTable();
+        refreshAllData();
       }).slaAfspraakOp(payload);
     }
 
@@ -1125,9 +1092,7 @@
 
     function deleteAgendaRow(id) {
       google.script.run.withSuccessHandler(() => {
-        state.afspraken = state.afspraken.filter(a => a.id !== id);
-        renderCalendar();
-        renderAgendaTable();
+        refreshAllData();
       }).verwijderAfspraak(id);
     }
 

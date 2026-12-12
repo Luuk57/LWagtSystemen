@@ -46,9 +46,7 @@
     color: #1e3a8a;
     cursor: pointer;
   }
-  .pos-ml-btn:hover {
-    background: #dbeafe;
-  }
+  .pos-ml-btn:hover { background: #dbeafe; }
 </style>
 
 <div class="card">
@@ -153,10 +151,8 @@
 
   function addVochtMl(ml) {
     if (!ml || ml <= 0) return;
-    google.script.run.withSuccessHandler(saved => {
-      state.vochtEntries.push(saved);
-      renderVochtModule();
-      renderCalendar();
+    google.script.run.withSuccessHandler(() => {
+      refreshAllData();
     }).slaVochtOp({
       datum: state.vandaag,
       drankje: geselecteerdDrankje,
@@ -173,9 +169,7 @@
 
   function deleteVochtRow(id) {
     google.script.run.withSuccessHandler(() => {
-      state.vochtEntries = state.vochtEntries.filter(v => v.id !== id);
-      renderVochtModule();
-      renderCalendar();
+      refreshAllData();
     }).verwijderVocht(id);
   }
 </script>
