@@ -442,7 +442,6 @@
       border-color: var(--primary);
     }
 
-    /* Zelflerende combobox dropdown */
     .combo-wrap {
       position: relative;
       display: flex;
@@ -619,7 +618,6 @@
       gap: 8px;
     }
 
-    /* POS & Grafiek stijlen */
     .pos-top {
       display: flex;
       justify-content: space-between;
@@ -1184,12 +1182,12 @@
               </div>
 
               <div class="pos-top">
-                <div class="pos-title">Vervoer — Rit Invoer (zelflerende dropdowns + Agenda)</div>
+                <div class="pos-title">Vervoer — Rit Invoer (zelflerend, herhalingen &amp; Agenda)</div>
                 <div id="vvActiefBadge" class="pos-badge" style="background:#fef08a;color:#854d0e;">Prive • Luuk</div>
               </div>
               <div class="pos-sub">
                 <span id="vvDagCount">Ritten op deze dag: 0</span>
-                <span>Nieuwe invoer wordt automatisch onthouden in de keuzelijsten</span>
+                <span>Wordt automatisch in tabblad Agenda gezet</span>
               </div>
             </div>
 
@@ -1274,12 +1272,32 @@
                 </div>
               </div>
 
-              <!-- Kenteken en Tussenstops -->
+              <!-- Herhalingsopties + Einddatum herhaling -->
               <div class="form-grid" style="margin-top:14px;">
+                <div class="field">
+                  <label>Herhaling</label>
+                  <select id="vvHerhaling" onchange="toggleVervoerHerhalingEindDatum()">
+                    <option value="Geen">Geen</option>
+                    <option value="Elke dag">Elke dag</option>
+                    <option value="Om de dag">Om de dag</option>
+                    <option value="Ma-Wo-Vrij">Ma-Wo-Vrij</option>
+                    <option value="Di-Do-Za">Di-Do-Za</option>
+                    <option value="Wekelijks">Wekelijks</option>
+                    <option value="Maandelijks">Maandelijks</option>
+                    <option value="Jaarlijks">Jaarlijks</option>
+                  </select>
+                </div>
+
+                <div class="field" id="vvEindDatumWrap" style="display:none;">
+                  <label>Einddatum herhaling</label>
+                  <input type="date" id="vvEindDatumHerhaling" />
+                </div>
+
                 <div class="field">
                   <label>Kenteken (wordt automatisch opgemaakt)</label>
                   <input type="text" id="vvKenteken" placeholder="Bijv. 12-AD-12" onblur="formatKentekenInput(this)" />
                 </div>
+
                 <div class="field">
                   <label>Tussenstops / Opmerking</label>
                   <input type="text" id="vvTussenstops" placeholder="Optioneel" />
@@ -1306,6 +1324,7 @@
                       <th>Afspraak</th>
                       <th>Start</th>
                       <th>Stop</th>
+                      <th>Herhaling</th>
                       <th>Kenteken</th>
                       <th>Actie</th>
                     </tr>
@@ -1332,6 +1351,8 @@
                     <th>Afspraak</th>
                     <th>Start</th>
                     <th>Stop</th>
+                    <th>Herhaling</th>
+                    <th>Tot</th>
                     <th>Kenteken</th>
                     <th>Actie</th>
                   </tr>
@@ -2375,6 +2396,12 @@
     }
 
     // ================= ZELFLERENDE DROPDOWNS & VERVOER MODULE =================
+    function toggleVervoerHerhalingEindDatum() {
+      const h = document.getElementById('vvHerhaling').value;
+      const wrap = document.getElementById('vvEindDatumWrap');
+      if (wrap) wrap.style.display = (h === 'Geen') ? 'none' : 'block';
+    }
+
     function getComboOptions(category) {
       if (category === 'bedrijf') return state.vervoerOpties.vervoerstypen || [];
       if (category === 'vervoerder') return state.vervoerOpties.vervoerders || [];
@@ -2549,7 +2576,7 @@
       if (dagBody) {
         dagBody.innerHTML = '';
         if (!rittenOpDag.length) {
-          dagBody.innerHTML = '<tr><td colspan="8" style="color:#6b7280;">Nog geen ritten op deze dag.</td></tr>';
+          dagBody.innerHTML = '<tr><td colspan="9" style="color:#6b7280;">Nog geen ritten op deze dag.</td></tr>';
         } else {
           rittenOpDag.slice().reverse().forEach(rit => {
             const isPriveRit = (rit.bedrijf.toLowerCase() === 'prive' || rit.vervoerder === 'Luuk' || rit.vervoerder === 'Jenny');
@@ -2562,6 +2589,7 @@
               <td>${escapeHtml(rit.afspraakTijd || '-')}</td>
               <td>${escapeHtml(rit.startTijd || '-')}</td>
               <td>${escapeHtml(rit.stopTijd || '-')}</td>
+              <td>${escapeHtml(rit.herhaling || 'Geen')}</td>
               <td>${rit.kenteken ? `<span class="${plateCls}">${escapeHtml(rit.kenteken)}</span>` : '-'}</td>
               <td><button type="button" class="btn-danger" onclick="vvDeleteRit('${rit.id}')">Wis</button></td>
             `;
@@ -2574,7 +2602,7 @@
       if (volBody) {
         volBody.innerHTML = '';
         if (!state.ritten || !state.ritten.length) {
-          volBody.innerHTML = '<tr><td colspan="9" style="color:#6b7280;">Nog geen ritten geregistreerd.</td></tr>';
+          volBody.innerHTML = '<tr><td colspan="11" style="color:#6b7280;">Nog geen ritten geregistreerd.</td></tr>';
         } else {
           state.ritten.slice().reverse().forEach(rit => {
             const isPriveRit = (rit.bedrijf.toLowerCase() === 'prive' || rit.vervoerder === 'Luuk' || rit.vervoerder === 'Jenny');
@@ -2588,6 +2616,8 @@
               <td>${escapeHtml(rit.afspraakTijd || '-')}</td>
               <td>${escapeHtml(rit.startTijd || '-')}</td>
               <td>${escapeHtml(rit.stopTijd || '-')}</td>
+              <td>${escapeHtml(rit.herhaling || 'Geen')}</td>
+              <td>${escapeHtml(rit.eindDatumHerhaling || '-')}</td>
               <td>${rit.kenteken ? `<span class="${plateCls}">${escapeHtml(rit.kenteken)}</span>` : '-'}</td>
               <td><button type="button" class="btn-danger" onclick="vvDeleteRit('${rit.id}')">Wis</button></td>
             `;
@@ -2673,8 +2703,9 @@
       const bedrijf = document.getElementById('vvBedrijfInput').value.trim() || 'Prive';
       const vervoerder = document.getElementById('vvVervoerderInput').value.trim() || 'Luuk';
       const vanNaar = document.getElementById('vvRouteInput').value.trim();
+      const herhaling = document.getElementById('vvHerhaling').value || 'Geen';
+      const eindDatumHerhaling = (herhaling === 'Geen') ? '' : document.getElementById('vvEindDatumHerhaling').value;
 
-      // Zelflerend direct lokaal toevoegen zodat keuzelijst meteen bijgewerkt is
       if (bedrijf && !state.vervoerOpties.vervoerstypen.includes(bedrijf)) {
         state.vervoerOpties.vervoerstypen.push(bedrijf);
       }
@@ -2697,16 +2728,19 @@
         afspraakTijd: document.getElementById('vvAfspraakTijd').value,
         startTijd: document.getElementById('vvStartTijd').value,
         stopTijd: document.getElementById('vvStopTijd').value,
+        herhaling: herhaling,
+        eindDatumHerhaling: eindDatumHerhaling,
         tussenstops: document.getElementById('vvTussenstops').value.trim(),
         kenteken: kentekenFormatted
       };
 
       try {
-        await apiCall('slaRitOp', payload);
+        const res = await apiCall('slaRitOp', payload);
         vvBezig = false;
+        const aantal = (res && res.aantalRegels) ? res.aantalRegels : 1;
         if (msgEl) {
           msgEl.style.color = 'var(--green)';
-          msgEl.textContent = `Opgeslagen & in Agenda gezet: ${bedrijf} (${vervoerder}) op ${dag}`;
+          msgEl.textContent = `${aantal} rit(ten) opgeslagen & in Agenda gezet (${bedrijf} • ${vervoerder})`;
         }
         document.getElementById('vvRouteInput').value = '';
         document.getElementById('vvTussenstops').value = '';
