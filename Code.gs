@@ -113,27 +113,49 @@ function ensureSheetsExist() {
   }
 
   let voedingSheet = ss.getSheetByName(SHEET_NAMES.VOEDING);
+  const voedingKoppen = [
+    'id', 'datum', 'tijd', 'maaltijd',
+    'item1', 'waarde1', 'item2', 'waarde2', 'item3', 'waarde3', 'item4', 'waarde4',
+    'totaalWaarde', 'notitie', 'aangemaaktOp'
+  ];
   if (!voedingSheet) {
     voedingSheet = ss.insertSheet(SHEET_NAMES.VOEDING);
-    voedingSheet.appendRow([
-      'id', 'datum', 'tijd', 'maaltijd', 'product',
-      'hoeveelheid', 'kaliumMg', 'fosfaatMg', 'natriumMg', 'eiwitG', 'notitie', 'aangemaaktOp'
-    ]);
+    voedingSheet.appendRow(voedingKoppen);
+  } else {
+    const lastCol = voedingSheet.getLastColumn();
+    if (lastCol === 0) {
+      voedingSheet.appendRow(voedingKoppen);
+    } else {
+      const huidige = voedingSheet.getRange(1, 1, 1, lastCol).getValues()[0].map(v => String(v || '').trim());
+      voedingKoppen.forEach(k => {
+        if (huidige.indexOf(k) === -1) {
+          const nc = voedingSheet.getLastColumn() + 1;
+          voedingSheet.getRange(1, nc).setValue(k);
+          huidige.push(k);
+        }
+      });
+    }
   }
 
   let voedingOptiesSheet = ss.getSheetByName(SHEET_NAMES.VOEDING_OPTIES);
   if (!voedingOptiesSheet) {
     voedingOptiesSheet = ss.insertSheet(SHEET_NAMES.VOEDING_OPTIES);
-    voedingOptiesSheet.appendRow(['maaltijd', 'product', 'hoeveelheid', 'kaliumMg', 'fosfaatMg', 'natriumMg', 'eiwitG']);
+    voedingOptiesSheet.appendRow(['maaltijd', 'item', 'waarde']);
     const defaults = [
-      ['Ontbijt', '2 Boterhammen met kaas', '1 portie', 180, 190, 420, 14],
-      ['Ontbijt', 'Beschuit met jam', '2 stuks', 60, 25, 95, 2],
-      ['Lunch', '2 Boterhammen met kipfilet', '1 portie', 210, 140, 380, 16],
-      ['Lunch', 'Kop soep (klein)', '150 ml', 190, 45, 520, 4],
-      ['Diner', 'Aardappelen, groente & vlees', '1 bord', 680, 240, 350, 26],
-      ['Diner', 'Pasta / Rijst met kip & groente', '1 bord', 420, 210, 310, 24],
-      ['Tussendoor', 'Appel / Peer', '1 stuk', 160, 18, 2, 0.5],
-      ['Tussendoor', 'Schaaltje kwark / yoghurt', '150 g', 210, 150, 65, 13]
+      ['Ontbijt', 'Boterhammen', 2],
+      ['Ontbijt', 'Kaas', 30],
+      ['Ontbijt', 'Beschuit', 2],
+      ['Ontbijt', 'Jam', 20],
+      ['Lunch', 'Boterhammen', 2],
+      ['Lunch', 'Kipfilet', 35],
+      ['Lunch', 'Kop soep', 150],
+      ['Dinner', 'Aardappelen', 150],
+      ['Dinner', 'Groente', 150],
+      ['Dinner', 'Vlees', 100],
+      ['Dinner', 'Pasta / Rijst', 150],
+      ['Tussendoortje', 'Fruit', 1],
+      ['Tussendoortje', 'Kwark / Yoghurt', 150],
+      ['Tussendoortje', 'Koekje / Crackers', 2]
     ];
     defaults.forEach(r => voedingOptiesSheet.appendRow(r));
   }
@@ -309,58 +331,82 @@ function getInitialData() {
     }
   }
 
-  const voedingValues = ss.getSheetByName(SHEET_NAMES.VOEDING).getDataRange().getValues();
+  const voedingSheet = ss.getSheetByName(SHEET_NAMES.VOEDING);
+  const voedingValues = voedingSheet.getDataRange().getValues();
+  const vdHeaders = voedingValues.length ? voedingValues[0].map(v => String(v || '').trim()) : [];
+  const colIdx = (name, fallback) => {
+    const idx = vdHeaders.indexOf(name);
+    return idx >= 0 ? idx : fallback;
+  };
+
+  const iDatum = colIdx('datum', 1);
+  const iTijd = colIdx('tijd', 2);
+  const iMaaltijd = colIdx('maaltijd', 3);
+  const iItem1 = colIdx('item1', 4);
+  const iWaarde1 = colIdx('waarde1', 5);
+  const iItem2 = colIdx('item2', 6);
+  const iWaarde2 = colIdx('waarde2', 7);
+  const iItem3 = colIdx('item3', 8);
+  const iWaarde3 = colIdx('waarde3', 9);
+  const iItem4 = colIdx('item4', 10);
+  const iWaarde4 = colIdx('waarde4', 11);
+  const iTotaal = colIdx('totaalWaarde', 12);
+  const iNotitie = colIdx('notitie', 13);
+
   const voedingEntries = [];
   for (let i = 1; i < voedingValues.length; i++) {
     const r = voedingValues[i];
     if (!r[0]) continue;
+    const items = [
+      { item: String(r[iItem1] || '').trim(), waarde: r[iWaarde1] === '' || r[iWaarde1] === undefined ? '' : Number(r[iWaarde1] || 0) },
+      { item: String(r[iItem2] || '').trim(), waarde: r[iWaarde2] === '' || r[iWaarde2] === undefined ? '' : Number(r[iWaarde2] || 0) },
+      { item: String(r[iItem3] || '').trim(), waarde: r[iWaarde3] === '' || r[iWaarde3] === undefined ? '' : Number(r[iWaarde3] || 0) },
+      { item: String(r[iItem4] || '').trim(), waarde: r[iWaarde4] === '' || r[iWaarde4] === undefined ? '' : Number(r[iWaarde4] || 0) }
+    ];
+    const berekendTotaal = items.reduce((acc, it) => acc + (it.waarde === '' ? 0 : Number(it.waarde || 0)), 0);
+    const totaalWaarde = (r[iTotaal] !== '' && r[iTotaal] !== undefined) ? Number(r[iTotaal] || 0) : berekendTotaal;
+
     voedingEntries.push({
       id: String(r[0]),
-      datum: formatDateStr(r[1], tz),
-      tijd: formatTimeStr(r[2], tz),
-      maaltijd: String(r[3] || 'Overig'),
-      product: String(r[4] || ''),
-      hoeveelheid: String(r[5] || ''),
-      kaliumMg: Number(r[6] || 0),
-      fosfaatMg: Number(r[7] || 0),
-      natriumMg: Number(r[8] || 0),
-      eiwitG: Number(r[9] || 0),
-      notitie: String(r[10] || '')
+      datum: formatDateStr(r[iDatum], tz),
+      tijd: formatTimeStr(r[iTijd], tz),
+      maaltijd: String(r[iMaaltijd] || 'Ontbijt'),
+      items: items,
+      totaalWaarde: totaalWaarde,
+      notitie: String(r[iNotitie] || '')
     });
   }
 
   const vOptValues = ss.getSheetByName(SHEET_NAMES.VOEDING_OPTIES).getDataRange().getValues();
-  const voedingOpties = [];
-  const productSet = new Set();
+  const optMap = new Map();
+
+  const voegOptieToe = (maaltijd, item, waarde) => {
+    const cleanItem = String(item || '').trim();
+    if (!cleanItem) return;
+    const key = cleanItem.toLowerCase();
+    const numVal = (waarde === '' || waarde === undefined) ? 0 : Number(waarde || 0);
+    if (!optMap.has(key)) {
+      optMap.set(key, {
+        maaltijd: String(maaltijd || 'Ontbijt').trim(),
+        item: cleanItem,
+        waarde: numVal
+      });
+    } else if (numVal > 0) {
+      optMap.get(key).waarde = numVal;
+    }
+  };
+
   for (let i = 1; i < vOptValues.length; i++) {
     const r = vOptValues[i];
-    const prod = String(r[1] || '').trim();
-    if (!prod) continue;
-    productSet.add(prod.toLowerCase());
-    voedingOpties.push({
-      maaltijd: String(r[0] || 'Overig').trim(),
-      product: prod,
-      hoeveelheid: String(r[2] || '').trim(),
-      kaliumMg: Number(r[3] || 0),
-      fosfaatMg: Number(r[4] || 0),
-      natriumMg: Number(r[5] || 0),
-      eiwitG: Number(r[6] || 0)
-    });
+    voegOptieToe(r[0], r[1], r[2]);
   }
-  voedingEntries.forEach(item => {
-    if (item.product && !productSet.has(item.product.toLowerCase())) {
-      productSet.add(item.product.toLowerCase());
-      voedingOpties.push({
-        maaltijd: item.maaltijd || 'Overig',
-        product: item.product,
-        hoeveelheid: item.hoeveelheid || '',
-        kaliumMg: Number(item.kaliumMg || 0),
-        fosfaatMg: Number(item.fosfaatMg || 0),
-        natriumMg: Number(item.natriumMg || 0),
-        eiwitG: Number(item.eiwitG || 0)
-      });
-    }
+  voedingEntries.forEach(entry => {
+    (entry.items || []).forEach(it => {
+      voegOptieToe(entry.maaltijd, it.item, it.waarde);
+    });
   });
+
+  const voedingOpties = Array.from(optMap.values());
 
   return {
     vandaag: Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'),
@@ -644,51 +690,79 @@ function verwijderVocht(id) {
 }
 
 
-function leerVoedingOptie(ss, maaltijd, product, hoeveelheid, kaliumMg, fosfaatMg, natriumMg, eiwitG) {
-  const cleanProd = String(product || '').trim();
-  if (!cleanProd) return;
+function leerVoedingOptie(ss, maaltijd, item, waarde) {
+  const cleanItem = String(item || '').trim();
+  if (!cleanItem) return;
   const sheet = ss.getSheetByName(SHEET_NAMES.VOEDING_OPTIES);
   const rows = sheet.getDataRange().getValues();
+  const numVal = (waarde === '' || waarde === undefined) ? 0 : Number(waarde || 0);
   for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][1] || '').trim().toLowerCase() === cleanProd.toLowerCase()) {
-      sheet.getRange(i + 1, 1, 1, 7).setValues([[
-        maaltijd || rows[i][0] || 'Overig',
-        cleanProd,
-        hoeveelheid || rows[i][2] || '',
-        Number(kaliumMg || 0),
-        Number(fosfaatMg || 0),
-        Number(natriumMg || 0),
-        Number(eiwitG || 0)
+    if (String(rows[i][1] || '').trim().toLowerCase() === cleanItem.toLowerCase()) {
+      sheet.getRange(i + 1, 1, 1, 3).setValues([[
+        maaltijd || rows[i][0] || 'Ontbijt',
+        cleanItem,
+        numVal
       ]]);
       return;
     }
   }
-  sheet.appendRow([
-    maaltijd || 'Overig',
-    cleanProd,
-    hoeveelheid || '',
-    Number(kaliumMg || 0),
-    Number(fosfaatMg || 0),
-    Number(natriumMg || 0),
-    Number(eiwitG || 0)
-  ]);
+  sheet.appendRow([maaltijd || 'Ontbijt', cleanItem, numVal]);
+}
+
+function normaliseerVoedingItems(entry) {
+  const rawItems = Array.isArray(entry.items) ? entry.items : [];
+  const res = [];
+  for (let i = 0; i < 4; i++) {
+    const src = rawItems[i] || {};
+    const naam = String(src.item !== undefined ? src.item : (i === 0 ? (entry.product || '') : '')).trim();
+    const rawW = src.waarde !== undefined ? src.waarde : (i === 0 ? (entry.waarde ?? entry.hoeveelheid ?? '') : '');
+    const numW = (rawW === '' || rawW === null || rawW === undefined) ? '' : Number(rawW);
+    res.push({
+      item: naam,
+      waarde: (numW === '' || isNaN(numW)) ? '' : numW
+    });
+  }
+  return res;
 }
 
 function upsertVoedingAgendaDag(ss, datum, tz, nuStr) {
   const voedingSheet = ss.getSheetByName(SHEET_NAMES.VOEDING);
   const rows = voedingSheet.getDataRange().getValues();
+  const headers = rows.length ? rows[0].map(v => String(v || '').trim()) : [];
+  const idxDatum = headers.indexOf('datum') >= 0 ? headers.indexOf('datum') : 1;
+  const idxMaaltijd = headers.indexOf('maaltijd') >= 0 ? headers.indexOf('maaltijd') : 3;
+  const idxItem1 = headers.indexOf('item1') >= 0 ? headers.indexOf('item1') : 4;
+  const idxW1 = headers.indexOf('waarde1') >= 0 ? headers.indexOf('waarde1') : 5;
+  const idxItem2 = headers.indexOf('item2') >= 0 ? headers.indexOf('item2') : 6;
+  const idxW2 = headers.indexOf('waarde2') >= 0 ? headers.indexOf('waarde2') : 7;
+  const idxItem3 = headers.indexOf('item3') >= 0 ? headers.indexOf('item3') : 8;
+  const idxW3 = headers.indexOf('waarde3') >= 0 ? headers.indexOf('waarde3') : 9;
+  const idxItem4 = headers.indexOf('item4') >= 0 ? headers.indexOf('item4') : 10;
+  const idxW4 = headers.indexOf('waarde4') >= 0 ? headers.indexOf('waarde4') : 11;
+
   let aantal = 0;
-  let totKalium = 0;
-  let totFosfaat = 0;
-  let totEiwit = 0;
+  let dagTotaal = 0;
+  const namen = [];
 
   for (let i = 1; i < rows.length; i++) {
     if (!rows[i][0]) continue;
-    if (formatDateStr(rows[i][1], tz) === datum) {
+    if (formatDateStr(rows[i][idxDatum], tz) === datum) {
       aantal++;
-      totKalium += Number(rows[i][6] || 0);
-      totFosfaat += Number(rows[i][7] || 0);
-      totEiwit += Number(rows[i][9] || 0);
+      const pairs = [
+        [rows[i][idxItem1], rows[i][idxW1]],
+        [rows[i][idxItem2], rows[i][idxW2]],
+        [rows[i][idxItem3], rows[i][idxW3]],
+        [rows[i][idxItem4], rows[i][idxW4]]
+      ];
+      pairs.forEach(p => {
+        const nm = String(p[0] || '').trim();
+        const wl = Number(p[1] || 0);
+        if (nm) namen.push(nm);
+        dagTotaal += isNaN(wl) ? 0 : wl;
+      });
+      if ( namen.length === 0 && rows[i][idxMaaltijd] ) {
+        namen.push(String(rows[i][idxMaaltijd]).trim());
+      }
     }
   }
 
@@ -708,8 +782,8 @@ function upsertVoedingAgendaDag(ss, datum, tz, nuStr) {
     return;
   }
 
-  const titel = 'Voeding (' + aantal + 'x) • K:' + Math.round(totKalium) + 'mg P:' + Math.round(totFosfaat) + 'mg';
-  const notitie = 'Kalium: ' + Math.round(totKalium) + ' mg | Fosfaat: ' + Math.round(totFosfaat) + ' mg | Eiwit: ' + Math.round(totEiwit) + ' g';
+  const titel = 'Voeding (' + aantal + 'x): ' + namen.slice(0, 3).join(', ') + (dagTotaal > 0 ? ' • Totaal: ' + Math.round(dagTotaal * 10) / 10 : '');
+  const notitie = namen.join(' | ');
 
   if (foundRow > 0) {
     agendaSheet.getRange(foundRow, 7).setValue(titel);
@@ -732,25 +806,40 @@ function slaVoedingOp(entry) {
   const datum = entry.datum || Utilities.formatDate(nu, tz, 'yyyy-MM-dd');
   const tijd = entry.tijd || Utilities.formatDate(nu, tz, 'HH:mm');
   const maaltijd = String(entry.maaltijd || 'Ontbijt').trim();
-  const product = String(entry.product || 'Maaltijd').trim();
-  const hoeveelheid = String(entry.hoeveelheid || '').trim();
-  const kaliumMg = Number(entry.kaliumMg || 0);
-  const fosfaatMg = Number(entry.fosfaatMg || 0);
-  const natriumMg = Number(entry.natriumMg || 0);
-  const eiwitG = Number(entry.eiwitG || 0);
+  const items = normaliseerVoedingItems(entry);
   const notitie = String(entry.notitie || '').trim();
   const aangemaaktOp = Utilities.formatDate(nu, tz, 'yyyy-MM-dd HH:mm:ss');
 
-  sheet.appendRow([
-    id, datum, tijd, maaltijd, product, hoeveelheid,
-    kaliumMg, fosfaatMg, natriumMg, eiwitG, notitie, aangemaaktOp
-  ]);
+  const totaalWaarde = items.reduce((acc, it) => acc + (it.waarde === '' ? 0 : Number(it.waarde || 0)), 0);
+  const headers = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0].map(v => String(v || '').trim());
 
-  leerVoedingOptie(ss, maaltijd, product, hoeveelheid, kaliumMg, fosfaatMg, natriumMg, eiwitG);
+  const rowMap = {
+    id: id,
+    datum: datum,
+    tijd: tijd,
+    maaltijd: maaltijd,
+    item1: items[0].item,
+    waarde1: items[0].waarde,
+    item2: items[1].item,
+    waarde2: items[1].waarde,
+    item3: items[2].item,
+    waarde3: items[2].waarde,
+    item4: items[3].item,
+    waarde4: items[3].waarde,
+    totaalWaarde: totaalWaarde,
+    notitie: notitie,
+    aangemaaktOp: aangemaaktOp
+  };
+
+  sheet.appendRow(headers.map(h => (h in rowMap) ? rowMap[h] : ''));
+
+  items.forEach(it => {
+    if (it.item) leerVoedingOptie(ss, maaltijd, it.item, it.waarde);
+  });
+
   upsertVoedingAgendaDag(ss, datum, tz, aangemaaktOp);
-
   SpreadsheetApp.flush();
-  return { id, datum, tijd, maaltijd, product, hoeveelheid, kaliumMg, fosfaatMg, natriumMg, eiwitG, notitie };
+  return { id, datum, tijd, maaltijd, items, totaalWaarde, notitie };
 }
 
 function bewerkVoeding(entry) {
@@ -765,6 +854,7 @@ function bewerkVoeding(entry) {
   if (!id) throw new Error('Geen voeding-ID opgegeven.');
 
   const values = sheet.getDataRange().getValues();
+  const headers = values.length ? values[0].map(v => String(v || '').trim()) : [];
   let foundRowIdx = -1;
   let oudeDatum = '';
   for (let i = 1; i < values.length; i++) {
@@ -776,30 +866,46 @@ function bewerkVoeding(entry) {
   }
   if (foundRowIdx === -1) throw new Error('Voedingregel niet gevonden: ' + id);
 
+  const existingRow = values[foundRowIdx - 1];
   const datum = formatDateStr(entry.datum || oudeDatum, tz);
   const tijd = String(entry.tijd || '').trim();
   const maaltijd = String(entry.maaltijd || 'Ontbijt').trim();
-  const product = String(entry.product || '').trim();
-  const hoeveelheid = String(entry.hoeveelheid || '').trim();
-  const kaliumMg = Number(entry.kaliumMg || 0);
-  const fosfaatMg = Number(entry.fosfaatMg || 0);
-  const natriumMg = Number(entry.natriumMg || 0);
-  const eiwitG = Number(entry.eiwitG || 0);
+  const items = normaliseerVoedingItems(entry);
   const notitie = String(entry.notitie || '').trim();
+  const totaalWaarde = items.reduce((acc, it) => acc + (it.waarde === '' ? 0 : Number(it.waarde || 0)), 0);
 
-  sheet.getRange(foundRowIdx, 1, 1, 12).setValues([[
-    id, datum, tijd, maaltijd, product, hoeveelheid,
-    kaliumMg, fosfaatMg, natriumMg, eiwitG, notitie, aangemaaktOp
-  ]]);
+  const rowMap = {
+    id: id,
+    datum: datum,
+    tijd: tijd,
+    maaltijd: maaltijd,
+    item1: items[0].item,
+    waarde1: items[0].waarde,
+    item2: items[1].item,
+    waarde2: items[1].waarde,
+    item3: items[2].item,
+    waarde3: items[2].waarde,
+    item4: items[3].item,
+    waarde4: items[3].waarde,
+    totaalWaarde: totaalWaarde,
+    notitie: notitie,
+    aangemaaktOp: aangemaaktOp
+  };
 
-  leerVoedingOptie(ss, maaltijd, product, hoeveelheid, kaliumMg, fosfaatMg, natriumMg, eiwitG);
+  const newRowValues = headers.map((h, idx) => (h in rowMap) ? rowMap[h] : existingRow[idx]);
+  sheet.getRange(foundRowIdx, 1, 1, headers.length).setValues([newRowValues]);
+
+  items.forEach(it => {
+    if (it.item) leerVoedingOptie(ss, maaltijd, it.item, it.waarde);
+  });
+
   if (oudeDatum && oudeDatum !== datum) {
     upsertVoedingAgendaDag(ss, oudeDatum, tz, aangemaaktOp);
   }
   upsertVoedingAgendaDag(ss, datum, tz, aangemaaktOp);
 
   SpreadsheetApp.flush();
-  return { id, datum, tijd, maaltijd, product, hoeveelheid, kaliumMg, fosfaatMg, natriumMg, eiwitG, notitie };
+  return { id, datum, tijd, maaltijd, items, totaalWaarde, notitie };
 }
 
 function verwijderVoeding(id) {
