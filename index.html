@@ -32,15 +32,15 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    body.mode-telefoon { font-size: 16px; }
     body.mode-tablet { font-size: 15px; }
-    body.mode-desktop { font-size: 14px; }
+    body.mode-pc { font-size: 14px; }
 
     .app-shell {
       display: flex;
       min-height: 100dvh;
     }
 
+    /* Zijmenu blijft altijd vast staan */
     .sidebar {
       width: var(--sidebar-w);
       min-width: var(--sidebar-w);
@@ -48,16 +48,11 @@
       border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      transition: width 0.2s ease, min-width 0.2s ease;
+      position: sticky;
+      top: 0;
+      height: 100dvh;
       overflow-y: auto;
       z-index: 20;
-    }
-
-    .sidebar.collapsed {
-      width: 0;
-      min-width: 0;
-      border-right: none;
-      overflow: hidden;
     }
 
     .sidebar-top {
@@ -99,18 +94,18 @@
 
     .device-btns {
       display: grid;
-      grid-template-columns: 1fr 1fr 42px;
-      gap: 6px;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
     }
 
     .btn-dev {
       border: 1px solid var(--border);
       background: #f9fafb;
       color: var(--text);
-      padding: 7px 8px;
+      padding: 8px 10px;
       border-radius: 7px;
       cursor: pointer;
-      font-weight: 600;
+      font-weight: 700;
       font-size: 13px;
     }
 
@@ -162,7 +157,7 @@
 
     .submenu {
       display: none;
-      padding-left: 24px;
+      padding-left: 20px;
       margin-bottom: 4px;
     }
 
@@ -278,7 +273,7 @@
       font-size: 12px;
       color: var(--muted);
       font-weight: 600;
-      max-width: 260px;
+      max-width: 240px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -286,9 +281,7 @@
 
     .content-container {
       padding: 16px;
-      max-width: 1400px;
       width: 100%;
-      margin: 0 auto;
     }
 
     .card {
@@ -297,6 +290,36 @@
       border-radius: 12px;
       padding: 16px;
       margin-bottom: 16px;
+    }
+
+    .day-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+    }
+
+    .day-bar-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .day-bar input[type="date"] {
+      padding: 8px 10px;
+      border: 2px solid #93c5fd;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      background: #fff;
+      color: var(--text);
     }
 
     .cal-header {
@@ -439,7 +462,7 @@
       color: #fff;
       border: none;
       border-radius: 7px;
-      padding: 8px 12px;
+      padding: 7px 11px;
       font-weight: 700;
       cursor: pointer;
     }
@@ -509,7 +532,7 @@
       gap: 8px;
     }
 
-    /* POS knoppen en stijl (gedeeld door Vocht en Vervoer) */
+    /* POS & Grafiek stijlen */
     .pos-top {
       display: flex;
       justify-content: space-between;
@@ -656,6 +679,82 @@
       border: 1px solid #fde047;
     }
 
+    /* Grafiek layout: huidige dag links + periode rechts */
+    .chart-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 860px) {
+      .chart-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .chart-today-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .chart-big-num {
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--primary);
+      margin: 6px 0;
+    }
+
+    .chart-bars-wrap {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      height: 230px;
+      padding: 16px 8px 6px;
+      border-bottom: 2px solid var(--border);
+      overflow-x: auto;
+    }
+
+    .chart-col {
+      flex: 1;
+      min-width: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+    }
+
+    .chart-val {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .chart-bar {
+      width: 100%;
+      max-width: 34px;
+      border-radius: 6px 6px 0 0;
+      background: var(--primary);
+      min-height: 3px;
+      transition: height 0.25s ease;
+    }
+
+    .chart-lbl {
+      margin-top: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-align: center;
+      white-space: nowrap;
+    }
+
     table { width: 100%; border-collapse: collapse; }
     th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); font-size: 13px; }
     th { color: var(--muted); font-weight: 700; }
@@ -663,21 +762,20 @@
 </head>
 <body class="mode-tablet">
   <div class="app-shell">
+    <!-- Vast zijmenu -->
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-top">
         <div class="brand">
           <span class="brand-badge">LW</span>
-          <span id="sidebarBrandTitle">L. Wagt</span>
+          <span>L. Wagt</span>
         </div>
-        <button class="icon-btn" onclick="toggleSidebar()" title="Zijmenu inklappen">✕</button>
       </div>
 
       <div class="device-switch">
-        <div class="device-label">APPARAAT WEERGAVE</div>
+        <div class="device-label">WEERGAVE</div>
         <div class="device-btns">
-          <button id="dev-telefoon" class="btn-dev" onclick="setDeviceMode('telefoon')">Telefoon</button>
           <button id="dev-tablet" class="btn-dev active" onclick="setDeviceMode('tablet')">Tablet</button>
-          <button id="dev-desktop" class="btn-dev" onclick="setDeviceMode('desktop')">🖥</button>
+          <button id="dev-pc" class="btn-dev" onclick="setDeviceMode('pc')">PC</button>
         </div>
       </div>
 
@@ -700,8 +798,9 @@
           <span>▾</span>
         </button>
         <div id="sub-vocht" class="submenu">
-          <button class="sub-item" id="sub-vocht-pos" onclick="openModule('vocht_pos')">Snelle Invoer (POS)</button>
-          <button class="sub-item" id="sub-vocht-log" onclick="openModule('vocht_log')">Daglogboek</button>
+          <button class="sub-item active" id="sub-vocht-invoer" onclick="openModule('vocht_invoer')">Invoer (1 dag)</button>
+          <button class="sub-item" id="sub-vocht-lijst" onclick="openModule('vocht_lijst')">Lijst (laatste bovenaan)</button>
+          <button class="sub-item" id="sub-vocht-grafiek" onclick="openModule('vocht_grafiek')">Grafiek</button>
         </div>
 
         <button class="nav-item" id="nav-vervoer" onclick="toggleSubmenu('sub-vervoer', 'vervoer')">
@@ -709,8 +808,9 @@
           <span>▾</span>
         </button>
         <div id="sub-vervoer" class="submenu">
-          <button class="sub-item" id="sub-vervoer-rit" onclick="openModule('vervoer_rit')">Snelle Rit (POS)</button>
-          <button class="sub-item" id="sub-vervoer-overzicht" onclick="openModule('vervoer_overzicht')">Rittenoverzicht</button>
+          <button class="sub-item active" id="sub-vervoer-invoer" onclick="openModule('vervoer_invoer')">Invoer (1 dag)</button>
+          <button class="sub-item" id="sub-vervoer-lijst" onclick="openModule('vervoer_lijst')">Lijst (laatste bovenaan)</button>
+          <button class="sub-item" id="sub-vervoer-grafiek" onclick="openModule('vervoer_grafiek')">Grafiek</button>
         </div>
 
         <button class="nav-item" onclick="openPlaceholderModule('Voeding')">
@@ -741,10 +841,10 @@
       </div>
     </aside>
 
+    <!-- Brede rechterkolom -->
     <div class="main-area">
       <header class="topbar">
         <div class="topbar-left">
-          <button class="icon-btn" onclick="toggleSidebar()" title="Menu">☰</button>
           <div id="pageHeading" class="page-heading">Agenda</div>
         </div>
         <div class="topbar-right">
@@ -754,7 +854,7 @@
           <button class="btn-secondary" onclick="goToday()">Vandaag</button>
           <button class="icon-btn" onclick="refreshAllData()" title="Direct allerlaatste data uit Sheet laden">↻</button>
           <button class="icon-btn" onclick="openApiSettingsModal()" title="Apps Script API-URL instellen">⚙</button>
-          <button class="icon-btn" onclick="enterFullscreenApp()" title="Volledig scherm zonder adresbalk">⛶</button>
+          <button class="icon-btn" onclick="enterFullscreenApp()" title="Volledig scherm">⛶</button>
         </div>
       </header>
 
@@ -834,7 +934,7 @@
               </div>
             </div>
             <div style="margin-top:14px;display:flex;gap:10px;align-items:center;">
-              <button class="btn-primary" onclick="saveAppointment()">Opslaan in Google Sheet (aparte regel per datum)</button>
+              <button class="btn-primary" onclick="saveAppointment()">Opslaan in Google Sheet</button>
               <span id="saveApptMsg" style="font-size:13px;font-weight:600;color:var(--green);"></span>
             </div>
           </div>
@@ -859,153 +959,241 @@
           </div>
         </section>
 
-        <!-- MODULE 2: VOCHT POS -->
+        <!-- MODULE 2: VOCHT -->
         <section id="view-vocht" class="module-view" style="display:none;">
-          <div id="vochtPosPanel" class="card">
-            <div class="pos-top">
-              <div id="vposBalans" class="pos-title">Vochtbalans Vandaag: 0 / 1000 ml</div>
-              <div id="vposPct" class="pos-badge">0%</div>
+          <!-- Subweergave 1: Invoer voor 1 dag met datumkiezer -->
+          <div id="vocht-sub-invoer">
+            <div class="card">
+              <div class="day-bar">
+                <div>
+                  <div style="font-size:12px;font-weight:800;color:var(--primary);">GESELECTEERDE DAG VOOR VOCHT</div>
+                  <div id="vposDatumTekst" style="font-size:16px;font-weight:800;">Vandaag</div>
+                </div>
+                <div class="day-bar-controls">
+                  <button type="button" class="btn-secondary" onclick="shiftVochtDag(-1)">◀ Vorige dag</button>
+                  <input type="date" id="vposDatumKiezer" onchange="setVochtDag(this.value)" />
+                  <button type="button" class="btn-secondary" onclick="shiftVochtDag(1)">Volgende dag ▶</button>
+                  <button type="button" class="btn-primary" onclick="setVochtDag(state.vandaag)">Vandaag</button>
+                </div>
+              </div>
+
+              <div class="pos-top">
+                <div id="vposBalans" class="pos-title">Vochtbalans: 0 / 1000 ml</div>
+                <div id="vposPct" class="pos-badge">0%</div>
+              </div>
+              <div class="vpos-meter-bg">
+                <div id="vposBar" class="vpos-meter-fill"></div>
+              </div>
+              <div class="pos-sub">
+                <span id="vposResterend">Resterend: 1000 ml</span>
+                <span id="vposActief">Actief drankje: Koffie</span>
+              </div>
             </div>
-            <div class="vpos-meter-bg">
-              <div id="vposBar" class="vpos-meter-fill"></div>
+
+            <div class="card">
+              <div class="pos-label">1. KIES DRANKJE OF INNAME</div>
+              <div id="vposDrankGrid" class="pos-tile-grid"></div>
+
+              <div class="pos-label">2. TIK OP EEN HOEVEELHEID (DIRECT OPSLAAN OP GEKOZEN DAG)</div>
+              <div class="vpos-mls">
+                <button type="button" class="vpos-ml-btn" onclick="vposSave(30)">+ 30 ml</button>
+                <button type="button" class="vpos-ml-btn" onclick="vposSave(50)">+ 50 ml</button>
+                <button type="button" class="vpos-ml-btn" onclick="vposSave(75)">+ 75 ml</button>
+                <button type="button" class="vpos-ml-btn" onclick="vposSave(100)">+ 100 ml</button>
+                <button type="button" class="vpos-ml-btn" onclick="vposSave(125)">+ 125 ml</button>
+                <button type="button" class="vpos-ml-btn" onclick="vposSave(150)">+ 150 ml</button>
+                <button type="button" class="vpos-ml-btn" onclick="vposSave(200)">+ 200 ml</button>
+                <button type="button" class="vpos-ml-btn" onclick="vposSave(250)">+ 250 ml</button>
+              </div>
+
+              <div class="pos-label">3. EIGEN AANTAL ML</div>
+              <div class="pos-row-inline">
+                <input
+                  type="number"
+                  id="vposCustomMl"
+                  class="pos-input"
+                  style="max-width:240px;"
+                  placeholder="Bijv. 175"
+                  min="1"
+                  step="1"
+                  onkeydown="if(event.key==='Enter')vposSaveCustom()"
+                />
+                <button type="button" class="btn-primary" style="padding:12px 18px;font-size:15px;" onclick="vposSaveCustom()">
+                  Boek ml
+                </button>
+                <span id="vposMelding" style="font-size:13px;font-weight:700;color:var(--green);"></span>
+              </div>
             </div>
-            <div class="pos-sub">
-              <span id="vposResterend">Resterend: 1000 ml</span>
-              <span id="vposActief">Actief drankje: Koffie</span>
-            </div>
-            <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn-primary" onclick="openModule('vocht_pos')">Snelle Invoer (POS)</button>
-              <button type="button" class="btn-secondary" onclick="openModule('vocht_log')">Daglogboek</button>
+
+            <div class="card">
+              <h3 id="vposDagLijstTitel" style="margin-top:0;">Innames op geselecteerde dag</h3>
+              <div style="overflow-x:auto;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Tijd</th>
+                      <th>Drankje</th>
+                      <th>Hoeveelheid</th>
+                      <th>Actie</th>
+                    </tr>
+                  </thead>
+                  <tbody id="vposDagTableBody"></tbody>
+                </table>
+              </div>
             </div>
           </div>
 
-          <div id="vochtPosControls" class="card">
-            <div class="pos-label">1. KIES DRANKJE OF INNAME</div>
-            <div id="vposDrankGrid" class="pos-tile-grid"></div>
-
-            <div class="pos-label">2. TIK OP EEN HOEVEELHEID (DIRECT OPSLAAN)</div>
-            <div class="vpos-mls">
-              <button type="button" class="vpos-ml-btn" onclick="vposSave(30)">+ 30 ml</button>
-              <button type="button" class="vpos-ml-btn" onclick="vposSave(50)">+ 50 ml</button>
-              <button type="button" class="vpos-ml-btn" onclick="vposSave(75)">+ 75 ml</button>
-              <button type="button" class="vpos-ml-btn" onclick="vposSave(100)">+ 100 ml</button>
-              <button type="button" class="vpos-ml-btn" onclick="vposSave(125)">+ 125 ml</button>
-              <button type="button" class="vpos-ml-btn" onclick="vposSave(150)">+ 150 ml</button>
-              <button type="button" class="vpos-ml-btn" onclick="vposSave(200)">+ 200 ml</button>
-              <button type="button" class="vpos-ml-btn" onclick="vposSave(250)">+ 250 ml</button>
-            </div>
-
-            <div class="pos-label">3. EIGEN AANTAL ML</div>
-            <div class="pos-row-inline">
-              <input
-                type="number"
-                id="vposCustomMl"
-                class="pos-input"
-                style="max-width:240px;"
-                placeholder="Bijv. 175"
-                min="1"
-                step="1"
-                onkeydown="if(event.key==='Enter')vposSaveCustom()"
-              />
-              <button type="button" class="btn-primary" style="padding:12px 18px;font-size:15px;" onclick="vposSaveCustom()">
-                Boek ml
-              </button>
-              <span id="vposMelding" style="font-size:13px;font-weight:700;color:var(--green);"></span>
-            </div>
-          </div>
-
-          <div id="vochtLogCard" class="card">
+          <!-- Subweergave 2: Volledige lijst (laatste bovenaan) -->
+          <div id="vocht-sub-lijst" class="card" style="display:none;">
             <div class="pos-top">
-              <h3 style="margin:0;">Vandaag geboekt</h3>
+              <h3 style="margin:0;">Volledige lijst Vocht (laatste bovenaan)</h3>
               <button type="button" class="btn-secondary" onclick="refreshAllData()">↻ Verversen</button>
             </div>
             <div style="overflow-x:auto;">
               <table>
                 <thead>
                   <tr>
+                    <th>Datum</th>
                     <th>Tijd</th>
                     <th>Drankje</th>
                     <th>Hoeveelheid</th>
                     <th>Actie</th>
                   </tr>
                 </thead>
-                <tbody id="vposTableBody"></tbody>
+                <tbody id="vposVolledigeLijstBody"></tbody>
               </table>
+            </div>
+          </div>
+
+          <!-- Subweergave 3: Grafiek met huidige dag links en Week / Maand / Jaar rechts -->
+          <div id="vocht-sub-grafiek" class="card" style="display:none;">
+            <div class="pos-top">
+              <h3 style="margin:0;">Grafiek Vocht</h3>
+              <div style="display:flex;gap:8px;">
+                <button type="button" id="vcPeriod-week" class="btn-primary" onclick="setVochtGrafiekPeriode('week')">Week</button>
+                <button type="button" id="vcPeriod-maand" class="btn-secondary" onclick="setVochtGrafiekPeriode('maand')">Maand</button>
+                <button type="button" id="vcPeriod-jaar" class="btn-secondary" onclick="setVochtGrafiekPeriode('jaar')">Jaar</button>
+              </div>
+            </div>
+            <div class="chart-layout">
+              <div class="chart-today-box">
+                <div>
+                  <div style="font-size:12px;font-weight:800;color:var(--muted);">HUIDIGE DAG</div>
+                  <div id="vcChartTodayDate" style="font-size:14px;font-weight:700;margin-top:2px;"></div>
+                  <div id="vcChartTodayVal" class="chart-big-num">0 ml</div>
+                  <div id="vcChartTodaySub" style="font-size:13px;color:var(--muted);font-weight:600;"></div>
+                </div>
+                <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);">
+                  Daglimiet: <strong id="vcChartLimiet">1000 ml</strong>
+                </div>
+              </div>
+              <div>
+                <div id="vcChartTitle" style="font-size:14px;font-weight:800;margin-bottom:4px;">Laatste 7 dagen</div>
+                <div id="vcChartBars" class="chart-bars-wrap"></div>
+              </div>
             </div>
           </div>
         </section>
 
-        <!-- MODULE 3: VERVOER POS -->
+        <!-- MODULE 3: VERVOER -->
         <section id="view-vervoer" class="module-view" style="display:none;">
-          <div class="card">
-            <div class="pos-top">
-              <div id="vvPosSummary" class="pos-title">Vervoer — Snelle Rit Registratie</div>
-              <div id="vvActiefBadge" class="pos-badge" style="background:#fef08a;color:#854d0e;">Prive • Luuk</div>
+          <!-- Subweergave 1: Invoer voor 1 dag met datumkiezer -->
+          <div id="vervoer-sub-invoer">
+            <div class="card">
+              <div class="day-bar">
+                <div>
+                  <div style="font-size:12px;font-weight:800;color:var(--primary);">GESELECTEERDE DAG VOOR VERVOER</div>
+                  <div id="vvDatumTekst" style="font-size:16px;font-weight:800;">Vandaag</div>
+                </div>
+                <div class="day-bar-controls">
+                  <button type="button" class="btn-secondary" onclick="shiftVervoerDag(-1)">◀ Vorige dag</button>
+                  <input type="date" id="vvDatumKiezer" onchange="setVervoerDag(this.value)" />
+                  <button type="button" class="btn-secondary" onclick="shiftVervoerDag(1)">Volgende dag ▶</button>
+                  <button type="button" class="btn-primary" onclick="setVervoerDag(state.vandaag)">Vandaag</button>
+                </div>
+              </div>
+
+              <div class="pos-top">
+                <div class="pos-title">Vervoer — Rit Registratie (wordt automatisch in Agenda gezet)</div>
+                <div id="vvActiefBadge" class="pos-badge" style="background:#fef08a;color:#854d0e;">Prive • Luuk</div>
+              </div>
+              <div class="pos-sub">
+                <span id="vvDagCount">Ritten op deze dag: 0</span>
+                <span>Blauw = Taxi (Comtax / Bluecab) • Geel = Privé (Luuk / Jenny)</span>
+              </div>
             </div>
-            <div class="pos-sub">
-              <span id="vvVandaagCount">Ritten vandaag: 0</span>
-              <span>Blauw = Taxi (Comtax / Bluecab) • Geel = Privé (Luuk / Jenny)</span>
+
+            <div class="card">
+              <div class="pos-label">1. KIES VERVOERSTYPE (START AAN)</div>
+              <div id="vvBedrijfGrid" class="pos-tile-grid"></div>
+
+              <div class="pos-label">2. KIES VERVOERDER / CHAUFFEUR</div>
+              <div id="vvVervoerderGrid" class="pos-tile-grid"></div>
+
+              <div class="pos-label">3. SNELLE ROUTE (VAN → NAAR)</div>
+              <div id="vvRouteGrid" class="pos-tile-grid"></div>
+
+              <div class="form-grid" style="margin-top:8px;">
+                <div class="field">
+                  <label>Van → Naar</label>
+                  <input type="text" id="vvVanNaar" placeholder="Bijv. Stadskanaal → Emmen" />
+                </div>
+                <div class="field">
+                  <label>Starttijd</label>
+                  <div class="pos-row-inline" style="gap:6px;">
+                    <input type="time" id="vvStartTijd" style="flex:1;" />
+                    <button type="button" class="btn-secondary" style="padding:10px 10px;" onclick="setNuTijd('vvStartTijd')">Nu</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Stoptijd (optioneel)</label>
+                  <div class="pos-row-inline" style="gap:6px;">
+                    <input type="time" id="vvStopTijd" style="flex:1;" />
+                    <button type="button" class="btn-secondary" style="padding:10px 10px;" onclick="setNuTijd('vvStopTijd')">Nu</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Kenteken (wordt automatisch opgemaakt)</label>
+                  <input type="text" id="vvKenteken" placeholder="Bijv. 12-AD-12" onblur="formatKentekenInput(this)" />
+                </div>
+                <div class="field">
+                  <label>Tussenstops / Opmerking</label>
+                  <input type="text" id="vvTussenstops" placeholder="Optioneel" />
+                </div>
+              </div>
+
+              <div style="margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                <button type="button" class="btn-primary" style="padding:13px 20px;font-size:15px;" onclick="vvSaveRit()">
+                  🚗 Rit opslaan &amp; in Agenda zetten
+                </button>
+                <span id="vvMelding" style="font-size:13px;font-weight:700;color:var(--green);"></span>
+              </div>
             </div>
-            <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn-primary" onclick="openModule('vervoer_rit')">Snelle Rit (POS)</button>
-              <button type="button" class="btn-secondary" onclick="openModule('vervoer_overzicht')">Rittenoverzicht</button>
+
+            <div class="card">
+              <h3 id="vvDagLijstTitel" style="margin-top:0;">Ritten op geselecteerde dag</h3>
+              <div style="overflow-x:auto;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Type</th>
+                      <th>Vervoerder</th>
+                      <th>Route</th>
+                      <th>Tijden</th>
+                      <th>Kenteken</th>
+                      <th>Actie</th>
+                    </tr>
+                  </thead>
+                  <tbody id="vvDagTableBody"></tbody>
+                </table>
+              </div>
             </div>
           </div>
 
-          <div id="vervoerPosControls" class="card">
-            <div class="pos-label">1. KIES VERVOERSTYPE (START AAN)</div>
-            <div id="vvBedrijfGrid" class="pos-tile-grid"></div>
-
-            <div class="pos-label">2. KIES VERVOERDER / CHAUFFEUR</div>
-            <div id="vvVervoerderGrid" class="pos-tile-grid"></div>
-
-            <div class="pos-label">3. SNELLE ROUTE (VAN → NAAR)</div>
-            <div id="vvRouteGrid" class="pos-tile-grid"></div>
-
-            <div class="form-grid" style="margin-top:8px;">
-              <div class="field">
-                <label>Datum</label>
-                <input type="date" id="vvDatum" />
-              </div>
-              <div class="field">
-                <label>Van → Naar</label>
-                <input type="text" id="vvVanNaar" placeholder="Bijv. Stadskanaal → Emmen" />
-              </div>
-              <div class="field">
-                <label>Starttijd</label>
-                <div class="pos-row-inline" style="gap:6px;">
-                  <input type="time" id="vvStartTijd" style="flex:1;" />
-                  <button type="button" class="btn-secondary" style="padding:10px 10px;" onclick="setNuTijd('vvStartTijd')">Nu</button>
-                </div>
-              </div>
-              <div class="field">
-                <label>Stoptijd (optioneel)</label>
-                <div class="pos-row-inline" style="gap:6px;">
-                  <input type="time" id="vvStopTijd" style="flex:1;" />
-                  <button type="button" class="btn-secondary" style="padding:10px 10px;" onclick="setNuTijd('vvStopTijd')">Nu</button>
-                </div>
-              </div>
-              <div class="field">
-                <label>Kenteken (wordt automatisch opgemaakt)</label>
-                <input type="text" id="vvKenteken" placeholder="Bijv. 12-AD-12" onblur="formatKentekenInput(this)" />
-              </div>
-              <div class="field">
-                <label>Tussenstops / Opmerking</label>
-                <input type="text" id="vvTussenstops" placeholder="Optioneel" />
-              </div>
-            </div>
-
-            <div style="margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-              <button type="button" class="btn-primary" style="padding:13px 20px;font-size:15px;" onclick="vvSaveRit()">
-                🚗 Rit opslaan in Google Sheet
-              </button>
-              <span id="vvMelding" style="font-size:13px;font-weight:700;color:var(--green);"></span>
-            </div>
-          </div>
-
-          <div id="vervoerLogCard" class="card">
+          <!-- Subweergave 2: Volledige lijst (laatste bovenaan) -->
+          <div id="vervoer-sub-lijst" class="card" style="display:none;">
             <div class="pos-top">
-              <h3 style="margin:0;">Geregistreerde ritten</h3>
+              <h3 style="margin:0;">Volledige lijst Vervoer (laatste bovenaan)</h3>
               <button type="button" class="btn-secondary" onclick="refreshAllData()">↻ Verversen</button>
             </div>
             <div style="overflow-x:auto;">
@@ -1021,8 +1209,37 @@
                     <th>Actie</th>
                   </tr>
                 </thead>
-                <tbody id="vvTableBody"></tbody>
+                <tbody id="vvVolledigeLijstBody"></tbody>
               </table>
+            </div>
+          </div>
+
+          <!-- Subweergave 3: Grafiek met huidige dag links en Week / Maand / Jaar rechts -->
+          <div id="vervoer-sub-grafiek" class="card" style="display:none;">
+            <div class="pos-top">
+              <h3 style="margin:0;">Grafiek Vervoer (aantal ritten)</h3>
+              <div style="display:flex;gap:8px;">
+                <button type="button" id="vvPeriod-week" class="btn-primary" onclick="setVervoerGrafiekPeriode('week')">Week</button>
+                <button type="button" id="vvPeriod-maand" class="btn-secondary" onclick="setVervoerGrafiekPeriode('maand')">Maand</button>
+                <button type="button" id="vvPeriod-jaar" class="btn-secondary" onclick="setVervoerGrafiekPeriode('jaar')">Jaar</button>
+              </div>
+            </div>
+            <div class="chart-layout">
+              <div class="chart-today-box">
+                <div>
+                  <div style="font-size:12px;font-weight:800;color:var(--muted);">HUIDIGE DAG</div>
+                  <div id="vvChartTodayDate" style="font-size:14px;font-weight:700;margin-top:2px;"></div>
+                  <div id="vvChartTodayVal" class="chart-big-num">0 ritten</div>
+                  <div id="vvChartTodaySub" style="font-size:13px;color:var(--muted);font-weight:600;"></div>
+                </div>
+                <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);">
+                  Automatisch gekoppeld aan Agenda
+                </div>
+              </div>
+              <div>
+                <div id="vvChartTitle" style="font-size:14px;font-weight:800;margin-bottom:4px;">Laatste 7 dagen</div>
+                <div id="vvChartBars" class="chart-bars-wrap"></div>
+              </div>
             </div>
           </div>
         </section>
@@ -1039,7 +1256,7 @@
     </div>
   </div>
 
-  <!-- Stap 1: Keuze tussen Agenda of Module (Vocht / Vervoer) -->
+  <!-- Stap 1: Keuze tussen Agenda of Module (Vocht / Vervoer) bij klik op afspraak in agenda -->
   <div id="eventChoiceModal" class="modal-backdrop" onclick="if(event.target===this)closeEventModal()">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -1175,15 +1392,21 @@
       'Ziekenhuis → Stadskanaal'
     ];
 
+    const vandaagInit = toLocalIso(new Date());
+
     let state = {
-      vandaag: toLocalIso(new Date()),
+      vandaag: vandaagInit,
       calYear: new Date().getFullYear(),
       calMonth: new Date().getMonth(),
       afspraken: [],
       vochtEntries: [],
       ritten: [],
       daglimietVochtMl: 1000,
-      activeCategories: new Set(CATEGORIES.map(c => c.name))
+      activeCategories: new Set(CATEGORIES.map(c => c.name)),
+      vochtSelectedDag: vandaagInit,
+      vochtGrafiekPeriode: 'week',
+      vervoerSelectedDag: vandaagInit,
+      vervoerGrafiekPeriode: 'week'
     };
 
     let selectedApptForModal = null;
@@ -1235,16 +1458,14 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      autoDetectDeviceMode();
+      setDeviceMode('tablet');
       renderCategoryFilters();
       renderCalendar();
       renderVochtModule();
       renderVervoerModule();
       refreshAllData();
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) {
-          refreshAllData();
-        }
+        if (!document.hidden) refreshAllData();
       });
     });
 
@@ -1254,35 +1475,19 @@
         if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
         return;
       }
-      if (el.requestFullscreen) {
-        el.requestFullscreen().catch(() => {});
-      } else if (el.webkitRequestFullscreen) {
-        el.webkitRequestFullscreen();
-      }
-    }
-
-    function autoDetectDeviceMode() {
-      const w = window.innerWidth || 1024;
-      if (w < 680) setDeviceMode('telefoon');
-      else if (w < 1100) setDeviceMode('tablet');
-      else setDeviceMode('desktop');
-    }
-
-    function toggleSidebar() {
-      const sb = document.getElementById('sidebar');
-      if (sb) sb.classList.toggle('collapsed');
+      if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
     }
 
     function setDeviceMode(mode) {
-      document.body.classList.remove('mode-telefoon', 'mode-tablet', 'mode-desktop');
+      document.body.classList.remove('mode-tablet', 'mode-pc');
       document.body.classList.add('mode-' + mode);
-      ['telefoon', 'tablet', 'desktop'].forEach(m => {
+      ['tablet', 'pc'].forEach(m => {
         const el = document.getElementById('dev-' + m);
         if (el) el.classList.toggle('active', m === mode);
       });
-      const labels = { telefoon: 'Telefoon', tablet: 'Tablet', desktop: 'Desktop' };
       const badge = document.getElementById('deviceBadge');
-      if (badge) badge.textContent = labels[mode] || 'Tablet';
+      if (badge) badge.textContent = (mode === 'pc') ? 'PC' : 'Tablet';
     }
 
     function setActiveNav(navId) {
@@ -1294,82 +1499,75 @@
     function toggleSubmenu(subId, navId) {
       const sub = document.getElementById(subId);
       if (sub) sub.classList.toggle('open');
-      if (navId === 'vocht') openModule('vocht_pos');
-      else if (navId === 'vervoer') openModule('vervoer_rit');
+      if (navId === 'vocht') openModule('vocht_invoer');
+      else if (navId === 'vervoer') openModule('vervoer_invoer');
       else if (navId === 'agenda') openModule('agenda_maand');
     }
 
     function openModule(modKey) {
-      document.querySelectorAll('.module-view').forEach(v => {
-        v.style.display = 'none';
-      });
-      document.querySelectorAll('.sub-item').forEach(b => {
-        b.classList.remove('active');
-      });
+      document.querySelectorAll('.module-view').forEach(v => v.style.display = 'none');
+      document.querySelectorAll('.sub-item').forEach(b => b.classList.remove('active'));
 
       const headingEl = document.getElementById('pageHeading');
 
       if (modKey === 'agenda_maand' || modKey === 'agenda_planning') {
         setActiveNav('nav-agenda');
-        const viewAg = document.getElementById('view-agenda');
-        if (viewAg) viewAg.style.display = 'block';
-        const monthCard = document.getElementById('agendaMonthCard');
-        const planCard = document.getElementById('agendaPlanningCard');
+        document.getElementById('view-agenda').style.display = 'block';
         const isPlanning = (modKey === 'agenda_planning');
-        if (monthCard) monthCard.style.display = isPlanning ? 'none' : 'block';
-        if (planCard) planCard.style.display = isPlanning ? 'block' : 'none';
+        document.getElementById('agendaMonthCard').style.display = isPlanning ? 'none' : 'block';
+        document.getElementById('agendaPlanningCard').style.display = isPlanning ? 'block' : 'none';
         if (headingEl) headingEl.textContent = isPlanning ? 'Planning & Herhalingen' : 'Agenda';
-        const subMaand = document.getElementById('sub-maand');
-        const subPlan = document.getElementById('sub-planning');
-        if (!isPlanning && subMaand) subMaand.classList.add('active');
-        if (isPlanning && subPlan) subPlan.classList.add('active');
+        document.getElementById(isPlanning ? 'sub-planning' : 'sub-maand').classList.add('active');
         renderCalendar();
         renderAgendaTable();
-      } else if (modKey === 'vocht_pos' || modKey === 'vocht_log') {
+      } else if (modKey.startsWith('vocht_')) {
         setActiveNav('nav-vocht');
-        const viewVc = document.getElementById('view-vocht');
-        if (viewVc) viewVc.style.display = 'block';
-        const isLog = (modKey === 'vocht_log');
-        if (headingEl) {
-          headingEl.textContent = isLog
-            ? 'Vocht — Daglogboek'
-            : 'Vocht (Limiet ' + (state.daglimietVochtMl || 1000) + ' ml)';
+        document.getElementById('view-vocht').style.display = 'block';
+        document.getElementById('sub-vocht').classList.add('open');
+
+        document.getElementById('vocht-sub-invoer').style.display = (modKey === 'vocht_invoer') ? 'block' : 'none';
+        document.getElementById('vocht-sub-lijst').style.display = (modKey === 'vocht_lijst') ? 'block' : 'none';
+        document.getElementById('vocht-sub-grafiek').style.display = (modKey === 'vocht_grafiek') ? 'block' : 'none';
+
+        if (modKey === 'vocht_invoer') {
+          document.getElementById('sub-vocht-invoer').classList.add('active');
+          if (headingEl) headingEl.textContent = 'Vocht — Invoer (' + state.vochtSelectedDag + ')';
+        } else if (modKey === 'vocht_lijst') {
+          document.getElementById('sub-vocht-lijst').classList.add('active');
+          if (headingEl) headingEl.textContent = 'Vocht — Lijst';
+        } else if (modKey === 'vocht_grafiek') {
+          document.getElementById('sub-vocht-grafiek').classList.add('active');
+          if (headingEl) headingEl.textContent = 'Vocht — Grafiek';
         }
-        const subVc = document.getElementById('sub-vocht');
-        if (subVc) subVc.classList.add('open');
-        const subBtn = document.getElementById(isLog ? 'sub-vocht-log' : 'sub-vocht-pos');
-        if (subBtn) subBtn.classList.add('active');
-        const posControls = document.getElementById('vochtPosControls');
-        const logCard = document.getElementById('vochtLogCard');
-        if (posControls) posControls.style.display = isLog ? 'none' : 'block';
-        if (logCard) logCard.style.display = 'block';
         renderVochtModule();
-      } else if (modKey === 'vervoer_rit' || modKey === 'vervoer_overzicht') {
+      } else if (modKey.startsWith('vervoer_')) {
         setActiveNav('nav-vervoer');
-        const viewVv = document.getElementById('view-vervoer');
-        if (viewVv) viewVv.style.display = 'block';
-        const isOverzicht = (modKey === 'vervoer_overzicht');
-        if (headingEl) headingEl.textContent = isOverzicht ? 'Vervoer — Rittenoverzicht' : 'Vervoer — Snelle Rit (POS)';
-        const subVv = document.getElementById('sub-vervoer');
-        if (subVv) subVv.classList.add('open');
-        const subBtn = document.getElementById(isOverzicht ? 'sub-vervoer-overzicht' : 'sub-vervoer-rit');
-        if (subBtn) subBtn.classList.add('active');
-        const posControls = document.getElementById('vervoerPosControls');
-        const logCard = document.getElementById('vervoerLogCard');
-        if (posControls) posControls.style.display = isOverzicht ? 'none' : 'block';
-        if (logCard) logCard.style.display = 'block';
+        document.getElementById('view-vervoer').style.display = 'block';
+        document.getElementById('sub-vervoer').classList.add('open');
+
+        document.getElementById('vervoer-sub-invoer').style.display = (modKey === 'vervoer_invoer') ? 'block' : 'none';
+        document.getElementById('vervoer-sub-lijst').style.display = (modKey === 'vervoer_lijst') ? 'block' : 'none';
+        document.getElementById('vervoer-sub-grafiek').style.display = (modKey === 'vervoer_grafiek') ? 'block' : 'none';
+
+        if (modKey === 'vervoer_invoer') {
+          document.getElementById('sub-vervoer-invoer').classList.add('active');
+          if (headingEl) headingEl.textContent = 'Vervoer — Invoer (' + state.vervoerSelectedDag + ')';
+        } else if (modKey === 'vervoer_lijst') {
+          document.getElementById('sub-vervoer-lijst').classList.add('active');
+          if (headingEl) headingEl.textContent = 'Vervoer — Lijst';
+        } else if (modKey === 'vervoer_grafiek') {
+          document.getElementById('sub-vervoer-grafiek').classList.add('active');
+          if (headingEl) headingEl.textContent = 'Vervoer — Grafiek';
+        }
         renderVervoerModule();
       }
     }
 
     function openPlaceholderModule(naam) {
       document.querySelectorAll('.module-view').forEach(v => v.style.display = 'none');
-      const overig = document.getElementById('view-overig');
-      if (overig) overig.style.display = 'block';
-      const titelEl = document.getElementById('overigTitel');
-      const headingEl = document.getElementById('pageHeading');
-      if (titelEl) titelEl.textContent = naam;
-      if (headingEl) headingEl.textContent = naam;
+      document.getElementById('view-overig').style.display = 'block';
+      document.getElementById('overigTitel').textContent = naam;
+      document.getElementById('pageHeading').textContent = naam;
     }
 
     function openNewApptModal(prefillDate) {
@@ -1426,20 +1624,21 @@
 
       try {
         const data = await apiCall('getInitialData', {});
+        const eersteKeer = (state.afspraken.length === 0 && state.vochtEntries.length === 0 && state.ritten.length === 0);
         state.vandaag = data.vandaag || toLocalIso(new Date());
         state.afspraken = data.afspraken || [];
         state.vochtEntries = data.vochtEntries || [];
         state.ritten = data.ritten || [];
         state.daglimietVochtMl = data.daglimietVochtMl || 1000;
 
+        if (eersteKeer) {
+          state.vochtSelectedDag = state.vandaag;
+          state.vervoerSelectedDag = state.vandaag;
+        }
+
         const appDatum = document.getElementById('appDatum');
-        if (appDatum && !appDatum.value) {
-          appDatum.value = state.vandaag;
-        }
-        const vvDatum = document.getElementById('vvDatum');
-        if (vvDatum && !vvDatum.value) {
-          vvDatum.value = state.vandaag;
-        }
+        if (appDatum && !appDatum.value) appDatum.value = state.vandaag;
+
         const parts = state.vandaag.split('-');
         state.calYear = Number(parts[0]);
         state.calMonth = Number(parts[1]) - 1;
@@ -1530,11 +1729,27 @@
         num.textContent = dObj.getDate();
         cell.appendChild(num);
 
+        // Agenda-afspraken tonen (inclusief automatische Vocht- en Vervoer-regels)
+        const dayApps = state.afspraken.filter(a => a.datum === iso && state.activeCategories.has(a.categorie));
+        dayApps.forEach(app => {
+          const pill = document.createElement('button');
+          pill.className = 'ev-pill cat-' + app.categorie.replace(/\s+/g, '\\ ');
+          const tijdLabel = app.heleDag ? '' : (app.startTijd ? app.startTijd + ' ' : '');
+          pill.textContent = `${tijdLabel}${app.titel}`;
+          pill.onclick = (ev) => {
+            ev.stopPropagation();
+            openEventChoiceModal(app);
+          };
+          cell.appendChild(pill);
+        });
+
+        // Als er op deze dag wel vocht is geboekt maar nog geen handmatige/auto-agenda-regel staat, toon samenvatting
+        const heeftVochtRegel = dayApps.some(a => a.categorie === 'Vocht');
         const dagVocht = state.vochtEntries
           .filter(v => v.datum === iso)
           .reduce((sum, v) => sum + Number(v.hoeveelheidMl || 0), 0);
 
-        if (dagVocht > 0 && state.activeCategories.has('Vocht')) {
+        if (!heeftVochtRegel && dagVocht > 0 && state.activeCategories.has('Vocht')) {
           const pct = Math.round((dagVocht / state.daglimietVochtMl) * 100);
           const vBtn = document.createElement('button');
           vBtn.className = 'ev-pill cat-Vocht';
@@ -1542,7 +1757,7 @@
           vBtn.onclick = (ev) => {
             ev.stopPropagation();
             openEventChoiceModal({
-              titel: `Vocht inname (${dagVocht}/${state.daglimietVochtMl} ml)`,
+              titel: `Vocht (${dagVocht}/${state.daglimietVochtMl} ml)`,
               datum: iso,
               startTijd: '',
               eindTijd: '',
@@ -1556,48 +1771,11 @@
           cell.appendChild(vBtn);
         }
 
-        const dagRitten = state.ritten.filter(r => r.datum === iso);
-        if (dagRitten.length > 0 && state.activeCategories.has('Vervoer')) {
-          dagRitten.forEach(rit => {
-            const rBtn = document.createElement('button');
-            rBtn.className = 'ev-pill cat-Vervoer';
-            const tLabel = rit.startTijd ? rit.startTijd + ' ' : '';
-            rBtn.textContent = `🚗 ${tLabel}${rit.bedrijf}: ${rit.vanNaar || rit.vervoerder}`;
-            rBtn.onclick = (ev) => {
-              ev.stopPropagation();
-              openEventChoiceModal({
-                titel: `Rit (${rit.bedrijf} - ${rit.vervoerder})`,
-                datum: iso,
-                startTijd: rit.startTijd || '',
-                eindTijd: rit.stopTijd || '',
-                heleDag: false,
-                categorie: 'Vervoer',
-                herhaling: 'Geen',
-                id: null,
-                serieId: ''
-              });
-            };
-            cell.appendChild(rBtn);
-          });
-        }
-
-        const dayApps = state.afspraken.filter(a => a.datum === iso && state.activeCategories.has(a.categorie));
-        dayApps.forEach(app => {
-          const pill = document.createElement('button');
-          pill.className = 'ev-pill cat-' + app.categorie.replace(/\s+/g, '\\ ');
-          const tijdLabel = app.heleDag ? 'Hele dag' : (app.startTijd ? app.startTijd + ' ' : '');
-          pill.textContent = `${tijdLabel}${app.titel}`;
-          pill.onclick = (ev) => {
-            ev.stopPropagation();
-            openEventChoiceModal(app);
-          };
-          cell.appendChild(pill);
-        });
-
         grid.appendChild(cell);
       }
     }
 
+    // Keuzevenster bij klikken op afspraak in de agenda
     function openEventChoiceModal(app) {
       selectedApptForModal = app;
       document.getElementById('modalEventTitle').textContent = app.titel || 'Afspraak';
@@ -1624,10 +1802,11 @@
       if (app.categorie === 'Vocht') {
         const btnVocht = document.createElement('button');
         btnVocht.className = 'choice-btn';
-        btnVocht.textContent = '💧 Vocht (Invoer)';
+        btnVocht.textContent = '💧 Vocht (Invoer van ' + app.datum + ')';
         btnVocht.onclick = () => {
           closeEventModal();
-          openModule('vocht_pos');
+          setVochtDag(app.datum);
+          openModule('vocht_invoer');
         };
         choiceArea.appendChild(btnVocht);
       }
@@ -1635,10 +1814,11 @@
       if (app.categorie === 'Vervoer') {
         const btnVervoer = document.createElement('button');
         btnVervoer.className = 'choice-btn';
-        btnVervoer.textContent = '🚗 Vervoer (Rit POS)';
+        btnVervoer.textContent = '🚗 Vervoer (Invoer van ' + app.datum + ')';
         btnVervoer.onclick = () => {
           closeEventModal();
-          openModule('vervoer_rit');
+          setVervoerDag(app.datum);
+          openModule('vervoer_invoer');
         };
         choiceArea.appendChild(btnVervoer);
       }
@@ -1812,29 +1992,58 @@
       if (found) openEditApptModal(found);
     }
 
-    // ================= VOCHT POS =================
-    function renderVochtModule() {
-      const drankGrid = document.getElementById('vposDrankGrid');
-      if (!drankGrid) return;
+    // ================= VOCHT MODULE =================
+    function setVochtDag(iso) {
+      if (!iso) return;
+      state.vochtSelectedDag = iso;
+      const headingEl = document.getElementById('pageHeading');
+      if (headingEl && document.getElementById('vocht-sub-invoer').style.display !== 'none') {
+        headingEl.textContent = 'Vocht — Invoer (' + iso + ')';
+      }
+      renderVochtModule();
+    }
 
-      drankGrid.innerHTML = '';
-      VPOS_DRANKJES.forEach(naam => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'pos-tile-btn' + (vposDrank === naam ? ' active' : '');
-        btn.textContent = naam;
-        btn.onclick = () => {
-          vposDrank = naam;
-          renderVochtModule();
-        };
-        drankGrid.appendChild(btn);
+    function shiftVochtDag(delta) {
+      setVochtDag(addDaysIso(state.vochtSelectedDag, delta));
+    }
+
+    function setVochtGrafiekPeriode(periode) {
+      state.vochtGrafiekPeriode = periode;
+      ['week', 'maand', 'jaar'].forEach(p => {
+        const b = document.getElementById('vcPeriod-' + p);
+        if (b) b.className = (p === periode) ? 'btn-primary' : 'btn-secondary';
       });
+      renderVochtGrafiek();
+    }
+
+    function renderVochtModule() {
+      const dag = state.vochtSelectedDag || state.vandaag;
+      const kiezer = document.getElementById('vposDatumKiezer');
+      if (kiezer) kiezer.value = dag;
+      const dagTekst = document.getElementById('vposDatumTekst');
+      if (dagTekst) dagTekst.textContent = formatNlDagLabel(dag, state.vandaag);
+
+      const drankGrid = document.getElementById('vposDrankGrid');
+      if (drankGrid) {
+        drankGrid.innerHTML = '';
+        VPOS_DRANKJES.forEach(naam => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'pos-tile-btn' + (vposDrank === naam ? ' active' : '');
+          btn.textContent = naam;
+          btn.onclick = () => {
+            vposDrank = naam;
+            renderVochtModule();
+          };
+          drankGrid.appendChild(btn);
+        });
+      }
 
       const actiefEl = document.getElementById('vposActief');
       if (actiefEl) actiefEl.textContent = 'Actief drankje: ' + vposDrank;
 
-      const vandaagEntries = (state.vochtEntries || []).filter(v => v.datum === state.vandaag);
-      const totaalMl = vandaagEntries.reduce((som, item) => som + Number(item.hoeveelheidMl || 0), 0);
+      const dagEntries = (state.vochtEntries || []).filter(v => v.datum === dag);
+      const totaalMl = dagEntries.reduce((som, item) => som + Number(item.hoeveelheidMl || 0), 0);
       const limietMl = Number(state.daglimietVochtMl || 1000);
       const pct = Math.min(100, Math.round((totaalMl / limietMl) * 100));
       const resterendMl = limietMl - totaalMl;
@@ -1844,7 +2053,7 @@
       const barEl = document.getElementById('vposBar');
       const restEl = document.getElementById('vposResterend');
 
-      if (balansEl) balansEl.textContent = `Vochtbalans Vandaag: ${totaalMl} / ${limietMl} ml`;
+      if (balansEl) balansEl.textContent = `Vochtbalans (${dag}): ${totaalMl} / ${limietMl} ml`;
       if (pctEl) {
         pctEl.textContent = `${pct}%`;
         if (totaalMl > limietMl) {
@@ -1870,13 +2079,16 @@
           : `Boven limiet: +${Math.abs(resterendMl)} ml`;
       }
 
-      const tbody = document.getElementById('vposTableBody');
-      if (tbody) {
-        tbody.innerHTML = '';
-        if (!vandaagEntries.length) {
-          tbody.innerHTML = '<tr><td colspan="4" style="color:#6b7280;">Nog geen vocht geboekt voor vandaag.</td></tr>';
+      const dagTitel = document.getElementById('vposDagLijstTitel');
+      if (dagTitel) dagTitel.textContent = 'Innames op ' + dag + ' (laatste bovenaan)';
+
+      const dagBody = document.getElementById('vposDagTableBody');
+      if (dagBody) {
+        dagBody.innerHTML = '';
+        if (!dagEntries.length) {
+          dagBody.innerHTML = '<tr><td colspan="4" style="color:#6b7280;">Nog geen vocht geboekt op deze dag.</td></tr>';
         } else {
-          vandaagEntries.slice().reverse().forEach(entry => {
+          dagEntries.slice().reverse().forEach(entry => {
             const tr = document.createElement('tr');
             tr.innerHTML = `
               <td>${escapeHtml(entry.tijd || '-')}</td>
@@ -1884,32 +2096,125 @@
               <td><strong>${Number(entry.hoeveelheidMl || 0)} ml</strong></td>
               <td><button type="button" class="btn-danger" onclick="vposDelete('${entry.id}')">Wis</button></td>
             `;
-            tbody.appendChild(tr);
+            dagBody.appendChild(tr);
           });
         }
       }
+
+      // Volledige lijst (laatste bovenaan)
+      const volBody = document.getElementById('vposVolledigeLijstBody');
+      if (volBody) {
+        volBody.innerHTML = '';
+        if (!state.vochtEntries || !state.vochtEntries.length) {
+          volBody.innerHTML = '<tr><td colspan="5" style="color:#6b7280;">Nog geen vochtregels opgeslagen.</td></tr>';
+        } else {
+          const gesorteerd = state.vochtEntries.slice().reverse();
+          gesorteerd.forEach(entry => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td>${escapeHtml(entry.datum)}</td>
+              <td>${escapeHtml(entry.tijd || '-')}</td>
+              <td>${escapeHtml(entry.drankje || '')}</td>
+              <td><strong>${Number(entry.hoeveelheidMl || 0)} ml</strong></td>
+              <td><button type="button" class="btn-danger" onclick="vposDelete('${entry.id}')">Wis</button></td>
+            `;
+            volBody.appendChild(tr);
+          });
+        }
+      }
+
+      renderVochtGrafiek();
+    }
+
+    function renderVochtGrafiek() {
+      const vandaag = state.vandaag;
+      const limiet = Number(state.daglimietVochtMl || 1000);
+      const vandaagMl = (state.vochtEntries || [])
+        .filter(v => v.datum === vandaag)
+        .reduce((s, v) => s + Number(v.hoeveelheidMl || 0), 0);
+
+      const tDateEl = document.getElementById('vcChartTodayDate');
+      const tValEl = document.getElementById('vcChartTodayVal');
+      const tSubEl = document.getElementById('vcChartTodaySub');
+      const limEl = document.getElementById('vcChartLimiet');
+      if (tDateEl) tDateEl.textContent = formatNlDagLabel(vandaag, vandaag);
+      if (tValEl) tValEl.textContent = `${vandaagMl} ml`;
+      if (tSubEl) {
+        const pct = Math.round((vandaagMl / limiet) * 100);
+        tSubEl.textContent = `${pct}% van daglimiet (${limiet - vandaagMl >= 0 ? 'nog ' + (limiet - vandaagMl) + ' ml' : '+' + (vandaagMl - limiet) + ' ml over'})`;
+      }
+      if (limEl) limEl.textContent = `${limiet} ml`;
+
+      const barsWrap = document.getElementById('vcChartBars');
+      const titleEl = document.getElementById('vcChartTitle');
+      if (!barsWrap) return;
+      barsWrap.innerHTML = '';
+
+      const periode = state.vochtGrafiekPeriode || 'week';
+      const points = [];
+
+      if (periode === 'week') {
+        if (titleEl) titleEl.textContent = 'Laatste 7 dagen (ml per dag)';
+        for (let i = 6; i >= 0; i--) {
+          const d = addDaysIso(vandaag, -i);
+          const sum = state.vochtEntries.filter(v => v.datum === d).reduce((s, v) => s + Number(v.hoeveelheidMl || 0), 0);
+          points.push({ label: d.slice(8, 10) + '-' + d.slice(5, 7), val: sum });
+        }
+      } else if (periode === 'maand') {
+        if (titleEl) titleEl.textContent = 'Laatste 30 dagen (ml per dag)';
+        for (let i = 29; i >= 0; i--) {
+          const d = addDaysIso(vandaag, -i);
+          const sum = state.vochtEntries.filter(v => v.datum === d).reduce((s, v) => s + Number(v.hoeveelheidMl || 0), 0);
+          points.push({ label: d.slice(8, 10), val: sum });
+        }
+      } else {
+        if (titleEl) titleEl.textContent = 'Laatste 12 maanden (totaal ml per maand)';
+        const base = parseIsoLocal(vandaag);
+        const mNames = ['Jan', 'Feb', 'Mrt', 'Apr', 'Mei', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dec'];
+        for (let i = 11; i >= 0; i--) {
+          const d = new Date(base.getFullYear(), base.getMonth() - i, 1);
+          const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          const sum = state.vochtEntries.filter(v => String(v.datum).startsWith(ym)).reduce((s, v) => s + Number(v.hoeveelheidMl || 0), 0);
+          points.push({ label: mNames[d.getMonth()], val: sum });
+        }
+      }
+
+      const maxVal = Math.max(limiet, ...points.map(p => p.val), 100);
+      points.forEach(p => {
+        const col = document.createElement('div');
+        col.className = 'chart-col';
+        const hPct = Math.round((p.val / maxVal) * 165);
+        const color = (periode !== 'jaar' && p.val > limiet) ? '#dc2626' : '#0284c7';
+        col.innerHTML = `
+          <div class="chart-val">${p.val > 0 ? p.val : ''}</div>
+          <div class="chart-bar" style="height:${Math.max(3, hPct)}px;background:${color};"></div>
+          <div class="chart-lbl">${p.label}</div>
+        `;
+        barsWrap.appendChild(col);
+      });
     }
 
     async function vposSave(ml) {
       const aantal = Number(ml);
       if (!aantal || aantal <= 0 || vposBezig) return;
       vposBezig = true;
+      const dag = state.vochtSelectedDag || state.vandaag;
       const msgEl = document.getElementById('vposMelding');
       if (msgEl) {
         msgEl.style.color = 'var(--primary)';
-        msgEl.textContent = `${vposDrank} (${aantal} ml) opslaan...`;
+        msgEl.textContent = `${vposDrank} (${aantal} ml) opslaan op ${dag}...`;
       }
 
       try {
         await apiCall('slaVochtOp', {
-          datum: state.vandaag,
+          datum: dag,
           drankje: vposDrank,
           hoeveelheidMl: aantal
         });
         vposBezig = false;
         if (msgEl) {
           msgEl.style.color = 'var(--green)';
-          msgEl.textContent = `Geboekt: ${vposDrank} +${aantal} ml`;
+          msgEl.textContent = `Geboekt op ${dag}: ${vposDrank} +${aantal} ml`;
         }
         refreshAllData();
       } catch (err) {
@@ -1942,11 +2247,33 @@
       }
     }
 
-    // ================= VERVOER POS =================
+    // ================= VERVOER MODULE =================
+    function setVervoerDag(iso) {
+      if (!iso) return;
+      state.vervoerSelectedDag = iso;
+      const headingEl = document.getElementById('pageHeading');
+      if (headingEl && document.getElementById('vervoer-sub-invoer').style.display !== 'none') {
+        headingEl.textContent = 'Vervoer — Invoer (' + iso + ')';
+      }
+      renderVervoerModule();
+    }
+
+    function shiftVervoerDag(delta) {
+      setVervoerDag(addDaysIso(state.vervoerSelectedDag, delta));
+    }
+
+    function setVervoerGrafiekPeriode(periode) {
+      state.vervoerGrafiekPeriode = periode;
+      ['week', 'maand', 'jaar'].forEach(p => {
+        const b = document.getElementById('vvPeriod-' + p);
+        if (b) b.className = (p === periode) ? 'btn-primary' : 'btn-secondary';
+      });
+      renderVervoerGrafiek();
+    }
+
     function formatKentekenString(raw) {
       const clean = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (clean.length !== 6) return String(raw || '').toUpperCase().replace(/\s+/g, '-');
-      // Standaard NL-patronen: XX-99-99, 99-99-XX, 99-XX-99, XX-99-XX, 99-XXX-9, 9-XXX-99, XX-999-X, X-999-XX, XXX-99-X, X-99-XXX
       const patterns = [
         /^([A-Z]{2})(\d{2})(\d{2})$/,
         /^(\d{2})(\d{2})([A-Z]{2})$/,
@@ -1980,25 +2307,31 @@
     }
 
     function renderVervoerModule() {
-      const bedrijfGrid = document.getElementById('vvBedrijfGrid');
-      if (!bedrijfGrid) return;
+      const dag = state.vervoerSelectedDag || state.vandaag;
+      const kiezer = document.getElementById('vvDatumKiezer');
+      if (kiezer) kiezer.value = dag;
+      const dagTekst = document.getElementById('vvDatumTekst');
+      if (dagTekst) dagTekst.textContent = formatNlDagLabel(dag, state.vandaag);
 
-      bedrijfGrid.innerHTML = '';
-      VV_BEDRIJVEN.forEach(b => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        const isPrive = (b === 'Prive');
-        const activeClass = (vvBedrijf === b) ? (isPrive ? ' prive-active' : ' taxi-active') : '';
-        btn.className = 'pos-tile-btn' + activeClass;
-        btn.textContent = b;
-        btn.onclick = () => {
-          vvBedrijf = b;
-          if (b === 'Prive' && vvVervoerder === 'Taxi Chauffeur') vvVervoerder = 'Luuk';
-          if (b !== 'Prive' && (vvVervoerder === 'Luuk' || vvVervoerder === 'Jenny')) vvVervoerder = 'Taxi Chauffeur';
-          renderVervoerModule();
-        };
-        bedrijfGrid.appendChild(btn);
-      });
+      const bedrijfGrid = document.getElementById('vvBedrijfGrid');
+      if (bedrijfGrid) {
+        bedrijfGrid.innerHTML = '';
+        VV_BEDRIJVEN.forEach(b => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isPrive = (b === 'Prive');
+          const activeClass = (vvBedrijf === b) ? (isPrive ? ' prive-active' : ' taxi-active') : '';
+          btn.className = 'pos-tile-btn' + activeClass;
+          btn.textContent = b;
+          btn.onclick = () => {
+            vvBedrijf = b;
+            if (b === 'Prive' && vvVervoerder === 'Taxi Chauffeur') vvVervoerder = 'Luuk';
+            if (b !== 'Prive' && (vvVervoerder === 'Luuk' || vvVervoerder === 'Jenny')) vvVervoerder = 'Taxi Chauffeur';
+            renderVervoerModule();
+          };
+          bedrijfGrid.appendChild(btn);
+        });
+      }
 
       const vervoerderGrid = document.getElementById('vvVervoerderGrid');
       if (vervoerderGrid) {
@@ -2046,17 +2379,45 @@
         badge.style.color = isPriveMode ? '#854d0e' : '#1e40af';
       }
 
-      const rittenVandaag = (state.ritten || []).filter(r => r.datum === state.vandaag);
-      const countEl = document.getElementById('vvVandaagCount');
-      if (countEl) countEl.textContent = `Ritten vandaag: ${rittenVandaag.length}`;
+      const rittenOpDag = (state.ritten || []).filter(r => r.datum === dag);
+      const countEl = document.getElementById('vvDagCount');
+      if (countEl) countEl.textContent = `Ritten op ${dag}: ${rittenOpDag.length}`;
 
-      const tbody = document.getElementById('vvTableBody');
-      if (tbody) {
-        tbody.innerHTML = '';
-        if (!state.ritten || !state.ritten.length) {
-          tbody.innerHTML = '<tr><td colspan="7" style="color:#6b7280;">Nog geen ritten geregistreerd.</td></tr>';
+      const dagTitel = document.getElementById('vvDagLijstTitel');
+      if (dagTitel) dagTitel.textContent = 'Ritten op ' + dag + ' (laatste bovenaan)';
+
+      const dagBody = document.getElementById('vvDagTableBody');
+      if (dagBody) {
+        dagBody.innerHTML = '';
+        if (!rittenOpDag.length) {
+          dagBody.innerHTML = '<tr><td colspan="6" style="color:#6b7280;">Nog geen ritten op deze dag.</td></tr>';
         } else {
-          state.ritten.slice().reverse().slice(0, 40).forEach(rit => {
+          rittenOpDag.slice().reverse().forEach(rit => {
+            const isPriveRit = (rit.bedrijf === 'Prive' || rit.vervoerder === 'Luuk' || rit.vervoerder === 'Jenny');
+            const plateCls = isPriveRit ? 'plate-badge plate-prive' : 'plate-badge plate-taxi';
+            const tijden = [rit.startTijd, rit.stopTijd].filter(Boolean).join(' - ') || '-';
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td><span class="${plateCls}">${escapeHtml(rit.bedrijf)}</span></td>
+              <td><strong>${escapeHtml(rit.vervoerder)}</strong></td>
+              <td>${escapeHtml(rit.vanNaar || '-')}</td>
+              <td>${escapeHtml(tijden)}</td>
+              <td>${rit.kenteken ? `<span class="${plateCls}">${escapeHtml(rit.kenteken)}</span>` : '-'}</td>
+              <td><button type="button" class="btn-danger" onclick="vvDeleteRit('${rit.id}')">Wis</button></td>
+            `;
+            dagBody.appendChild(tr);
+          });
+        }
+      }
+
+      // Volledige lijst (laatste bovenaan)
+      const volBody = document.getElementById('vvVolledigeLijstBody');
+      if (volBody) {
+        volBody.innerHTML = '';
+        if (!state.ritten || !state.ritten.length) {
+          volBody.innerHTML = '<tr><td colspan="7" style="color:#6b7280;">Nog geen ritten geregistreerd.</td></tr>';
+        } else {
+          state.ritten.slice().reverse().forEach(rit => {
             const isPriveRit = (rit.bedrijf === 'Prive' || rit.vervoerder === 'Luuk' || rit.vervoerder === 'Jenny');
             const plateCls = isPriveRit ? 'plate-badge plate-prive' : 'plate-badge plate-taxi';
             const tijden = [rit.startTijd, rit.stopTijd].filter(Boolean).join(' - ') || '-';
@@ -2070,19 +2431,83 @@
               <td>${rit.kenteken ? `<span class="${plateCls}">${escapeHtml(rit.kenteken)}</span>` : '-'}</td>
               <td><button type="button" class="btn-danger" onclick="vvDeleteRit('${rit.id}')">Wis</button></td>
             `;
-            tbody.appendChild(tr);
+            volBody.appendChild(tr);
           });
         }
       }
+
+      renderVervoerGrafiek();
+    }
+
+    function renderVervoerGrafiek() {
+      const vandaag = state.vandaag;
+      const rittenVandaag = (state.ritten || []).filter(r => r.datum === vandaag);
+      const taxiCount = rittenVandaag.filter(r => r.bedrijf !== 'Prive').length;
+      const priveCount = rittenVandaag.filter(r => r.bedrijf === 'Prive').length;
+
+      const tDateEl = document.getElementById('vvChartTodayDate');
+      const tValEl = document.getElementById('vvChartTodayVal');
+      const tSubEl = document.getElementById('vvChartTodaySub');
+      if (tDateEl) tDateEl.textContent = formatNlDagLabel(vandaag, vandaag);
+      if (tValEl) tValEl.textContent = `${rittenVandaag.length} ${rittenVandaag.length === 1 ? 'rit' : 'ritten'}`;
+      if (tSubEl) tSubEl.textContent = `Taxi: ${taxiCount} • Privé: ${priveCount}`;
+
+      const barsWrap = document.getElementById('vvChartBars');
+      const titleEl = document.getElementById('vvChartTitle');
+      if (!barsWrap) return;
+      barsWrap.innerHTML = '';
+
+      const periode = state.vervoerGrafiekPeriode || 'week';
+      const points = [];
+
+      if (periode === 'week') {
+        if (titleEl) titleEl.textContent = 'Laatste 7 dagen (aantal ritten per dag)';
+        for (let i = 6; i >= 0; i--) {
+          const d = addDaysIso(vandaag, -i);
+          const cnt = state.ritten.filter(r => r.datum === d).length;
+          points.push({ label: d.slice(8, 10) + '-' + d.slice(5, 7), val: cnt });
+        }
+      } else if (periode === 'maand') {
+        if (titleEl) titleEl.textContent = 'Laatste 30 dagen (aantal ritten per dag)';
+        for (let i = 29; i >= 0; i--) {
+          const d = addDaysIso(vandaag, -i);
+          const cnt = state.ritten.filter(r => r.datum === d).length;
+          points.push({ label: d.slice(8, 10), val: cnt });
+        }
+      } else {
+        if (titleEl) titleEl.textContent = 'Laatste 12 maanden (aantal ritten per maand)';
+        const base = parseIsoLocal(vandaag);
+        const mNames = ['Jan', 'Feb', 'Mrt', 'Apr', 'Mei', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dec'];
+        for (let i = 11; i >= 0; i--) {
+          const d = new Date(base.getFullYear(), base.getMonth() - i, 1);
+          const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          const cnt = state.ritten.filter(r => String(r.datum).startsWith(ym)).length;
+          points.push({ label: mNames[d.getMonth()], val: cnt });
+        }
+      }
+
+      const maxVal = Math.max(...points.map(p => p.val), 2);
+      points.forEach(p => {
+        const col = document.createElement('div');
+        col.className = 'chart-col';
+        const hPct = Math.round((p.val / maxVal) * 165);
+        col.innerHTML = `
+          <div class="chart-val">${p.val > 0 ? p.val : ''}</div>
+          <div class="chart-bar" style="height:${Math.max(3, hPct)}px;background:#d97706;"></div>
+          <div class="chart-lbl">${p.label}</div>
+        `;
+        barsWrap.appendChild(col);
+      });
     }
 
     async function vvSaveRit() {
       if (vvBezig) return;
       vvBezig = true;
+      const dag = state.vervoerSelectedDag || state.vandaag;
       const msgEl = document.getElementById('vvMelding');
       if (msgEl) {
         msgEl.style.color = 'var(--primary)';
-        msgEl.textContent = 'Rit opslaan in Google Sheet...';
+        msgEl.textContent = 'Rit opslaan & in Agenda zetten...';
       }
 
       const kentekenEl = document.getElementById('vvKenteken');
@@ -2090,7 +2515,7 @@
       if (kentekenEl) kentekenEl.value = kentekenFormatted;
 
       const payload = {
-        datum: document.getElementById('vvDatum').value || state.vandaag,
+        datum: dag,
         bedrijf: vvBedrijf,
         vervoerder: vvVervoerder,
         vanNaar: document.getElementById('vvVanNaar').value.trim(),
@@ -2105,7 +2530,7 @@
         vvBezig = false;
         if (msgEl) {
           msgEl.style.color = 'var(--green)';
-          msgEl.textContent = `Opgeslagen: ${vvBedrijf} (${vvVervoerder})`;
+          msgEl.textContent = `Opgeslagen & in Agenda gezet: ${vvBedrijf} (${vvVervoerder}) op ${dag}`;
         }
         document.getElementById('vvVanNaar').value = '';
         document.getElementById('vvTussenstops').value = '';
@@ -2129,6 +2554,27 @@
       } catch (err) {
         vvBezig = false;
       }
+    }
+
+    // ================= DATUM HELPERS =================
+    function parseIsoLocal(iso) {
+      const p = String(iso || '').split('-');
+      if (p.length !== 3) return new Date();
+      return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), 12, 0, 0);
+    }
+
+    function addDaysIso(iso, delta) {
+      const d = parseIsoLocal(iso);
+      d.setDate(d.getDate() + delta);
+      return toLocalIso(d);
+    }
+
+    function formatNlDagLabel(iso, vandaagIso) {
+      const d = parseIsoLocal(iso);
+      const dagen = ['Zondag', 'Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'];
+      const maanden = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+      const prefix = (iso === vandaagIso) ? 'Vandaag • ' : '';
+      return `${prefix}${dagen[d.getDay()]} ${d.getDate()} ${maanden[d.getMonth()]} ${d.getFullYear()}`;
     }
 
     function toLocalIso(d) {

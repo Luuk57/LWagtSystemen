@@ -373,7 +373,8 @@ function verwijderAfspraakReeks(payload) {
 
 function slaVochtOp(entry) {
   ensureSheetsExist();
-  const sheet = getTargetSpreadsheet().getSheetByName(SHEET_NAMES.VOCHT);
+  const ss = getTargetSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.VOCHT);
   const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
   const nu = new Date();
   const id = 'VC-' + Utilities.getUuid().slice(0, 8);
@@ -384,16 +385,62 @@ function slaVochtOp(entry) {
   const aangemaaktOp = Utilities.formatDate(nu, tz, 'yyyy-MM-dd HH:mm:ss');
 
   sheet.appendRow([id, datum, tijd, drankje, hoeveelheidMl, aangemaaktOp]);
+
+  // Zorg dat deze dag een Vocht-afspraak in het tabblad Agenda heeft
+  upsertVochtAgendaDag(ss, datum, tz, aangemaaktOp);
+
   SpreadsheetApp.flush();
   return { id, datum, tijd, drankje, hoeveelheidMl };
 }
 
+function upsertVochtAgendaDag(ss, datum, tz, nuStr) {
+  const vochtSheet = ss.getSheetByName(SHEET_NAMES.VOCHT);
+  const vochtRows = vochtSheet.getDataRange().getValues();
+  let dagTotaal = 0;
+  for (let i = 1; i < vochtRows.length; i++) {
+    if (!vochtRows[i][0]) continue;
+    if (formatDateStr(vochtRows[i][1], tz) === datum) {
+      dagTotaal += Number(vochtRows[i][4] || 0);
+    }
+  }
+
+  const agendaSheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
+  const agRows = agendaSheet.getDataRange().getValues();
+  const autoKey = 'AUTO-VOCHT-' + datum;
+  let foundRow = -1;
+  for (let i = 1; i < agRows.length; i++) {
+    if (String(agRows[i][0]) === autoKey) {
+      foundRow = i + 1;
+      break;
+    }
+  }
+
+  if (dagTotaal <= 0) {
+    if (foundRow > 0) agendaSheet.deleteRow(foundRow);
+    return;
+  }
+
+  const titel = 'Vocht: ' + dagTotaal + ' ml';
+  if (foundRow > 0) {
+    agendaSheet.getRange(foundRow, 7).setValue(titel);
+  } else {
+    agendaSheet.appendRow([
+      autoKey, 'SER-AUTO-VOCHT', datum, '', '', true,
+      titel, 'Vocht', 'Geen', 'Automatisch gekoppeld vanuit Vocht', nuStr
+    ]);
+  }
+}
+
 function verwijderVocht(id) {
-  const sheet = getTargetSpreadsheet().getSheetByName(SHEET_NAMES.VOCHT);
+  const ss = getTargetSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.VOCHT);
+  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
   const values = sheet.getDataRange().getValues();
   for (let i = 1; i < values.length; i++) {
     if (String(values[i][0]) === String(id)) {
+      const datum = formatDateStr(values[i][1], tz);
       sheet.deleteRow(i + 1);
+      upsertVochtAgendaDag(ss, datum, tz, Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm:ss'));
       SpreadsheetApp.flush();
       return { ok: true };
     }
@@ -403,7 +450,9 @@ function verwijderVocht(id) {
 
 function slaRitOp(rit) {
   ensureSheetsExist();
-  const sheet = getTargetSpreadsheet().getSheetByName(SHEET_NAMES.VERVOER);
+  const ss = getTargetSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.VERVOER);
+  const agendaSheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
   const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
   const nu = new Date();
   const id = 'RT-' + Utilities.getUuid().slice(0, 8);
@@ -426,16 +475,46 @@ function slaRitOp(rit) {
     row.id, row.datum, row.bedrijf, row.vervoerder, row.vanNaar,
     row.startTijd, row.tussenstops, row.stopTijd, row.kenteken, aangemaaktOp
   ]);
+
+  // Automatisch een afspraak in het tabblad Agenda zetten voor deze vervoersbeweging
+  const agendaId = 'AF-' + row.id;
+  const routeLabel = row.vanNaar ? row.vanNaar : row.vervoerder;
+  const titel = row.bedrijf + ': ' + routeLabel + (row.kenteken ? ' (' + row.kenteken + ')' : '');
+  const heleDag = !row.startTijd;
+  agendaSheet.appendRow([
+    agendaId,
+    'SER-AUTO-VERVOER',
+    row.datum,
+    heleDag ? '' : row.startTijd,
+    heleDag ? '' : (row.stopTijd || row.startTijd),
+    heleDag,
+    titel,
+    'Vervoer',
+    'Geen',
+    row.tussenstops || ('Vervoerder: ' + row.vervoerder),
+    aangemaaktOp
+  ]);
+
   SpreadsheetApp.flush();
   return row;
 }
 
 function verwijderRit(id) {
-  const sheet = getTargetSpreadsheet().getSheetByName(SHEET_NAMES.VERVOER);
+  const ss = getTargetSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.VERVOER);
+  const agendaSheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
   const values = sheet.getDataRange().getValues();
   for (let i = 1; i < values.length; i++) {
     if (String(values[i][0]) === String(id)) {
       sheet.deleteRow(i + 1);
+      // Verwijder ook de gekoppelde agenda-afspraak AF-<id>
+      const agValues = agendaSheet.getDataRange().getValues();
+      const targetAgId = 'AF-' + String(id);
+      for (let j = agValues.length - 1; j >= 1; j--) {
+        if (String(agValues[j][0]) === targetAgId) {
+          agendaSheet.deleteRow(j + 1);
+        }
+      }
       SpreadsheetApp.flush();
       return { ok: true };
     }
