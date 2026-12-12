@@ -2998,6 +2998,15 @@
       }
 
       if (app.categorie === 'Dialyse') {
+        const btnAgendaKeuze = document.createElement('button');
+        btnAgendaKeuze.className = 'choice-btn';
+        btnAgendaKeuze.textContent = '📅 Agenda (' + app.datum + ')';
+        btnAgendaKeuze.onclick = () => {
+          closeEventModal();
+          openModule('agenda_maand');
+        };
+        choiceArea.appendChild(btnAgendaKeuze);
+
         const btnDl = document.createElement('button');
         btnDl.className = 'choice-btn';
         btnDl.textContent = '🩺 Dialyse (' + app.datum + ')';
@@ -3006,6 +3015,16 @@
           openModule('dialyse_sessie');
         };
         choiceArea.appendChild(btnDl);
+
+        const btnBd = document.createElement('button');
+        btnBd.className = 'choice-btn';
+        btnBd.textContent = '❤️ Bloeddruk (' + app.datum + ')';
+        btnBd.onclick = () => {
+          closeEventModal();
+          setBloeddrukDag(app.datum);
+          openModule('bloeddruk_invoer');
+        };
+        choiceArea.appendChild(btnBd);
       }
 
       if (app.categorie === 'Vervoer') {
