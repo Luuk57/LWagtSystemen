@@ -782,6 +782,80 @@
       margin: 6px 0;
     }
 
+
+    .dl-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .dl-tab-btn {
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .dl-tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .dl-led-panel {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .dl-led-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .dl-led-row {
+      display: grid;
+      grid-template-columns: repeat(24, minmax(0, 1fr));
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+    .dl-led-dot {
+      height: 16px;
+      border-radius: 999px;
+      background: #facc15;
+      box-shadow: 0 0 8px rgba(250, 204, 21, 0.55);
+    }
+    .dl-led-dot.done {
+      background: #22c55e;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.65);
+    }
+    .dl-led-footer {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #cbd5e1;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .bd-badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .bd-green { background: #dcfce7; color: #166534; }
+    .bd-orange { background: #ffedd5; color: #9a3412; }
+    .bd-red { background: #fee2e2; color: #991b1b; }
+
     .chart-bars-wrap {
       display: flex;
       align-items: flex-end;
@@ -894,11 +968,27 @@
           <button class="sub-item" id="sub-voeding-lijst" onclick="openModule('voeding_lijst')">Lijst (laatste bovenaan)</button>
           <button class="sub-item" id="sub-voeding-grafiek" onclick="openModule('voeding_grafiek')">Grafiek</button>
         </div>
-        <button class="nav-item" onclick="openPlaceholderModule('Dialyse Bloeddruk')">
-          <span>📈 Dialyse Bloeddruk</span>
-          <span>›</span>
+<button class="nav-item" id="nav-dialyse" onclick="toggleSubmenu('sub-dialyse', 'dialyse')">
+          <span>🩺 Dialyse</span>
+          <span>▾</span>
         </button>
-        <button class="nav-item" onclick="openPlaceholderModule('Medicatieinname lijst')">
+        <div id="sub-dialyse" class="submenu">
+          <button class="sub-item active" id="sub-dialyse-sessie" onclick="openModule('dialyse_sessie')">Actieve Sessie</button>
+          <button class="sub-item" id="sub-dialyse-overzicht" onclick="openModule('dialyse_overzicht')">Overzicht</button>
+          <button class="sub-item" id="sub-dialyse-grafieken" onclick="openModule('dialyse_grafieken')">Grafieken</button>
+          <button class="sub-item" id="sub-dialyse-instellingen" onclick="openModule('dialyse_instellingen')">Instellingen</button>
+        </div>
+
+        <button class="nav-item" id="nav-bloeddruk" onclick="toggleSubmenu('sub-bloeddruk', 'bloeddruk')">
+          <span>❤️ Bloeddruk</span>
+          <span>▾</span>
+        </button>
+        <div id="sub-bloeddruk" class="submenu">
+          <button class="sub-item active" id="sub-bloeddruk-invoer" onclick="openModule('bloeddruk_invoer')">Invoer</button>
+          <button class="sub-item" id="sub-bloeddruk-lijst" onclick="openModule('bloeddruk_lijst')">Lijst (laatste bovenaan)</button>
+          <button class="sub-item" id="sub-bloeddruk-grafiek" onclick="openModule('bloeddruk_grafiek')">Grafiek</button>
+        </div>
+<button class="nav-item" onclick="openPlaceholderModule('Medicatieinname lijst')">
           <span>💊 Medicatieinname lijst</span>
           <span>›</span>
         </button>
@@ -1523,6 +1613,427 @@
           </div>
         </section>
 
+
+        <!-- MODULE 5: DIALYSE BEHEER -->
+        <section id="view-dialyse" class="module-view" style="display:none;">
+          <div class="dl-tabs">
+            <button type="button" id="dlTab-sessie" class="dl-tab-btn active" onclick="openModule('dialyse_sessie')">Actieve Sessie</button>
+            <button type="button" id="dlTab-overzicht" class="dl-tab-btn" onclick="openModule('dialyse_overzicht')">Overzicht (<span id="dlOverzichtCount">0</span>)</button>
+            <button type="button" id="dlTab-grafieken" class="dl-tab-btn" onclick="openModule('dialyse_grafieken')">Grafieken</button>
+            <button type="button" id="dlTab-instellingen" class="dl-tab-btn" onclick="openModule('dialyse_instellingen')">Instellingen</button>
+          </div>
+
+          <div id="dialyse-sub-sessie">
+            <div class="dl-led-panel">
+              <div class="dl-led-header">
+                <span>• SESSIE LED-BALK (GEEL → GROEN)</span>
+                <span id="dlLedStatusTekst">Geen geldige Start &amp; Stop</span>
+              </div>
+              <div id="dlLedRow" class="dl-led-row"></div>
+              <div class="dl-led-footer">
+                <span>🟡 Geel: resterend / nog te gaan</span>
+                <span id="dlLedPctTekst">24 geel · 0 groen (0%)</span>
+                <span>🟢 Groen: verstreken</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span id="dlStatusPill" class="pos-badge" style="background:#e0f2fe;color:#0369a1;">Open</span>
+                  <span id="dlRijLabel" style="font-size:13px;font-weight:700;color:var(--muted);">Nieuwe sessie</span>
+                </div>
+                <button type="button" class="btn-secondary" onclick="dlVulTijdenUitAfspraak()">⟳ Tijden uit Afspraak</button>
+              </div>
+
+              <div class="form-grid">
+                <div class="field">
+                  <label>Status</label>
+                  <select id="dlStatus" onchange="dlUpdateStatusPill()">
+                    <option value="Open">Open</option>
+                    <option value="Bezig">Bezig</option>
+                    <option value="Afgerond">Afgerond</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Herhalen</label>
+                  <select id="dlHerhaling">
+                    <option value="Geen">Geen</option>
+                    <option value="Om de dag">Om de dag</option>
+                    <option value="Ma-Wo-Vrij">Ma-Wo-Vrij</option>
+                    <option value="Di-Do-Za">Di-Do-Za</option>
+                    <option value="Elke dag">Elke dag</option>
+                    <option value="Wekelijks">Wekelijks</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Afspraak datum/tijd</label>
+                  <input type="datetime-local" id="dlAfspraakDt" onchange="dlRecalcDuurEnLed()" />
+                </div>
+                <div class="field">
+                  <label>Start datum/tijd</label>
+                  <div class="pos-row-inline">
+                    <input type="datetime-local" id="dlStartDt" style="flex:1;" onchange="dlRecalcDuurEnLed()" />
+                    <button type="button" class="btn-secondary" style="padding:10px 10px;" onclick="dlSetNuDatetime('dlStartDt')">Nu</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Stop datum/tijd</label>
+                  <div class="pos-row-inline">
+                    <input type="datetime-local" id="dlStopDt" style="flex:1;" onchange="dlRecalcDuurEnLed()" />
+                    <button type="button" class="btn-secondary" style="padding:10px 10px;" onclick="dlSetNuDatetime('dlStopDt')">Nu</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Duur (uu:mm)</label>
+                  <input type="text" id="dlDuur" value="00:00" readonly style="background:#f8fafc;font-weight:800;" />
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="form-grid">
+                <div class="field">
+                  <label>Pre gewicht (kg)</label>
+                  <input type="number" id="dlPreGewicht" step="0.1" placeholder="0.0" oninput="dlBerekenGewichtEnUf()" />
+                </div>
+                <div class="field">
+                  <label>Droog gewicht (kg)</label>
+                  <input type="number" id="dlDroogGewicht" step="0.1" placeholder="118.0" oninput="dlBerekenGewichtEnUf()" />
+                </div>
+                <div class="field">
+                  <label>Post gewicht (kg)</label>
+                  <input type="number" id="dlPostGewicht" step="0.1" placeholder="0.0" oninput="dlBerekenGewichtEnUf()" />
+                </div>
+                <div class="field">
+                  <label>Uf advies (L)</label>
+                  <input type="number" id="dlUfAdvies" step="0.01" placeholder="0.00" />
+                </div>
+                <div class="field">
+                  <label>Uf ingesteld (L)</label>
+                  <input type="number" id="dlUfIngesteld" step="0.01" placeholder="0.00" />
+                </div>
+                <div class="field">
+                  <label>Uf werkelijk (L)</label>
+                  <input type="number" id="dlUfWerkelijk" step="0.01" placeholder="0.00" oninput="dlBerekenGewichtEnUf()" />
+                </div>
+                <div class="field">
+                  <label>Geschat gewicht (kg)</label>
+                  <input type="number" id="dlGeschatGewicht" step="0.1" placeholder="0.0" />
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="form-grid">
+                <div class="field">
+                  <label>Kant</label>
+                  <input type="text" id="dlKant" placeholder="Bijv. Links / Rechts" />
+                </div>
+                <div class="field">
+                  <label>Bed</label>
+                  <input type="text" id="dlBed" placeholder="Bednummer" />
+                </div>
+                <div class="field">
+                  <label>Machine</label>
+                  <input type="text" id="dlMachine" placeholder="Machinenummer" />
+                </div>
+              </div>
+
+              <div class="field" style="margin-top:14px;">
+                <label>Verpleging (Zelflerende dropdown - kies uit lijst of voeg nieuwe naam toe)</label>
+                <div class="pos-row-inline" style="flex-wrap:wrap;">
+                  <div class="combo-wrap" style="flex:1;min-width:210px;">
+                    <input
+                      type="text"
+                      id="dlVerplegingSelect"
+                      placeholder="- Kies uit opgeslagen verpleging -"
+                      oninput="onVerplegingComboInput(this.value)"
+                      onfocus="openVerplegingComboMenu()"
+                    />
+                    <button type="button" class="combo-toggle-btn" onclick="toggleVerplegingComboMenu()">▾</button>
+                    <div id="menuVerpleging" class="combo-menu"></div>
+                  </div>
+                  <input
+                    type="text"
+                    id="dlNieuweVerpleging"
+                    placeholder="Nieuwe naam toevoegen..."
+                    style="flex:1;min-width:190px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;"
+                  />
+                  <button type="button" class="btn-secondary" onclick="dlVoegVerplegingToe()">+ Opslaan &amp; Kies</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="form-grid">
+                <div class="field">
+                  <label>Fragmin 2500</label>
+                  <input type="number" id="dlFragmin2500" step="1" placeholder="0" />
+                </div>
+                <div class="field">
+                  <label>Fragmin 5000</label>
+                  <input type="number" id="dlFragmin5000" step="1" placeholder="0" />
+                </div>
+                <div class="field">
+                  <label>Shuntflow resultaat</label>
+                  <input type="number" id="dlShuntflow" step="1" placeholder="ml/min" />
+                </div>
+              </div>
+
+              <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;align-items:center;">
+                <label style="display:inline-flex;align-items:center;gap:7px;font-weight:700;cursor:pointer;">
+                  <input type="checkbox" id="dlEpo" /> Epo
+                </label>
+                <label style="display:inline-flex;align-items:center;gap:7px;font-weight:700;cursor:pointer;">
+                  <input type="checkbox" id="dlVenofer" /> Venofer
+                </label>
+                <label style="display:inline-flex;align-items:center;gap:7px;font-weight:700;cursor:pointer;">
+                  <input type="checkbox" id="dlShuntflowMeting" /> Shuntflow meting
+                </label>
+              </div>
+
+              <div class="field" style="margin-top:14px;">
+                <label>Verslag</label>
+                <textarea id="dlVerslag" rows="3" placeholder="Bijzonderheden tijdens de dialyse..." style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;font-family:inherit;"></textarea>
+              </div>
+
+              <div style="margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                <button type="button" class="btn-primary" style="padding:13px 20px;font-size:15px;" onclick="dlSaveSessie()">
+                  🩺 Dialyse opslaan &amp; in Agenda zetten
+                </button>
+                <button type="button" class="btn-secondary" onclick="dlResetForm()">Nieuw leeg formulier</button>
+                <span id="dlMelding" style="font-size:13px;font-weight:700;color:var(--green);"></span>
+              </div>
+            </div>
+          </div>
+
+          <div id="dialyse-sub-overzicht" class="card" style="display:none;">
+            <div class="pos-top">
+              <h3 style="margin:0;">Dialyse Overzicht (laatste bovenaan)</h3>
+              <button type="button" class="btn-secondary" onclick="refreshAllData()">↻ Verversen</button>
+            </div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Datum</th>
+                    <th>Status</th>
+                    <th>Start - Stop</th>
+                    <th>Duur</th>
+                    <th>Pre / Post</th>
+                    <th>UF Werkelijk</th>
+                    <th>Verpleging</th>
+                    <th>Actie</th>
+                  </tr>
+                </thead>
+                <tbody id="dlOverzichtBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="dialyse-sub-grafieken" class="card" style="display:none;">
+            <div class="pos-top">
+              <h3 style="margin:0;">Dialyse Grafieken</h3>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <select id="dlMetricSelect" onchange="renderDialyseGrafieken()" style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-weight:700;">
+                  <option value="ufWerkelijkL">UF werkelijk (L)</option>
+                  <option value="preGewichtKg">Pre gewicht (kg)</option>
+                  <option value="postGewichtKg">Post gewicht (kg)</option>
+                  <option value="shuntflowMlMin">Shuntflow (ml/min)</option>
+                </select>
+                <button type="button" id="dlPeriod-week" class="btn-primary" onclick="setDialyseGrafiekPeriode('week')">Week</button>
+                <button type="button" id="dlPeriod-maand" class="btn-secondary" onclick="setDialyseGrafiekPeriode('maand')">Maand</button>
+                <button type="button" id="dlPeriod-jaar" class="btn-secondary" onclick="setDialyseGrafiekPeriode('jaar')">Jaar</button>
+              </div>
+            </div>
+            <div class="chart-layout">
+              <div class="chart-today-box">
+                <div>
+                  <div style="font-size:12px;font-weight:800;color:var(--muted);">LAATSTE / HUIDIGE WAARDE</div>
+                  <div id="dlChartTodayDate" style="font-size:14px;font-weight:700;margin-top:2px;"></div>
+                  <div id="dlChartTodayVal" class="chart-big-num" style="color:var(--primary);">0</div>
+                  <div id="dlChartTodaySub" style="font-size:13px;color:var(--muted);font-weight:600;"></div>
+                </div>
+              </div>
+              <div>
+                <div id="dlChartTitle" style="font-size:14px;font-weight:800;margin-bottom:4px;">Recente sessies</div>
+                <div id="dlChartBars" class="chart-bars-wrap"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="dialyse-sub-instellingen" class="card" style="display:none;">
+            <h3 style="margin-top:0;">Dialyse Instellingen</h3>
+            <div class="form-grid">
+              <div class="field">
+                <label>Standaard Droog gewicht (kg)</label>
+                <input type="number" id="dlInstDroogGewicht" step="0.1" />
+              </div>
+              <div class="field">
+                <label>Standaard Kant</label>
+                <input type="text" id="dlInstKant" placeholder="Bijv. Links / Rechts" />
+              </div>
+              <div class="field">
+                <label>Standaard Machine</label>
+                <input type="text" id="dlInstMachine" placeholder="Machinenummer" />
+              </div>
+            </div>
+            <div style="margin-top:14px;">
+              <button type="button" class="btn-primary" onclick="dlBewaarInstellingenLokaal()">Instellingen toepassen</button>
+              <span id="dlInstMelding" style="margin-left:10px;font-size:13px;font-weight:700;color:var(--green);"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODULE 6: BLOEDDRUK (EIGEN MENU) -->
+        <section id="view-bloeddruk" class="module-view" style="display:none;">
+          <div id="bloeddruk-sub-invoer">
+            <div class="card">
+              <div class="day-bar">
+                <div>
+                  <div style="font-size:12px;font-weight:800;color:var(--primary);">GESELECTEERDE DAG VOOR BLOEDDRUK</div>
+                  <div id="bdDatumTekst" style="font-size:16px;font-weight:800;">Vandaag</div>
+                </div>
+                <div class="day-bar-controls">
+                  <button type="button" class="btn-secondary" onclick="shiftBloeddrukDag(-1)">◀ Vorige dag</button>
+                  <input type="date" id="bdDatumKiezer" onchange="setBloeddrukDag(this.value)" />
+                  <button type="button" class="btn-secondary" onclick="shiftBloeddrukDag(1)">Volgende dag ▶</button>
+                  <button type="button" class="btn-primary" onclick="setBloeddrukDag(state.vandaag)">Vandaag</button>
+                </div>
+              </div>
+
+              <div class="pos-top">
+                <div class="pos-title">Bloeddruk &amp; Pols — Invoer</div>
+                <div id="bdLaatsteBadge" class="pos-badge bd-green">Geen meting</div>
+              </div>
+              <div class="pos-sub">
+                <span id="bdDagCount">Metingen op deze dag: 0</span>
+                <span>Kleurcodering: Groen / Oranje / Rood</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="form-grid">
+                <div class="field">
+                  <label>Tijd</label>
+                  <div class="pos-row-inline">
+                    <input type="time" id="bdTijd" style="flex:1;" />
+                    <button type="button" class="btn-secondary" style="padding:10px 10px;" onclick="setNuTijd('bdTijd')">Nu</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Meetmoment</label>
+                  <select id="bdMoment">
+                    <option value="Voor dialyse">Voor dialyse</option>
+                    <option value="Tijdens dialyse">Tijdens dialyse</option>
+                    <option value="Na dialyse">Na dialyse</option>
+                    <option value="Thuis">Thuis</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Bovendruk / Systolisch (mmHg)</label>
+                  <input type="number" id="bdSystolisch" placeholder="120" min="40" max="300" />
+                </div>
+                <div class="field">
+                  <label>Onderdruk / Diastolisch (mmHg)</label>
+                  <input type="number" id="bdDiastolisch" placeholder="80" min="30" max="200" />
+                </div>
+                <div class="field">
+                  <label>Pols / Hartslag (bpm)</label>
+                  <input type="number" id="bdPols" placeholder="72" min="25" max="240" />
+                </div>
+                <div class="field">
+                  <label>Notitie (optioneel)</label>
+                  <input type="text" id="bdNotitie" placeholder="Bijv. duizelig / kramp / rustig" />
+                </div>
+              </div>
+
+              <div style="margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                <button type="button" class="btn-primary" style="padding:13px 20px;font-size:15px;" onclick="bdSaveMeting()">
+                  ❤️ Bloeddruk opslaan
+                </button>
+                <span id="bdMelding" style="font-size:13px;font-weight:700;color:var(--green);"></span>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3 id="bdDagLijstTitel" style="margin-top:0;">Bloeddruk op geselecteerde dag</h3>
+              <div style="overflow-x:auto;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Tijd</th>
+                      <th>Moment</th>
+                      <th>Bloeddruk</th>
+                      <th>Pols</th>
+                      <th>Status</th>
+                      <th>Notitie</th>
+                      <th>Actie</th>
+                    </tr>
+                  </thead>
+                  <tbody id="bdDagTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="bloeddruk-sub-lijst" class="card" style="display:none;">
+            <div class="pos-top">
+              <h3 style="margin:0;">Volledige lijst Bloeddruk (laatste bovenaan)</h3>
+              <button type="button" class="btn-secondary" onclick="refreshAllData()">↻ Verversen</button>
+            </div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Datum</th>
+                    <th>Tijd</th>
+                    <th>Moment</th>
+                    <th>Bloeddruk</th>
+                    <th>Pols</th>
+                    <th>Status</th>
+                    <th>Notitie</th>
+                    <th>Actie</th>
+                  </tr>
+                </thead>
+                <tbody id="bdVolledigeLijstBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="bloeddruk-sub-grafiek" class="card" style="display:none;">
+            <div class="pos-top">
+              <h3 style="margin:0;">Grafiek Bloeddruk</h3>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <select id="bdMetricSelect" onchange="renderBloeddrukGrafiek()" style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-weight:700;">
+                  <option value="systolisch">Bovendruk (mmHg)</option>
+                  <option value="diastolisch">Onderdruk (mmHg)</option>
+                  <option value="pols">Pols (bpm)</option>
+                </select>
+                <button type="button" id="bdPeriod-week" class="btn-primary" onclick="setBloeddrukGrafiekPeriode('week')">Week</button>
+                <button type="button" id="bdPeriod-maand" class="btn-secondary" onclick="setBloeddrukGrafiekPeriode('maand')">Maand</button>
+                <button type="button" id="bdPeriod-jaar" class="btn-secondary" onclick="setBloeddrukGrafiekPeriode('jaar')">Jaar</button>
+              </div>
+            </div>
+            <div class="chart-layout">
+              <div class="chart-today-box">
+                <div>
+                  <div style="font-size:12px;font-weight:800;color:var(--muted);">LAATSTE METING</div>
+                  <div id="bdChartTodayDate" style="font-size:14px;font-weight:700;margin-top:2px;"></div>
+                  <div id="bdChartTodayVal" class="chart-big-num" style="color:#dc2626;">-</div>
+                  <div id="bdChartTodaySub" style="font-size:13px;color:var(--muted);font-weight:600;"></div>
+                </div>
+              </div>
+              <div>
+                <div id="bdChartTitle" style="font-size:14px;font-weight:800;margin-bottom:4px;">Recente metingen</div>
+                <div id="bdChartBars" class="chart-bars-wrap"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+
         <!-- OVERIGE MODULES -->
         <section id="view-overig" class="module-view" style="display:none;">
           <div class="card">
@@ -1623,6 +2134,139 @@
 
       <div style="margin-top:14px;text-align:right;">
         <button type="button" class="btn-secondary" onclick="closeEditApptModal()">Sluiten</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dialyse sessie bewerken & opslaan in dezelfde regel -->
+  <div id="editDialyseModal" class="modal-backdrop" onclick="if(event.target===this)closeEditDialyseModal()">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;">🩺 Dialysesessie bekijken &amp; opslaan in dezelfde regel</h3>
+        <button class="icon-btn" onclick="closeEditDialyseModal()">✕</button>
+      </div>
+      <p id="editDialyseIdInfo" style="font-size:12px;color:var(--muted);margin:0 0 12px;"></p>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>Datum</label>
+          <input type="date" id="editDlDatum" />
+        </div>
+        <div class="field">
+          <label>Status</label>
+          <select id="editDlStatus">
+            <option value="Open">Open</option>
+            <option value="Bezig">Bezig</option>
+            <option value="Afgerond">Afgerond</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Start datum/tijd</label>
+          <input type="datetime-local" id="editDlStartDt" />
+        </div>
+        <div class="field">
+          <label>Stop datum/tijd</label>
+          <input type="datetime-local" id="editDlStopDt" />
+        </div>
+        <div class="field">
+          <label>Pre gewicht (kg)</label>
+          <input type="number" id="editDlPreGewicht" step="0.1" />
+        </div>
+        <div class="field">
+          <label>Droog gewicht (kg)</label>
+          <input type="number" id="editDlDroogGewicht" step="0.1" />
+        </div>
+        <div class="field">
+          <label>Post gewicht (kg)</label>
+          <input type="number" id="editDlPostGewicht" step="0.1" />
+        </div>
+        <div class="field">
+          <label>UF werkelijk (L)</label>
+          <input type="number" id="editDlUfWerkelijk" step="0.01" />
+        </div>
+        <div class="field">
+          <label>Kant</label>
+          <input type="text" id="editDlKant" />
+        </div>
+        <div class="field">
+          <label>Bed</label>
+          <input type="text" id="editDlBed" />
+        </div>
+        <div class="field">
+          <label>Machine</label>
+          <input type="text" id="editDlMachine" />
+        </div>
+        <div class="field">
+          <label>Verpleging</label>
+          <input type="text" id="editDlVerpleging" />
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:10px;">
+        <label>Verslag</label>
+        <input type="text" id="editDlVerslag" />
+      </div>
+
+      <div id="editDialyseStatus" style="margin-top:10px;font-size:13px;font-weight:700;color:var(--primary);"></div>
+
+      <div style="margin-top:14px;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">
+        <button type="button" class="btn-secondary" onclick="closeEditDialyseModal()">Annuleren</button>
+        <button type="button" class="btn-primary" onclick="submitEditDialyse()">Opslaan in dezelfde regel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bloeddruk bewerken & opslaan in dezelfde regel -->
+  <div id="editBloeddrukModal" class="modal-backdrop" onclick="if(event.target===this)closeEditBloeddrukModal()">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;">❤️ Bloeddruk bekijken &amp; opslaan in dezelfde regel</h3>
+        <button class="icon-btn" onclick="closeEditBloeddrukModal()">✕</button>
+      </div>
+      <p id="editBloeddrukIdInfo" style="font-size:12px;color:var(--muted);margin:0 0 12px;"></p>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>Datum</label>
+          <input type="date" id="editBdDatum" />
+        </div>
+        <div class="field">
+          <label>Tijd</label>
+          <input type="time" id="editBdTijd" />
+        </div>
+        <div class="field">
+          <label>Meetmoment</label>
+          <select id="editBdMoment">
+            <option value="Voor dialyse">Voor dialyse</option>
+            <option value="Tijdens dialyse">Tijdens dialyse</option>
+            <option value="Na dialyse">Na dialyse</option>
+            <option value="Thuis">Thuis</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Bovendruk (mmHg)</label>
+          <input type="number" id="editBdSystolisch" />
+        </div>
+        <div class="field">
+          <label>Onderdruk (mmHg)</label>
+          <input type="number" id="editBdDiastolisch" />
+        </div>
+        <div class="field">
+          <label>Pols (bpm)</label>
+          <input type="number" id="editBdPols" />
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:10px;">
+        <label>Notitie</label>
+        <input type="text" id="editBdNotitie" />
+      </div>
+
+      <div id="editBloeddrukStatus" style="margin-top:10px;font-size:13px;font-weight:700;color:var(--primary);"></div>
+
+      <div style="margin-top:14px;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">
+        <button type="button" class="btn-secondary" onclick="closeEditBloeddrukModal()">Annuleren</button>
+        <button type="button" class="btn-primary" onclick="submitEditBloeddruk()">Opslaan in dezelfde regel</button>
       </div>
     </div>
   </div>
@@ -1840,6 +2484,17 @@
       voedingOpties: [],
       voedingSelectedDag: vandaagInit,
       voedingGrafiekPeriode: 'week',
+      voedingEntries: [],
+      voedingOpties: [],
+      voedingSelectedDag: vandaagInit,
+      voedingGrafiekPeriode: 'week',
+      dialyseSessies: [],
+      verplegingOpties: [],
+      dialyseGrafiekPeriode: 'week',
+      droogGewichtKg: 118.0,
+      bloeddrukEntries: [],
+      bloeddrukSelectedDag: vandaagInit,
+      bloeddrukGrafiekPeriode: 'week',
       vervoerSelectedDag: vandaagInit,
       vervoerGrafiekPeriode: 'week'
     };
@@ -1934,6 +2589,8 @@
       if (sub) sub.classList.toggle('open');
       if (navId === 'vocht') openModule('vocht_invoer');
       else if (navId === 'voeding') openModule('voeding_invoer');
+      else if (navId === 'dialyse') openModule('dialyse_sessie');
+      else if (navId === 'bloeddruk') openModule('bloeddruk_invoer');
       else if (navId === 'vervoer') openModule('vervoer_invoer');
       else if (navId === 'agenda') openModule('agenda_maand');
     }
@@ -2014,6 +2671,51 @@
           if (headingEl) headingEl.textContent = 'Voeding — Grafiek';
         }
         renderVoedingModule();
+      } else if (modKey.startsWith('dialyse_')) {
+        setActiveNav('nav-dialyse');
+        document.getElementById('view-dialyse').style.display = 'block';
+        document.getElementById('sub-dialyse').classList.add('open');
+
+        document.getElementById('dialyse-sub-sessie').style.display = (modKey === 'dialyse_sessie') ? 'block' : 'none';
+        document.getElementById('dialyse-sub-overzicht').style.display = (modKey === 'dialyse_overzicht') ? 'block' : 'none';
+        document.getElementById('dialyse-sub-grafieken').style.display = (modKey === 'dialyse_grafieken') ? 'block' : 'none';
+        document.getElementById('dialyse-sub-instellingen').style.display = (modKey === 'dialyse_instellingen') ? 'block' : 'none';
+
+        ['sessie', 'overzicht', 'grafieken', 'instellingen'].forEach(t => {
+          const tabBtn = document.getElementById('dlTab-' + t);
+          const subBtn = document.getElementById('sub-dialyse-' + t);
+          const isMatch = (modKey === 'dialyse_' + t);
+          if (tabBtn) tabBtn.className = 'dl-tab-btn' + (isMatch ? ' active' : '');
+          if (subBtn) subBtn.classList.toggle('active', isMatch);
+        });
+
+        if (headingEl) {
+          if (modKey === 'dialyse_sessie') headingEl.textContent = 'Dialyse Beheer — Actieve Sessie';
+          else if (modKey === 'dialyse_overzicht') headingEl.textContent = 'Dialyse Beheer — Overzicht';
+          else if (modKey === 'dialyse_grafieken') headingEl.textContent = 'Dialyse Beheer — Grafieken';
+          else if (modKey === 'dialyse_instellingen') headingEl.textContent = 'Dialyse Beheer — Instellingen';
+        }
+        renderDialyseModule();
+      } else if (modKey.startsWith('bloeddruk_')) {
+        setActiveNav('nav-bloeddruk');
+        document.getElementById('view-bloeddruk').style.display = 'block';
+        document.getElementById('sub-bloeddruk').classList.add('open');
+
+        document.getElementById('bloeddruk-sub-invoer').style.display = (modKey === 'bloeddruk_invoer') ? 'block' : 'none';
+        document.getElementById('bloeddruk-sub-lijst').style.display = (modKey === 'bloeddruk_lijst') ? 'block' : 'none';
+        document.getElementById('bloeddruk-sub-grafiek').style.display = (modKey === 'bloeddruk_grafiek') ? 'block' : 'none';
+
+        if (modKey === 'bloeddruk_invoer') {
+          document.getElementById('sub-bloeddruk-invoer').classList.add('active');
+          if (headingEl) headingEl.textContent = 'Bloeddruk — Invoer (' + state.bloeddrukSelectedDag + ')';
+        } else if (modKey === 'bloeddruk_lijst') {
+          document.getElementById('sub-bloeddruk-lijst').classList.add('active');
+          if (headingEl) headingEl.textContent = 'Bloeddruk — Lijst';
+        } else if (modKey === 'bloeddruk_grafiek') {
+          document.getElementById('sub-bloeddruk-grafiek').classList.add('active');
+          if (headingEl) headingEl.textContent = 'Bloeddruk — Grafiek';
+        }
+        renderBloeddrukModule();
       }
     }
 
@@ -2084,6 +2786,10 @@
         state.vochtEntries = data.vochtEntries || [];
         state.voedingEntries = data.voedingEntries || [];
         state.voedingOpties = data.voedingOpties || [];
+        state.dialyseSessies = data.dialyseSessies || [];
+        state.verplegingOpties = data.verplegingOpties || [];
+        state.bloeddrukEntries = data.bloeddrukEntries || [];
+        if (data.droogGewichtKg) state.droogGewichtKg = Number(data.droogGewichtKg);
         state.ritten = data.ritten || [];
         state.daglimietVochtMl = data.daglimietVochtMl || 1000;
 
@@ -2098,7 +2804,10 @@
         if (eersteKeer) {
           state.vochtSelectedDag = state.vandaag;
           state.voedingSelectedDag = state.vandaag;
+          state.bloeddrukSelectedDag = state.vandaag;
           state.vervoerSelectedDag = state.vandaag;
+          const dwEl = document.getElementById('dlDroogGewicht');
+          if (dwEl && !dwEl.value) dwEl.value = state.droogGewichtKg;
         }
 
         const appDatum = document.getElementById('appDatum');
@@ -2120,6 +2829,8 @@
         renderAgendaTable();
         renderVochtModule();
         renderVoedingModule();
+        renderDialyseModule();
+        renderBloeddrukModule();
         renderVervoerModule();
       } catch (err) {
         const msg = (err && err.message) ? err.message : 'Verbindingsfout';
@@ -2284,6 +2995,17 @@
           openModule('voeding_invoer');
         };
         choiceArea.appendChild(btnVoeding);
+      }
+
+      if (app.categorie === 'Dialyse') {
+        const btnDl = document.createElement('button');
+        btnDl.className = 'choice-btn';
+        btnDl.textContent = '🩺 Dialyse (' + app.datum + ')';
+        btnDl.onclick = () => {
+          closeEventModal();
+          openModule('dialyse_sessie');
+        };
+        choiceArea.appendChild(btnDl);
       }
 
       if (app.categorie === 'Vervoer') {
@@ -3151,6 +3873,730 @@
         vdBezig = false;
       }
     }
+
+
+    // ================= DIALYSE & BLOEDDRUK MODULES =================
+    let dlBezig = false;
+    let bdBezig = false;
+    let selectedDialyseForModal = null;
+    let selectedBloeddrukForModal = null;
+
+    function dlInitLedBalk() {
+      const row = document.getElementById('dlLedRow');
+      if (!row || row.children.length > 0) return;
+      for (let i = 0; i < 24; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'dl-led-dot';
+        row.appendChild(dot);
+      }
+    }
+
+    function dlUpdateStatusPill() {
+      const st = document.getElementById('dlStatus')?.value || 'Open';
+      const pill = document.getElementById('dlStatusPill');
+      if (!pill) return;
+      pill.textContent = st;
+      if (st === 'Afgerond') {
+        pill.style.background = '#dcfce7';
+        pill.style.color = '#166534';
+      } else if (st === 'Bezig') {
+        pill.style.background = '#fef3c7';
+        pill.style.color = '#92400e';
+      } else {
+        pill.style.background = '#e0f2fe';
+        pill.style.color = '#0369a1';
+      }
+    }
+
+    function dlSetNuDatetime(inputId) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      el.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      dlRecalcDuurEnLed();
+    }
+
+    function dlVulTijdenUitAfspraak() {
+      const afs = document.getElementById('dlAfspraakDt')?.value;
+      if (!afs) return;
+      const stEl = document.getElementById('dlStartDt');
+      if (stEl && !stEl.value) stEl.value = afs;
+      dlRecalcDuurEnLed();
+    }
+
+    function dlRecalcDuurEnLed() {
+      dlInitLedBalk();
+      const startVal = document.getElementById('dlStartDt')?.value || '';
+      const stopVal = document.getElementById('dlStopDt')?.value || '';
+      const duurEl = document.getElementById('dlDuur');
+      const statusEl = document.getElementById('dlLedStatusTekst');
+      const pctEl = document.getElementById('dlLedPctTekst');
+      const dots = Array.from(document.querySelectorAll('#dlLedRow .dl-led-dot'));
+
+      if (!startVal || !stopVal) {
+        if (duurEl) duurEl.value = '00:00';
+        if (statusEl) statusEl.textContent = 'Geen geldige Start & Stop';
+        if (pctEl) pctEl.textContent = '24 geel · 0 groen (0%)';
+        dots.forEach(d => d.classList.remove('done'));
+        return;
+      }
+
+      const sMs = new Date(startVal).getTime();
+      const eMs = new Date(stopVal).getTime();
+      if (isNaN(sMs) || isNaN(eMs) || eMs <= sMs) {
+        if (duurEl) duurEl.value = '00:00';
+        if (statusEl) statusEl.textContent = 'Stop ligt vóór Start';
+        return;
+      }
+
+      const totalMin = Math.round((eMs - sMs) / 60000);
+      const hh = String(Math.floor(totalMin / 60)).padStart(2, '0');
+      const mm = String(totalMin % 60).padStart(2, '0');
+      if (duurEl) duurEl.value = `${hh}:${mm}`;
+
+      const nowMs = Date.now();
+      let ratio = 0;
+      if (nowMs >= eMs) ratio = 1;
+      else if (nowMs > sMs) ratio = (nowMs - sMs) / (eMs - sMs);
+
+      const groenCount = Math.round(ratio * 24);
+      const geelCount = 24 - groenCount;
+      const pct = Math.round(ratio * 100);
+
+      dots.forEach((d, idx) => d.classList.toggle('done', idx < groenCount));
+      if (statusEl) statusEl.textContent = `Duur: ${hh}:${mm} (${pct}% verstreken)`;
+      if (pctEl) pctEl.textContent = `${geelCount} geel · ${groenCount} groen (${pct}%)`;
+    }
+
+    function dlBerekenGewichtEnUf() {
+      const pre = parseFloat(document.getElementById('dlPreGewicht')?.value);
+      const post = parseFloat(document.getElementById('dlPostGewicht')?.value);
+      const ufWerk = document.getElementById('dlUfWerkelijk');
+      if (!isNaN(pre) && !isNaN(post) && pre > post && ufWerk && ufWerk.value === '') {
+        ufWerk.value = (Math.round((pre - post) * 100) / 100).toFixed(2);
+      }
+    }
+
+    function toggleVerplegingComboMenu() {
+      const menu = document.getElementById('menuVerpleging');
+      if (!menu) return;
+      const wasOpen = menu.classList.contains('open');
+      closeAllComboMenus();
+      if (!wasOpen) {
+        renderVerplegingComboItems('');
+        menu.classList.add('open');
+      }
+    }
+
+    function openVerplegingComboMenu() {
+      closeAllComboMenus();
+      renderVerplegingComboItems('');
+      const menu = document.getElementById('menuVerpleging');
+      if (menu) menu.classList.add('open');
+    }
+
+    function onVerplegingComboInput(filterText) {
+      renderVerplegingComboItems(filterText);
+      const menu = document.getElementById('menuVerpleging');
+      if (menu) menu.classList.add('open');
+    }
+
+    function renderVerplegingComboItems(filterText) {
+      const menu = document.getElementById('menuVerpleging');
+      if (!menu) return;
+      const q = String(filterText || '').trim().toLowerCase();
+      const lijst = (state.verplegingOpties || []).filter(n => !q || n.toLowerCase().includes(q));
+      menu.innerHTML = '';
+      if (!lijst.length) {
+        const info = document.createElement('div');
+        info.className = 'combo-item';
+        info.style.color = '#6b7280';
+        info.textContent = 'Geen opgeslagen naam — voeg rechts toe of sla direct op';
+        menu.appendChild(info);
+        return;
+      }
+      lijst.forEach(naam => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'combo-item';
+        btn.textContent = naam;
+        btn.onclick = () => {
+          document.getElementById('dlVerplegingSelect').value = naam;
+          closeAllComboMenus();
+        };
+        menu.appendChild(btn);
+      });
+    }
+
+    function dlVoegVerplegingToe() {
+      const nieuwEl = document.getElementById('dlNieuweVerpleging');
+      const selEl = document.getElementById('dlVerplegingSelect');
+      const naam = (nieuwEl?.value || '').trim();
+      if (!naam) return;
+      if (!state.verplegingOpties.includes(naam)) {
+        state.verplegingOpties.unshift(naam);
+      }
+      if (selEl) selEl.value = naam;
+      if (nieuwEl) nieuwEl.value = '';
+      renderVerplegingComboItems('');
+    }
+
+    function dlResetForm() {
+      document.getElementById('dlStatus').value = 'Open';
+      document.getElementById('dlHerhaling').value = 'Geen';
+      document.getElementById('dlAfspraakDt').value = '';
+      document.getElementById('dlStartDt').value = '';
+      document.getElementById('dlStopDt').value = '';
+      document.getElementById('dlDuur').value = '00:00';
+      document.getElementById('dlPreGewicht').value = '';
+      document.getElementById('dlDroogGewicht').value = state.droogGewichtKg || 118.0;
+      document.getElementById('dlPostGewicht').value = '';
+      document.getElementById('dlUfAdvies').value = '';
+      document.getElementById('dlUfIngesteld').value = '';
+      document.getElementById('dlUfWerkelijk').value = '';
+      document.getElementById('dlGeschatGewicht').value = '';
+      document.getElementById('dlKant').value = '';
+      document.getElementById('dlBed').value = '';
+      document.getElementById('dlMachine').value = '';
+      document.getElementById('dlVerplegingSelect').value = '';
+      document.getElementById('dlNieuweVerpleging').value = '';
+      document.getElementById('dlFragmin2500').value = '';
+      document.getElementById('dlFragmin5000').value = '';
+      document.getElementById('dlShuntflow').value = '';
+      document.getElementById('dlEpo').checked = false;
+      document.getElementById('dlVenofer').checked = false;
+      document.getElementById('dlShuntflowMeting').checked = false;
+      document.getElementById('dlVerslag').value = '';
+      dlUpdateStatusPill();
+      dlRecalcDuurEnLed();
+    }
+
+    async function dlSaveSessie() {
+      if (dlBezig) return;
+      dlBezig = true;
+      const msgEl = document.getElementById('dlMelding');
+      if (msgEl) {
+        msgEl.style.color = 'var(--primary)';
+        msgEl.textContent = 'Dialysesessie opslaan...';
+      }
+
+      const verpl = (document.getElementById('dlNieuweVerpleging').value || document.getElementById('dlVerplegingSelect').value || '').trim();
+      const payload = {
+        status: document.getElementById('dlStatus').value,
+        herhaling: document.getElementById('dlHerhaling').value,
+        afspraakDatumTijd: document.getElementById('dlAfspraakDt').value,
+        startDatumTijd: document.getElementById('dlStartDt').value,
+        stopDatumTijd: document.getElementById('dlStopDt').value,
+        duurUurMin: document.getElementById('dlDuur').value,
+        preGewichtKg: document.getElementById('dlPreGewicht').value,
+        droogGewichtKg: document.getElementById('dlDroogGewicht').value,
+        postGewichtKg: document.getElementById('dlPostGewicht').value,
+        ufAdviesL: document.getElementById('dlUfAdvies').value,
+        ufIngesteldL: document.getElementById('dlUfIngesteld').value,
+        ufWerkelijkL: document.getElementById('dlUfWerkelijk').value,
+        geschatGewichtKg: document.getElementById('dlGeschatGewicht').value,
+        kant: document.getElementById('dlKant').value.trim(),
+        bed: document.getElementById('dlBed').value.trim(),
+        machine: document.getElementById('dlMachine').value.trim(),
+        verpleging: verpl,
+        fragmin2500: Number(document.getElementById('dlFragmin2500').value || 0),
+        fragmin5000: Number(document.getElementById('dlFragmin5000').value || 0),
+        shuntflowMlMin: document.getElementById('dlShuntflow').value,
+        epo: document.getElementById('dlEpo').checked,
+        venofer: document.getElementById('dlVenofer').checked,
+        shuntflowMeting: document.getElementById('dlShuntflowMeting').checked,
+        verslag: document.getElementById('dlVerslag').value.trim()
+      };
+
+      try {
+        await apiCall('slaDialyseOp', payload);
+        dlBezig = false;
+        if (msgEl) {
+          msgEl.style.color = 'var(--green)';
+          msgEl.textContent = 'Dialysesessie opgeslagen en gekoppeld aan Agenda.';
+        }
+        dlResetForm();
+        refreshAllData();
+      } catch (err) {
+        dlBezig = false;
+        if (msgEl) {
+          msgEl.style.color = 'var(--red)';
+          msgEl.textContent = (err && err.message) ? err.message : 'Opslaan mislukt';
+        }
+      }
+    }
+
+    function openEditDialyseById(id) {
+      const s = (state.dialyseSessies || []).find(x => x.id === id);
+      if (!s) return;
+      selectedDialyseForModal = s;
+      document.getElementById('editDialyseIdInfo').textContent = 'Sessie-ID: ' + s.id + (s.serieId ? (' • Reeks: ' + s.serieId) : '');
+      document.getElementById('editDlDatum').value = s.datum || state.vandaag;
+      document.getElementById('editDlStatus').value = s.status || 'Open';
+      document.getElementById('editDlStartDt').value = s.startDatumTijd || '';
+      document.getElementById('editDlStopDt').value = s.stopDatumTijd || '';
+      document.getElementById('editDlPreGewicht').value = s.preGewichtKg === '' ? '' : s.preGewichtKg;
+      document.getElementById('editDlDroogGewicht').value = s.droogGewichtKg === '' ? '' : s.droogGewichtKg;
+      document.getElementById('editDlPostGewicht').value = s.postGewichtKg === '' ? '' : s.postGewichtKg;
+      document.getElementById('editDlUfWerkelijk').value = s.ufWerkelijkL === '' ? '' : s.ufWerkelijkL;
+      document.getElementById('editDlKant').value = s.kant || '';
+      document.getElementById('editDlBed').value = s.bed || '';
+      document.getElementById('editDlMachine').value = s.machine || '';
+      document.getElementById('editDlVerpleging').value = s.verpleging || '';
+      document.getElementById('editDlVerslag').value = s.verslag || '';
+      document.getElementById('editDialyseStatus').textContent = '';
+      document.getElementById('editDialyseModal').classList.add('open');
+    }
+
+    function closeEditDialyseModal() {
+      const m = document.getElementById('editDialyseModal');
+      if (m) m.classList.remove('open');
+    }
+
+    async function submitEditDialyse() {
+      if (!selectedDialyseForModal || !selectedDialyseForModal.id) return;
+      const statusEl = document.getElementById('editDialyseStatus');
+      statusEl.style.color = 'var(--primary)';
+      statusEl.textContent = 'Opslaan in dezelfde regel...';
+
+      const payload = {
+        id: selectedDialyseForModal.id,
+        serieId: selectedDialyseForModal.serieId || '',
+        herhaling: selectedDialyseForModal.herhaling || 'Geen',
+        afspraakDatumTijd: selectedDialyseForModal.afspraakDatumTijd || '',
+        ufAdviesL: selectedDialyseForModal.ufAdviesL,
+        ufIngesteldL: selectedDialyseForModal.ufIngesteldL,
+        geschatGewichtKg: selectedDialyseForModal.geschatGewichtKg,
+        fragmin2500: selectedDialyseForModal.fragmin2500,
+        fragmin5000: selectedDialyseForModal.fragmin5000,
+        shuntflowMlMin: selectedDialyseForModal.shuntflowMlMin,
+        epo: selectedDialyseForModal.epo,
+        venofer: selectedDialyseForModal.venofer,
+        shuntflowMeting: selectedDialyseForModal.shuntflowMeting,
+        datum: document.getElementById('editDlDatum').value,
+        status: document.getElementById('editDlStatus').value,
+        startDatumTijd: document.getElementById('editDlStartDt').value,
+        stopDatumTijd: document.getElementById('editDlStopDt').value,
+        preGewichtKg: document.getElementById('editDlPreGewicht').value,
+        droogGewichtKg: document.getElementById('editDlDroogGewicht').value,
+        postGewichtKg: document.getElementById('editDlPostGewicht').value,
+        ufWerkelijkL: document.getElementById('editDlUfWerkelijk').value,
+        kant: document.getElementById('editDlKant').value.trim(),
+        bed: document.getElementById('editDlBed').value.trim(),
+        machine: document.getElementById('editDlMachine').value.trim(),
+        verpleging: document.getElementById('editDlVerpleging').value.trim(),
+        verslag: document.getElementById('editDlVerslag').value.trim()
+      };
+
+      try {
+        await apiCall('bewerkDialyse', payload);
+        closeEditDialyseModal();
+        refreshAllData();
+      } catch (err) {
+        statusEl.style.color = 'var(--red)';
+        statusEl.textContent = (err && err.message) ? err.message : 'Opslaan mislukt';
+      }
+    }
+
+    async function dlDeleteSessie(id) {
+      if (!id || dlBezig) return;
+      dlBezig = true;
+      try {
+        await apiCall('verwijderDialyse', { id });
+        dlBezig = false;
+        refreshAllData();
+      } catch (err) {
+        dlBezig = false;
+      }
+    }
+
+    function dlBewaarInstellingenLokaal() {
+      const dw = parseFloat(document.getElementById('dlInstDroogGewicht')?.value);
+      if (!isNaN(dw) && dw > 0) {
+        state.droogGewichtKg = dw;
+        const dwInput = document.getElementById('dlDroogGewicht');
+        if (dwInput) dwInput.value = dw;
+      }
+      const k = (document.getElementById('dlInstKant')?.value || '').trim();
+      if (k && document.getElementById('dlKant')) document.getElementById('dlKant').value = k;
+      const m = (document.getElementById('dlInstMachine')?.value || '').trim();
+      if (m && document.getElementById('dlMachine')) document.getElementById('dlMachine').value = m;
+
+      const msg = document.getElementById('dlInstMelding');
+      if (msg) msg.textContent = 'Instellingen bijgewerkt.';
+    }
+
+    function setDialyseGrafiekPeriode(periode) {
+      state.dialyseGrafiekPeriode = periode;
+      ['week', 'maand', 'jaar'].forEach(p => {
+        const b = document.getElementById('dlPeriod-' + p);
+        if (b) b.className = (p === periode) ? 'btn-primary' : 'btn-secondary';
+      });
+      renderDialyseGrafieken();
+    }
+
+    function renderDialyseModule() {
+      dlInitLedBalk();
+      dlUpdateStatusPill();
+      dlRecalcDuurEnLed();
+
+      const sessies = state.dialyseSessies || [];
+      const cntEl = document.getElementById('dlOverzichtCount');
+      if (cntEl) cntEl.textContent = String(sessies.length);
+
+      const instDw = document.getElementById('dlInstDroogGewicht');
+      if (instDw && !instDw.value) instDw.value = state.droogGewichtKg;
+
+      const body = document.getElementById('dlOverzichtBody');
+      if (body) {
+        body.innerHTML = '';
+        if (!sessies.length) {
+          body.innerHTML = '<tr><td colspan="8" style="color:#6b7280;">Nog geen dialysesessies opgeslagen.</td></tr>';
+        } else {
+          sessies.slice().reverse().forEach(s => {
+            const stStr = (s.startDatumTijd || '').replace('T', ' ').slice(11, 16) || '-';
+            const spStr = (s.stopDatumTijd || '').replace('T', ' ').slice(11, 16) || '-';
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td>${escapeHtml(s.datum)}</td>
+              <td><strong>${escapeHtml(s.status || 'Open')}</strong></td>
+              <td>${escapeHtml(stStr)} - ${escapeHtml(spStr)}</td>
+              <td>${escapeHtml(s.duurUurMin || '00:00')}</td>
+              <td>${s.preGewichtKg !== '' ? s.preGewichtKg : '-'} / ${s.postGewichtKg !== '' ? s.postGewichtKg : '-'} kg</td>
+              <td>${s.ufWerkelijkL !== '' ? (s.ufWerkelijkL + ' L') : '-'}</td>
+              <td>${escapeHtml(s.verpleging || '-')}</td>
+              <td style="white-space:nowrap;">
+                <button type="button" class="btn-secondary" style="padding:6px 10px;" onclick="openEditDialyseById('${s.id}')">Bewerk</button>
+                <button type="button" class="btn-danger" onclick="dlDeleteSessie('${s.id}')">Wis</button>
+              </td>
+            `;
+            body.appendChild(tr);
+          });
+        }
+      }
+
+      renderDialyseGrafieken();
+    }
+
+    function renderDialyseGrafieken() {
+      const metric = document.getElementById('dlMetricSelect')?.value || 'ufWerkelijkL';
+      const labels = {
+        ufWerkelijkL: 'UF werkelijk (L)',
+        preGewichtKg: 'Pre gewicht (kg)',
+        postGewichtKg: 'Post gewicht (kg)',
+        shuntflowMlMin: 'Shuntflow (ml/min)'
+      };
+      const sessies = (state.dialyseSessies || []).filter(s => s[metric] !== '' && s[metric] !== undefined && !isNaN(Number(s[metric])));
+      const laatste = sessies.length ? sessies[sessies.length - 1] : null;
+
+      const tDate = document.getElementById('dlChartTodayDate');
+      const tVal = document.getElementById('dlChartTodayVal');
+      const tSub = document.getElementById('dlChartTodaySub');
+      if (tDate) tDate.textContent = laatste ? laatste.datum : 'Geen data';
+      if (tVal) tVal.textContent = laatste ? String(Number(laatste[metric])) : '0';
+      if (tSub) tSub.textContent = labels[metric];
+
+      const barsWrap = document.getElementById('dlChartBars');
+      const titleEl = document.getElementById('dlChartTitle');
+      if (!barsWrap) return;
+      barsWrap.innerHTML = '';
+
+      const periode = state.dialyseGrafiekPeriode || 'week';
+      const lim = periode === 'week' ? 7 : (periode === 'maand' ? 14 : 20);
+      if (titleEl) titleEl.textContent = `${labels[metric]} (laatste ${lim} sessies)`;
+
+      const slice = sessies.slice(-lim);
+      const maxVal = Math.max(...slice.map(x => Number(x[metric] || 0)), 1);
+      slice.forEach(s => {
+        const val = Number(s[metric] || 0);
+        const col = document.createElement('div');
+        col.className = 'chart-col';
+        const hPct = Math.round((val / maxVal) * 165);
+        col.innerHTML = `
+          <div class="chart-val">${val}</div>
+          <div class="chart-bar" style="height:${Math.max(3, hPct)}px;background:var(--primary);"></div>
+          <div class="chart-lbl">${s.datum.slice(5)}</div>
+        `;
+        barsWrap.appendChild(col);
+      });
+    }
+
+    // ================= BLOEDDRUK MODULE =================
+    function setBloeddrukDag(iso) {
+      if (!iso) return;
+      state.bloeddrukSelectedDag = iso;
+      const headingEl = document.getElementById('pageHeading');
+      if (headingEl && document.getElementById('bloeddruk-sub-invoer').style.display !== 'none') {
+        headingEl.textContent = 'Bloeddruk — Invoer (' + iso + ')';
+      }
+      renderBloeddrukModule();
+    }
+
+    function shiftBloeddrukDag(delta) {
+      setBloeddrukDag(addDaysIso(state.bloeddrukSelectedDag, delta));
+    }
+
+    function setBloeddrukGrafiekPeriode(periode) {
+      state.bloeddrukGrafiekPeriode = periode;
+      ['week', 'maand', 'jaar'].forEach(p => {
+        const b = document.getElementById('bdPeriod-' + p);
+        if (b) b.className = (p === periode) ? 'btn-primary' : 'btn-secondary';
+      });
+      renderBloeddrukGrafiek();
+    }
+
+    function getBloeddrukKleurInfo(sys, dia, pols) {
+      const s = Number(sys || 0);
+      const d = Number(dia || 0);
+      const p = Number(pols || 0);
+      if (s >= 180 || d >= 110 || s < 85 || (p > 0 && (p > 120 || p < 45))) {
+        return { cls: 'bd-red', label: 'Afwijkend / Rood' };
+      }
+      if (s >= 140 || d >= 90 || s < 100 || (p > 0 && (p > 100 || p < 55))) {
+        return { cls: 'bd-orange', label: 'Let op / Oranje' };
+      }
+      return { cls: 'bd-green', label: 'Netjes / Groen' };
+    }
+
+    function renderBloeddrukModule() {
+      const dag = state.bloeddrukSelectedDag || state.vandaag;
+      const kiezer = document.getElementById('bdDatumKiezer');
+      if (kiezer) kiezer.value = dag;
+      const dagTekst = document.getElementById('bdDatumTekst');
+      if (dagTekst) dagTekst.textContent = formatNlDagLabel(dag, state.vandaag);
+
+      const dagEntries = (state.bloeddrukEntries || []).filter(b => b.datum === dag);
+      const countEl = document.getElementById('bdDagCount');
+      if (countEl) countEl.textContent = `Metingen op ${dag}: ${dagEntries.length}`;
+
+      const badge = document.getElementById('bdLaatsteBadge');
+      if (badge) {
+        if (dagEntries.length) {
+          const last = dagEntries[dagEntries.length - 1];
+          const k = getBloeddrukKleurInfo(last.systolisch, last.diastolisch, last.pols);
+          badge.className = 'pos-badge ' + k.cls;
+          badge.textContent = `${last.systolisch}/${last.diastolisch} • Pols ${last.pols || '-'}`;
+        } else {
+          badge.className = 'pos-badge bd-green';
+          badge.textContent = 'Geen meting';
+        }
+      }
+
+      const dagBody = document.getElementById('bdDagTableBody');
+      if (dagBody) {
+        dagBody.innerHTML = '';
+        if (!dagEntries.length) {
+          dagBody.innerHTML = '<tr><td colspan="7" style="color:#6b7280;">Nog geen bloeddrukmetingen op deze dag.</td></tr>';
+        } else {
+          dagEntries.slice().reverse().forEach(m => {
+            const k = getBloeddrukKleurInfo(m.systolisch, m.diastolisch, m.pols);
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td>${escapeHtml(m.tijd || '-')}</td>
+              <td><strong>${escapeHtml(m.moment)}</strong></td>
+              <td><strong>${m.systolisch}/${m.diastolisch}</strong> mmHg</td>
+              <td>${m.pols || '-'} bpm</td>
+              <td><span class="bd-badge ${k.cls}">${k.label}</span></td>
+              <td>${escapeHtml(m.notitie || '-')}</td>
+              <td style="white-space:nowrap;">
+                <button type="button" class="btn-secondary" style="padding:6px 10px;" onclick="openEditBloeddrukById('${m.id}')">Bewerk</button>
+                <button type="button" class="btn-danger" onclick="bdDeleteMeting('${m.id}')">Wis</button>
+              </td>
+            `;
+            dagBody.appendChild(tr);
+          });
+        }
+      }
+
+      const volBody = document.getElementById('bdVolledigeLijstBody');
+      if (volBody) {
+        volBody.innerHTML = '';
+        if (!state.bloeddrukEntries || !state.bloeddrukEntries.length) {
+          volBody.innerHTML = '<tr><td colspan="8" style="color:#6b7280;">Nog geen bloeddrukmetingen opgeslagen.</td></tr>';
+        } else {
+          state.bloeddrukEntries.slice().reverse().forEach(m => {
+            const k = getBloeddrukKleurInfo(m.systolisch, m.diastolisch, m.pols);
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td>${escapeHtml(m.datum)}</td>
+              <td>${escapeHtml(m.tijd || '-')}</td>
+              <td><strong>${escapeHtml(m.moment)}</strong></td>
+              <td><strong>${m.systolisch}/${m.diastolisch}</strong> mmHg</td>
+              <td>${m.pols || '-'} bpm</td>
+              <td><span class="bd-badge ${k.cls}">${k.label}</span></td>
+              <td>${escapeHtml(m.notitie || '-')}</td>
+              <td style="white-space:nowrap;">
+                <button type="button" class="btn-secondary" style="padding:6px 10px;" onclick="openEditBloeddrukById('${m.id}')">Bewerk</button>
+                <button type="button" class="btn-danger" onclick="bdDeleteMeting('${m.id}')">Wis</button>
+              </td>
+            `;
+            volBody.appendChild(tr);
+          });
+        }
+      }
+
+      renderBloeddrukGrafiek();
+    }
+
+    function renderBloeddrukGrafiek() {
+      const metric = document.getElementById('bdMetricSelect')?.value || 'systolisch';
+      const unit = (metric === 'pols') ? 'bpm' : 'mmHg';
+      const labels = {
+        systolisch: 'Bovendruk (mmHg)',
+        diastolisch: 'Onderdruk (mmHg)',
+        pols: 'Pols (bpm)'
+      };
+      const entries = (state.bloeddrukEntries || []).filter(m => Number(m[metric] || 0) > 0);
+      const last = entries.length ? entries[entries.length - 1] : null;
+
+      const tDate = document.getElementById('bdChartTodayDate');
+      const tVal = document.getElementById('bdChartTodayVal');
+      const tSub = document.getElementById('bdChartTodaySub');
+      if (tDate) tDate.textContent = last ? `${last.datum} ${last.tijd || ''}` : 'Geen meting';
+      if (tVal) tVal.textContent = last ? `${Number(last[metric])} ${unit}` : '-';
+      if (tSub) tSub.textContent = last ? `${labels[metric]} • ${last.moment}` : labels[metric];
+
+      const barsWrap = document.getElementById('bdChartBars');
+      const titleEl = document.getElementById('bdChartTitle');
+      if (!barsWrap) return;
+      barsWrap.innerHTML = '';
+
+      const periode = state.bloeddrukGrafiekPeriode || 'week';
+      const lim = periode === 'week' ? 7 : (periode === 'maand' ? 14 : 20);
+      if (titleEl) titleEl.textContent = `${labels[metric]} (laatste ${lim} metingen)`;
+
+      const slice = entries.slice(-lim);
+      const maxVal = Math.max(...slice.map(x => Number(x[metric] || 0)), 100);
+      slice.forEach(m => {
+        const val = Number(m[metric] || 0);
+        const k = getBloeddrukKleurInfo(m.systolisch, m.diastolisch, m.pols);
+        const barColor = k.cls === 'bd-red' ? '#dc2626' : (k.cls === 'bd-orange' ? '#ea580c' : '#16a34a');
+        const col = document.createElement('div');
+        col.className = 'chart-col';
+        const hPct = Math.round((val / maxVal) * 165);
+        col.innerHTML = `
+          <div class="chart-val">${val}</div>
+          <div class="chart-bar" style="height:${Math.max(3, hPct)}px;background:${barColor};"></div>
+          <div class="chart-lbl">${m.datum.slice(5)}</div>
+        `;
+        barsWrap.appendChild(col);
+      });
+    }
+
+    async function bdSaveMeting() {
+      if (bdBezig) return;
+      const sys = Number(document.getElementById('bdSystolisch').value || 0);
+      const dia = Number(document.getElementById('bdDiastolisch').value || 0);
+      const pols = Number(document.getElementById('bdPols').value || 0);
+      const msgEl = document.getElementById('bdMelding');
+
+      if (!sys || !dia) {
+        if (msgEl) {
+          msgEl.style.color = 'var(--red)';
+          msgEl.textContent = 'Vul zowel boven- als onderdruk in.';
+        }
+        return;
+      }
+
+      bdBezig = true;
+      const dag = state.bloeddrukSelectedDag || state.vandaag;
+      if (msgEl) {
+        msgEl.style.color = 'var(--primary)';
+        msgEl.textContent = 'Bloeddruk opslaan...';
+      }
+
+      const payload = {
+        datum: dag,
+        tijd: document.getElementById('bdTijd').value,
+        moment: document.getElementById('bdMoment').value,
+        systolisch: sys,
+        diastolisch: dia,
+        pols: pols,
+        notitie: document.getElementById('bdNotitie').value.trim()
+      };
+
+      try {
+        await apiCall('slaBloeddrukOp', payload);
+        bdBezig = false;
+        if (msgEl) {
+          msgEl.style.color = 'var(--green)';
+          msgEl.textContent = `Opgeslagen op ${dag}: ${sys}/${dia} mmHg`;
+        }
+        document.getElementById('bdSystolisch').value = '';
+        document.getElementById('bdDiastolisch').value = '';
+        document.getElementById('bdPols').value = '';
+        document.getElementById('bdNotitie').value = '';
+        refreshAllData();
+      } catch (err) {
+        bdBezig = false;
+        if (msgEl) {
+          msgEl.style.color = 'var(--red)';
+          msgEl.textContent = (err && err.message) ? err.message : 'Opslaan mislukt';
+        }
+      }
+    }
+
+    function openEditBloeddrukById(id) {
+      const m = (state.bloeddrukEntries || []).find(x => x.id === id);
+      if (!m) return;
+      selectedBloeddrukForModal = m;
+      document.getElementById('editBloeddrukIdInfo').textContent = 'Bloeddruk-ID: ' + m.id;
+      document.getElementById('editBdDatum').value = m.datum || state.vandaag;
+      document.getElementById('editBdTijd').value = m.tijd || '';
+      document.getElementById('editBdMoment').value = m.moment || 'Voor dialyse';
+      document.getElementById('editBdSystolisch').value = m.systolisch || '';
+      document.getElementById('editBdDiastolisch').value = m.diastolisch || '';
+      document.getElementById('editBdPols').value = m.pols || '';
+      document.getElementById('editBdNotitie').value = m.notitie || '';
+      document.getElementById('editBloeddrukStatus').textContent = '';
+      document.getElementById('editBloeddrukModal').classList.add('open');
+    }
+
+    function closeEditBloeddrukModal() {
+      const m = document.getElementById('editBloeddrukModal');
+      if (m) m.classList.remove('open');
+    }
+
+    async function submitEditBloeddruk() {
+      if (!selectedBloeddrukForModal || !selectedBloeddrukForModal.id) return;
+      const statusEl = document.getElementById('editBloeddrukStatus');
+      statusEl.style.color = 'var(--primary)';
+      statusEl.textContent = 'Opslaan in dezelfde regel...';
+
+      const payload = {
+        id: selectedBloeddrukForModal.id,
+        datum: document.getElementById('editBdDatum').value,
+        tijd: document.getElementById('editBdTijd').value,
+        moment: document.getElementById('editBdMoment').value,
+        systolisch: Number(document.getElementById('editBdSystolisch').value || 0),
+        diastolisch: Number(document.getElementById('editBdDiastolisch').value || 0),
+        pols: Number(document.getElementById('editBdPols').value || 0),
+        notitie: document.getElementById('editBdNotitie').value.trim()
+      };
+
+      try {
+        await apiCall('bewerkBloeddruk', payload);
+        closeEditBloeddrukModal();
+        refreshAllData();
+      } catch (err) {
+        statusEl.style.color = 'var(--red)';
+        statusEl.textContent = (err && err.message) ? err.message : 'Opslaan mislukt';
+      }
+    }
+
+    async function bdDeleteMeting(id) {
+      if (!id || bdBezig) return;
+      bdBezig = true;
+      try {
+        await apiCall('verwijderBloeddruk', { id });
+        bdBezig = false;
+        refreshAllData();
+      } catch (err) {
+        bdBezig = false;
+      }
+    }
+
 
     // ================= ZELFLERENDE DROPDOWNS & VERVOER MODULE =================
     function toggleVervoerHerhalingEindDatum() {

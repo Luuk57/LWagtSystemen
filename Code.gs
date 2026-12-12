@@ -5,6 +5,9 @@ const SHEET_NAMES = {
   VOEDING_OPTIES: 'VoedingOpties',
   VERVOER: 'Vervoer',
   VERVOER_OPTIES: 'VervoerOpties',
+  DIALYSE: 'Dialyse',
+  VERPLEGING: 'Verpleging',
+  BLOEDDRUK: 'Bloeddruk',
   INSTELLINGEN: 'Instellingen'
 };
 
@@ -56,6 +59,27 @@ function handleApiRequest(action, payload) {
         break;
       case 'verwijderVoeding':
         result = verwijderVoeding(payload.id);
+        break;
+      case 'slaDialyseOp':
+        result = slaDialyseOp(payload);
+        break;
+      case 'bewerkDialyse':
+        result = bewerkDialyse(payload);
+        break;
+      case 'verwijderDialyse':
+        result = verwijderDialyse(payload.id);
+        break;
+      case 'verwijderDialyseReeks':
+        result = verwijderDialyseReeks(payload.serieId);
+        break;
+      case 'slaBloeddrukOp':
+        result = slaBloeddrukOp(payload);
+        break;
+      case 'bewerkBloeddruk':
+        result = bewerkBloeddruk(payload);
+        break;
+      case 'verwijderBloeddruk':
+        result = verwijderBloeddruk(payload.id);
         break;
       case 'slaRitOp':
         result = slaRitOp(payload);
@@ -204,11 +228,41 @@ function ensureSheetsExist() {
     defaults.forEach(row => optiesSheet.appendRow(row));
   }
 
+  let dialyseSheet = ss.getSheetByName(SHEET_NAMES.DIALYSE);
+  const dialyseKoppen = [
+    'id', 'serieId', 'status', 'herhaling', 'datum',
+    'afspraakDatumTijd', 'startDatumTijd', 'stopDatumTijd', 'duurUurMin',
+    'preGewichtKg', 'droogGewichtKg', 'postGewichtKg', 'ufAdviesL',
+    'ufIngesteldL', 'ufWerkelijkL', 'geschatGewichtKg',
+    'kant', 'bed', 'machine', 'verpleging',
+    'fragmin2500', 'fragmin5000', 'shuntflowMlMin',
+    'epo', 'venofer', 'shuntflowMeting', 'verslag', 'aangemaaktOp'
+  ];
+  if (!dialyseSheet) {
+    dialyseSheet = ss.insertSheet(SHEET_NAMES.DIALYSE);
+    dialyseSheet.appendRow(dialyseKoppen);
+  }
+
+  let verplegingSheet = ss.getSheetByName(SHEET_NAMES.VERPLEGING);
+  if (!verplegingSheet) {
+    verplegingSheet = ss.insertSheet(SHEET_NAMES.VERPLEGING);
+    verplegingSheet.appendRow(['naam']);
+  }
+
+  let bloeddrukSheet = ss.getSheetByName(SHEET_NAMES.BLOEDDRUK);
+  if (!bloeddrukSheet) {
+    bloeddrukSheet = ss.insertSheet(SHEET_NAMES.BLOEDDRUK);
+    bloeddrukSheet.appendRow([
+      'id', 'datum', 'tijd', 'moment', 'systolisch', 'diastolisch', 'pols', 'notitie', 'aangemaaktOp'
+    ]);
+  }
+
   let instSheet = ss.getSheetByName(SHEET_NAMES.INSTELLINGEN);
   if (!instSheet) {
     instSheet = ss.insertSheet(SHEET_NAMES.INSTELLINGEN);
     instSheet.appendRow(['sleutel', 'waarde']);
     instSheet.appendRow(['daglimietVochtMl', 1000]);
+    instSheet.appendRow(['droogGewichtKg', 118.0]);
   }
 }
 
@@ -408,6 +462,84 @@ function getInitialData() {
 
   const voedingOpties = Array.from(optMap.values());
 
+  const instRows = ss.getSheetByName(SHEET_NAMES.INSTELLINGEN).getDataRange().getValues();
+  let droogGewichtKg = 118.0;
+  for (let i = 1; i < instRows.length; i++) {
+    if (String(instRows[i][0]).trim() === 'droogGewichtKg') {
+      const parsed = Number(instRows[i][1]);
+      if (!isNaN(parsed) && parsed > 0) droogGewichtKg = parsed;
+    }
+  }
+
+  const dSheet = ss.getSheetByName(SHEET_NAMES.DIALYSE);
+  const dValues = dSheet.getDataRange().getValues();
+  const dHeaders = dValues.length ? dValues[0].map(v => String(v || '').trim()) : [];
+  const dCol = (name, fallback) => {
+    const idx = dHeaders.indexOf(name);
+    return idx >= 0 ? idx : fallback;
+  };
+  const dialyseSessies = [];
+  const verplegingSet = new Set();
+
+  for (let i = 1; i < dValues.length; i++) {
+    const r = dValues[i];
+    if (!r[0]) continue;
+    const vNaam = String(r[dCol('verpleging', 19)] || '').trim();
+    if (vNaam) verplegingSet.add(vNaam);
+    dialyseSessies.push({
+      id: String(r[dCol('id', 0)]),
+      serieId: String(r[dCol('serieId', 1)] || ''),
+      status: String(r[dCol('status', 2)] || 'Open'),
+      herhaling: String(r[dCol('herhaling', 3)] || 'Geen'),
+      datum: formatDateStr(r[dCol('datum', 4)], tz),
+      afspraakDatumTijd: String(r[dCol('afspraakDatumTijd', 5)] || ''),
+      startDatumTijd: String(r[dCol('startDatumTijd', 6)] || ''),
+      stopDatumTijd: String(r[dCol('stopDatumTijd', 7)] || ''),
+      duurUurMin: String(r[dCol('duurUurMin', 8)] || '00:00'),
+      preGewichtKg: r[dCol('preGewichtKg', 9)] === '' ? '' : Number(r[dCol('preGewichtKg', 9)] || 0),
+      droogGewichtKg: r[dCol('droogGewichtKg', 10)] === '' ? droogGewichtKg : Number(r[dCol('droogGewichtKg', 10)] || droogGewichtKg),
+      postGewichtKg: r[dCol('postGewichtKg', 11)] === '' ? '' : Number(r[dCol('postGewichtKg', 11)] || 0),
+      ufAdviesL: r[dCol('ufAdviesL', 12)] === '' ? '' : Number(r[dCol('ufAdviesL', 12)] || 0),
+      ufIngesteldL: r[dCol('ufIngesteldL', 13)] === '' ? '' : Number(r[dCol('ufIngesteldL', 13)] || 0),
+      ufWerkelijkL: r[dCol('ufWerkelijkL', 14)] === '' ? '' : Number(r[dCol('ufWerkelijkL', 14)] || 0),
+      geschatGewichtKg: r[dCol('geschatGewichtKg', 15)] === '' ? '' : Number(r[dCol('geschatGewichtKg', 15)] || 0),
+      kant: String(r[dCol('kant', 16)] || ''),
+      bed: String(r[dCol('bed', 17)] || ''),
+      machine: String(r[dCol('machine', 18)] || ''),
+      verpleging: vNaam,
+      fragmin2500: Number(r[dCol('fragmin2500', 20)] || 0),
+      fragmin5000: Number(r[dCol('fragmin5000', 21)] || 0),
+      shuntflowMlMin: r[dCol('shuntflowMlMin', 22)] === '' ? '' : Number(r[dCol('shuntflowMlMin', 22)] || 0),
+      epo: Boolean(r[dCol('epo', 23)]),
+      venofer: Boolean(r[dCol('venofer', 24)]),
+      shuntflowMeting: Boolean(r[dCol('shuntflowMeting', 25)]),
+      verslag: String(r[dCol('verslag', 26)] || '')
+    });
+  }
+
+  const vpRows = ss.getSheetByName(SHEET_NAMES.VERPLEGING).getDataRange().getValues();
+  for (let i = 1; i < vpRows.length; i++) {
+    const nm = String(vpRows[i][0] || '').trim();
+    if (nm) verplegingSet.add(nm);
+  }
+
+  const bdRows = ss.getSheetByName(SHEET_NAMES.BLOEDDRUK).getDataRange().getValues();
+  const bloeddrukEntries = [];
+  for (let i = 1; i < bdRows.length; i++) {
+    const r = bdRows[i];
+    if (!r[0]) continue;
+    bloeddrukEntries.push({
+      id: String(r[0]),
+      datum: formatDateStr(r[1], tz),
+      tijd: formatTimeStr(r[2], tz),
+      moment: String(r[3] || 'Dialyse'),
+      systolisch: Number(r[4] || 0),
+      diastolisch: Number(r[5] || 0),
+      pols: Number(r[6] || 0),
+      notitie: String(r[7] || '')
+    });
+  }
+
   return {
     vandaag: Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'),
     afspraken: afspraken,
@@ -420,7 +552,11 @@ function getInitialData() {
       vervoerders: Array.from(sets.vervoerder),
       routes: Array.from(sets.route)
     },
-    daglimietVochtMl: daglimietVochtMl
+    dialyseSessies: dialyseSessies,
+    verplegingOpties: Array.from(verplegingSet),
+    bloeddrukEntries: bloeddrukEntries,
+    daglimietVochtMl: daglimietVochtMl,
+    droogGewichtKg: droogGewichtKg
   };
 }
 
@@ -1115,6 +1251,356 @@ function bewerkRit(payload) {
 
   SpreadsheetApp.flush();
   return { id, datum, bedrijf, vervoerder, vanNaar, afspraakTijd, startTijd, stopTijd, tussenstops, kenteken, herhaling, eindDatumHerhaling };
+}
+
+
+function leerVerplegingNaam(ss, naam) {
+  const clean = String(naam || '').trim();
+  if (!clean) return;
+  const sheet = ss.getSheetByName(SHEET_NAMES.VERPLEGING);
+  const rows = sheet.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0] || '').trim().toLowerCase() === clean.toLowerCase()) {
+      return;
+    }
+  }
+  sheet.appendRow([clean]);
+}
+
+function berekenDuurUurMin(startStr, stopStr) {
+  if (!startStr || !stopStr) return '00:00';
+  const s = new Date(startStr);
+  const e = new Date(stopStr);
+  if (isNaN(s.getTime()) || isNaN(e.getTime()) || e <= s) return '00:00';
+  const diffMin = Math.round((e.getTime() - s.getTime()) / 60000);
+  const hh = String(Math.floor(diffMin / 60)).padStart(2, '0');
+  const mm = String(diffMin % 60).padStart(2, '0');
+  return hh + ':' + mm;
+}
+
+function haalDatumUitDatetimeLocal(dtStr, fallbackDatum, tz) {
+  if (dtStr && String(dtStr).length >= 10) {
+    return String(dtStr).slice(0, 10);
+  }
+  return fallbackDatum || Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+}
+
+function haalTijdUitDatetimeLocal(dtStr) {
+  if (dtStr && String(dtStr).indexOf('T') >= 0) {
+    return String(dtStr).split('T')[1].slice(0, 5);
+  }
+  return '';
+}
+
+function upsertDialyseAgendaRegel(ss, sessie, tz, nuStr) {
+  const agendaSheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
+  const agValues = agendaSheet.getDataRange().getValues();
+  const targetId = 'DL-' + sessie.id;
+  let foundRow = -1;
+  for (let i = 1; i < agValues.length; i++) {
+    if (String(agValues[i][0]).trim() === targetId) {
+      foundRow = i + 1;
+      break;
+    }
+  }
+  const startT = haalTijdUitDatetimeLocal(sessie.startDatumTijd) || haalTijdUitDatetimeLocal(sessie.afspraakDatumTijd);
+  const stopT = haalTijdUitDatetimeLocal(sessie.stopDatumTijd) || startT;
+  const titel = 'Dialyse (' + (sessie.status || 'Open') + ')' + (sessie.ufWerkelijkL !== '' ? ' • UF:' + sessie.ufWerkelijkL + 'L' : '');
+  const notitie = [
+    sessie.verpleging ? ('Verpleging: ' + sessie.verpleging) : '',
+    sessie.machine ? ('Machine: ' + sessie.machine) : '',
+    sessie.bed ? ('Bed: ' + sessie.bed) : '',
+    sessie.verslag || ''
+  ].filter(Boolean).join(' | ');
+
+  if (foundRow > 0) {
+    agendaSheet.getRange(foundRow, 2, 1, 9).setValues([[
+      sessie.serieId || '',
+      sessie.datum,
+      startT,
+      stopT,
+      false,
+      titel,
+      'Dialyse',
+      sessie.herhaling || 'Geen',
+      notitie
+    ]]);
+  } else {
+    agendaSheet.appendRow([
+      targetId,
+      sessie.serieId || '',
+      sessie.datum,
+      startT,
+      stopT,
+      false,
+      titel,
+      'Dialyse',
+      sessie.herhaling || 'Geen',
+      notitie,
+      nuStr
+    ]);
+  }
+}
+
+function slaDialyseOp(payload) {
+  ensureSheetsExist();
+  const ss = getTargetSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.DIALYSE);
+  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
+  const nu = new Date();
+  const aangemaaktOp = Utilities.formatDate(nu, tz, 'yyyy-MM-dd HH:mm:ss');
+  const vandaagStr = Utilities.formatDate(nu, tz, 'yyyy-MM-dd');
+
+  const herhaling = String(payload.herhaling || 'Geen').trim();
+  const startDt = String(payload.startDatumTijd || '').trim();
+  const stopDt = String(payload.stopDatumTijd || '').trim();
+  const afspraakDt = String(payload.afspraakDatumTijd || '').trim();
+  const basisDatum = haalDatumUitDatetimeLocal(startDt || afspraakDt, payload.datum || vandaagStr, tz);
+  const duurStr = payload.duurUurMin || berekenDuurUurMin(startDt, stopDt);
+
+  const verplegingNaam = String(payload.verpleging || '').trim();
+  if (verplegingNaam) leerVerplegingNaam(ss, verplegingNaam);
+
+  const datums = genVoorHerhaling(basisDatum, herhaling, payload.eindDatumHerhaling || '');
+  const serieId = datums.length > 1 ? ('DLSER-' + Utilities.getUuid().slice(0, 8)) : '';
+  const headers = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0].map(v => String(v || '').trim());
+
+  const numOrEmpty = (v) => (v === '' || v === null || v === undefined) ? '' : Number(v);
+
+  let eersteSessie = null;
+  datums.forEach((d, idx) => {
+    const id = 'DL-' + Utilities.getUuid().slice(0, 8);
+    const shiftDt = (isoStr) => {
+      if (!isoStr || isoStr.length < 10) return '';
+      return d + isoStr.slice(10);
+    };
+    const rowObj = {
+      id: id,
+      serieId: serieId,
+      status: String(payload.status || 'Open').trim(),
+      herhaling: herhaling,
+      datum: d,
+      afspraakDatumTijd: idx === 0 ? afspraakDt : shiftDt(afspraakDt),
+      startDatumTijd: idx === 0 ? startDt : shiftDt(startDt),
+      stopDatumTijd: idx === 0 ? stopDt : shiftDt(stopDt),
+      duurUurMin: duurStr,
+      preGewichtKg: numOrEmpty(payload.preGewichtKg),
+      droogGewichtKg: numOrEmpty(payload.droogGewichtKg),
+      postGewichtKg: numOrEmpty(payload.postGewichtKg),
+      ufAdviesL: numOrEmpty(payload.ufAdviesL),
+      ufIngesteldL: numOrEmpty(payload.ufIngesteldL),
+      ufWerkelijkL: numOrEmpty(payload.ufWerkelijkL),
+      geschatGewichtKg: numOrEmpty(payload.geschatGewichtKg),
+      kant: String(payload.kant || '').trim(),
+      bed: String(payload.bed || '').trim(),
+      machine: String(payload.machine || '').trim(),
+      verpleging: verplegingNaam,
+      fragmin2500: Number(payload.fragmin2500 || 0),
+      fragmin5000: Number(payload.fragmin5000 || 0),
+      shuntflowMlMin: numOrEmpty(payload.shuntflowMlMin),
+      epo: Boolean(payload.epo),
+      venofer: Boolean(payload.venofer),
+      shuntflowMeting: Boolean(payload.shuntflowMeting),
+      verslag: String(payload.verslag || '').trim(),
+      aangemaaktOp: aangemaaktOp
+    };
+
+    sheet.appendRow(headers.map(h => (h in rowObj) ? rowObj[h] : ''));
+    upsertDialyseAgendaRegel(ss, rowObj, tz, aangemaaktOp);
+    if (!eersteSessie) eersteSessie = rowObj;
+  });
+
+  SpreadsheetApp.flush();
+  return eersteSessie || { ok: true };
+}
+
+function bewerkDialyse(payload) {
+  ensureSheetsExist();
+  const ss = getTargetSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.DIALYSE);
+  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
+  const nu = new Date();
+  const aangemaaktOp = Utilities.formatDate(nu, tz, 'yyyy-MM-dd HH:mm:ss');
+
+  const id = String(payload.id || '').trim();
+  if (!id) throw new Error('Geen dialyse-ID opgegeven.');
+
+  const values = sheet.getDataRange().getValues();
+  const headers = values.length ? values[0].map(v => String(v || '').trim()) : [];
+  let foundRowIdx = -1;
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][0]).trim() === id) {
+      foundRowIdx = i + 1;
+      break;
+    }
+  }
+  if (foundRowIdx === -1) throw new Error('Dialysesessie niet gevonden: ' + id);
+
+  const existingRow = values[foundRowIdx - 1];
+  const startDt = String(payload.startDatumTijd !== undefined ? payload.startDatumTijd : '').trim();
+  const stopDt = String(payload.stopDatumTijd !== undefined ? payload.stopDatumTijd : '').trim();
+  const afspraakDt = String(payload.afspraakDatumTijd !== undefined ? payload.afspraakDatumTijd : '').trim();
+  const datum = formatDateStr(payload.datum || haalDatumUitDatetimeLocal(startDt || afspraakDt, existingRow[4], tz), tz);
+  const duurStr = payload.duurUurMin || berekenDuurUurMin(startDt, stopDt);
+
+  const verplegingNaam = String(payload.verpleging || '').trim();
+  if (verplegingNaam) leerVerplegingNaam(ss, verplegingNaam);
+
+  const numOrEmpty = (v) => (v === '' || v === null || v === undefined) ? '' : Number(v);
+
+  const rowObj = {
+    id: id,
+    serieId: payload.serieId !== undefined ? String(payload.serieId || '') : String(existingRow[1] || ''),
+    status: String(payload.status || 'Open').trim(),
+    herhaling: String(payload.herhaling || 'Geen').trim(),
+    datum: datum,
+    afspraakDatumTijd: afspraakDt,
+    startDatumTijd: startDt,
+    stopDatumTijd: stopDt,
+    duurUurMin: duurStr,
+    preGewichtKg: numOrEmpty(payload.preGewichtKg),
+    droogGewichtKg: numOrEmpty(payload.droogGewichtKg),
+    postGewichtKg: numOrEmpty(payload.postGewichtKg),
+    ufAdviesL: numOrEmpty(payload.ufAdviesL),
+    ufIngesteldL: numOrEmpty(payload.ufIngesteldL),
+    ufWerkelijkL: numOrEmpty(payload.ufWerkelijkL),
+    geschatGewichtKg: numOrEmpty(payload.geschatGewichtKg),
+    kant: String(payload.kant || '').trim(),
+    bed: String(payload.bed || '').trim(),
+    machine: String(payload.machine || '').trim(),
+    verpleging: verplegingNaam,
+    fragmin2500: Number(payload.fragmin2500 || 0),
+    fragmin5000: Number(payload.fragmin5000 || 0),
+    shuntflowMlMin: numOrEmpty(payload.shuntflowMlMin),
+    epo: Boolean(payload.epo),
+    venofer: Boolean(payload.venofer),
+    shuntflowMeting: Boolean(payload.shuntflowMeting),
+    verslag: String(payload.verslag || '').trim(),
+    aangemaaktOp: aangemaaktOp
+  };
+
+  const newRowValues = headers.map((h, idx) => (h in rowObj) ? rowObj[h] : existingRow[idx]);
+  sheet.getRange(foundRowIdx, 1, 1, headers.length).setValues([newRowValues]);
+  upsertDialyseAgendaRegel(ss, rowObj, tz, aangemaaktOp);
+
+  SpreadsheetApp.flush();
+  return rowObj;
+}
+
+function verwijderDialyse(id) {
+  const ss = getTargetSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.DIALYSE);
+  const values = sheet.getDataRange().getValues();
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][0]) === String(id)) {
+      sheet.deleteRow(i + 1);
+      break;
+    }
+  }
+  const agendaSheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
+  const agValues = agendaSheet.getDataRange().getValues();
+  for (let j = 1; j < agValues.length; j++) {
+    if (String(agValues[j][0]).trim() === 'DL-' + String(id)) {
+      agendaSheet.deleteRow(j + 1);
+      break;
+    }
+  }
+  SpreadsheetApp.flush();
+  return { ok: true };
+}
+
+function verwijderDialyseReeks(serieId) {
+  if (!serieId) return { ok: false };
+  const ss = getTargetSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.DIALYSE);
+  const values = sheet.getDataRange().getValues();
+  const verwijderdeIds = [];
+  for (let i = values.length - 1; i >= 1; i--) {
+    if (String(values[i][1]) === String(serieId)) {
+      verwijderdeIds.push('DL-' + String(values[i][0]));
+      sheet.deleteRow(i + 1);
+    }
+  }
+  const agendaSheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
+  const agValues = agendaSheet.getDataRange().getValues();
+  for (let j = agValues.length - 1; j >= 1; j--) {
+    if (String(agValues[j][1]) === String(serieId) || verwijderdeIds.indexOf(String(agValues[j][0])) >= 0) {
+      agendaSheet.deleteRow(j + 1);
+    }
+  }
+  SpreadsheetApp.flush();
+  return { ok: true };
+}
+
+function slaBloeddrukOp(entry) {
+  ensureSheetsExist();
+  const ss = getTargetSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.BLOEDDRUK);
+  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
+  const nu = new Date();
+  const id = 'BD-' + Utilities.getUuid().slice(0, 8);
+  const datum = entry.datum || Utilities.formatDate(nu, tz, 'yyyy-MM-dd');
+  const tijd = entry.tijd || Utilities.formatDate(nu, tz, 'HH:mm');
+  const moment = String(entry.moment || 'Dialyse').trim();
+  const systolisch = Number(entry.systolisch || 0);
+  const diastolisch = Number(entry.diastolisch || 0);
+  const pols = Number(entry.pols || 0);
+  const notitie = String(entry.notitie || '').trim();
+  const aangemaaktOp = Utilities.formatDate(nu, tz, 'yyyy-MM-dd HH:mm:ss');
+
+  sheet.appendRow([id, datum, tijd, moment, systolisch, diastolisch, pols, notitie, aangemaaktOp]);
+  SpreadsheetApp.flush();
+  return { id, datum, tijd, moment, systolisch, diastolisch, pols, notitie };
+}
+
+function bewerkBloeddruk(entry) {
+  ensureSheetsExist();
+  const ss = getTargetSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.BLOEDDRUK);
+  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
+  const nu = new Date();
+  const aangemaaktOp = Utilities.formatDate(nu, tz, 'yyyy-MM-dd HH:mm:ss');
+
+  const id = String(entry.id || '').trim();
+  if (!id) throw new Error('Geen bloeddruk-ID opgegeven.');
+
+  const values = sheet.getDataRange().getValues();
+  let foundRowIdx = -1;
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][0]).trim() === id) {
+      foundRowIdx = i + 1;
+      break;
+    }
+  }
+  if (foundRowIdx === -1) throw new Error('Bloeddrukregel niet gevonden: ' + id);
+
+  const datum = formatDateStr(entry.datum || values[foundRowIdx - 1][1], tz);
+  const tijd = String(entry.tijd || '').trim();
+  const moment = String(entry.moment || 'Dialyse').trim();
+  const systolisch = Number(entry.systolisch || 0);
+  const diastolisch = Number(entry.diastolisch || 0);
+  const pols = Number(entry.pols || 0);
+  const notitie = String(entry.notitie || '').trim();
+
+  sheet.getRange(foundRowIdx, 1, 1, 9).setValues([[
+    id, datum, tijd, moment, systolisch, diastolisch, pols, notitie, aangemaaktOp
+  ]]);
+  SpreadsheetApp.flush();
+  return { id, datum, tijd, moment, systolisch, diastolisch, pols, notitie };
+}
+
+function verwijderBloeddruk(id) {
+  const ss = getTargetSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.BLOEDDRUK);
+  const values = sheet.getDataRange().getValues();
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][0]) === String(id)) {
+      sheet.deleteRow(i + 1);
+      SpreadsheetApp.flush();
+      return { ok: true };
+    }
+  }
+  return { ok: false };
 }
 
 function verwijderRit(id) {
