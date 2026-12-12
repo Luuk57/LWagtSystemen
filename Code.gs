@@ -1,6 +1,8 @@
 const SHEET_NAMES = {
   AGENDA: 'Agenda',
   VOCHT: 'Vocht',
+  VOEDING: 'Voeding',
+  VOEDING_OPTIES: 'VoedingOpties',
   VERVOER: 'Vervoer',
   VERVOER_OPTIES: 'VervoerOpties',
   INSTELLINGEN: 'Instellingen'
@@ -45,6 +47,15 @@ function handleApiRequest(action, payload) {
         break;
       case 'verwijderVocht':
         result = verwijderVocht(payload.id);
+        break;
+      case 'slaVoedingOp':
+        result = slaVoedingOp(payload);
+        break;
+      case 'bewerkVoeding':
+        result = bewerkVoeding(payload);
+        break;
+      case 'verwijderVoeding':
+        result = verwijderVoeding(payload.id);
         break;
       case 'slaRitOp':
         result = slaRitOp(payload);
@@ -99,6 +110,32 @@ function ensureSheetsExist() {
   if (!vochtSheet) {
     vochtSheet = ss.insertSheet(SHEET_NAMES.VOCHT);
     vochtSheet.appendRow(['id', 'datum', 'tijd', 'drankje', 'hoeveelheidMl', 'aangemaaktOp']);
+  }
+
+  let voedingSheet = ss.getSheetByName(SHEET_NAMES.VOEDING);
+  if (!voedingSheet) {
+    voedingSheet = ss.insertSheet(SHEET_NAMES.VOEDING);
+    voedingSheet.appendRow([
+      'id', 'datum', 'tijd', 'maaltijd', 'product',
+      'hoeveelheid', 'kaliumMg', 'fosfaatMg', 'natriumMg', 'eiwitG', 'notitie', 'aangemaaktOp'
+    ]);
+  }
+
+  let voedingOptiesSheet = ss.getSheetByName(SHEET_NAMES.VOEDING_OPTIES);
+  if (!voedingOptiesSheet) {
+    voedingOptiesSheet = ss.insertSheet(SHEET_NAMES.VOEDING_OPTIES);
+    voedingOptiesSheet.appendRow(['maaltijd', 'product', 'hoeveelheid', 'kaliumMg', 'fosfaatMg', 'natriumMg', 'eiwitG']);
+    const defaults = [
+      ['Ontbijt', '2 Boterhammen met kaas', '1 portie', 180, 190, 420, 14],
+      ['Ontbijt', 'Beschuit met jam', '2 stuks', 60, 25, 95, 2],
+      ['Lunch', '2 Boterhammen met kipfilet', '1 portie', 210, 140, 380, 16],
+      ['Lunch', 'Kop soep (klein)', '150 ml', 190, 45, 520, 4],
+      ['Diner', 'Aardappelen, groente & vlees', '1 bord', 680, 240, 350, 26],
+      ['Diner', 'Pasta / Rijst met kip & groente', '1 bord', 420, 210, 310, 24],
+      ['Tussendoor', 'Appel / Peer', '1 stuk', 160, 18, 2, 0.5],
+      ['Tussendoor', 'Schaaltje kwark / yoghurt', '150 g', 210, 150, 65, 13]
+    ];
+    defaults.forEach(r => voedingOptiesSheet.appendRow(r));
   }
 
   let vervoerSheet = ss.getSheetByName(SHEET_NAMES.VERVOER);
@@ -272,10 +309,65 @@ function getInitialData() {
     }
   }
 
+  const voedingValues = ss.getSheetByName(SHEET_NAMES.VOEDING).getDataRange().getValues();
+  const voedingEntries = [];
+  for (let i = 1; i < voedingValues.length; i++) {
+    const r = voedingValues[i];
+    if (!r[0]) continue;
+    voedingEntries.push({
+      id: String(r[0]),
+      datum: formatDateStr(r[1], tz),
+      tijd: formatTimeStr(r[2], tz),
+      maaltijd: String(r[3] || 'Overig'),
+      product: String(r[4] || ''),
+      hoeveelheid: String(r[5] || ''),
+      kaliumMg: Number(r[6] || 0),
+      fosfaatMg: Number(r[7] || 0),
+      natriumMg: Number(r[8] || 0),
+      eiwitG: Number(r[9] || 0),
+      notitie: String(r[10] || '')
+    });
+  }
+
+  const vOptValues = ss.getSheetByName(SHEET_NAMES.VOEDING_OPTIES).getDataRange().getValues();
+  const voedingOpties = [];
+  const productSet = new Set();
+  for (let i = 1; i < vOptValues.length; i++) {
+    const r = vOptValues[i];
+    const prod = String(r[1] || '').trim();
+    if (!prod) continue;
+    productSet.add(prod.toLowerCase());
+    voedingOpties.push({
+      maaltijd: String(r[0] || 'Overig').trim(),
+      product: prod,
+      hoeveelheid: String(r[2] || '').trim(),
+      kaliumMg: Number(r[3] || 0),
+      fosfaatMg: Number(r[4] || 0),
+      natriumMg: Number(r[5] || 0),
+      eiwitG: Number(r[6] || 0)
+    });
+  }
+  voedingEntries.forEach(item => {
+    if (item.product && !productSet.has(item.product.toLowerCase())) {
+      productSet.add(item.product.toLowerCase());
+      voedingOpties.push({
+        maaltijd: item.maaltijd || 'Overig',
+        product: item.product,
+        hoeveelheid: item.hoeveelheid || '',
+        kaliumMg: Number(item.kaliumMg || 0),
+        fosfaatMg: Number(item.fosfaatMg || 0),
+        natriumMg: Number(item.natriumMg || 0),
+        eiwitG: Number(item.eiwitG || 0)
+      });
+    }
+  });
+
   return {
     vandaag: Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'),
     afspraken: afspraken,
     vochtEntries: vochtEntries,
+    voedingEntries: voedingEntries,
+    voedingOpties: voedingOpties,
     ritten: ritten,
     vervoerOpties: {
       vervoerstypen: Array.from(sets.vervoerstype),
@@ -544,6 +636,182 @@ function verwijderVocht(id) {
       const datum = formatDateStr(values[i][1], tz);
       sheet.deleteRow(i + 1);
       upsertVochtAgendaDag(ss, datum, tz, Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm:ss'));
+      SpreadsheetApp.flush();
+      return { ok: true };
+    }
+  }
+  return { ok: false };
+}
+
+
+function leerVoedingOptie(ss, maaltijd, product, hoeveelheid, kaliumMg, fosfaatMg, natriumMg, eiwitG) {
+  const cleanProd = String(product || '').trim();
+  if (!cleanProd) return;
+  const sheet = ss.getSheetByName(SHEET_NAMES.VOEDING_OPTIES);
+  const rows = sheet.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][1] || '').trim().toLowerCase() === cleanProd.toLowerCase()) {
+      sheet.getRange(i + 1, 1, 1, 7).setValues([[
+        maaltijd || rows[i][0] || 'Overig',
+        cleanProd,
+        hoeveelheid || rows[i][2] || '',
+        Number(kaliumMg || 0),
+        Number(fosfaatMg || 0),
+        Number(natriumMg || 0),
+        Number(eiwitG || 0)
+      ]]);
+      return;
+    }
+  }
+  sheet.appendRow([
+    maaltijd || 'Overig',
+    cleanProd,
+    hoeveelheid || '',
+    Number(kaliumMg || 0),
+    Number(fosfaatMg || 0),
+    Number(natriumMg || 0),
+    Number(eiwitG || 0)
+  ]);
+}
+
+function upsertVoedingAgendaDag(ss, datum, tz, nuStr) {
+  const voedingSheet = ss.getSheetByName(SHEET_NAMES.VOEDING);
+  const rows = voedingSheet.getDataRange().getValues();
+  let aantal = 0;
+  let totKalium = 0;
+  let totFosfaat = 0;
+  let totEiwit = 0;
+
+  for (let i = 1; i < rows.length; i++) {
+    if (!rows[i][0]) continue;
+    if (formatDateStr(rows[i][1], tz) === datum) {
+      aantal++;
+      totKalium += Number(rows[i][6] || 0);
+      totFosfaat += Number(rows[i][7] || 0);
+      totEiwit += Number(rows[i][9] || 0);
+    }
+  }
+
+  const agendaSheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
+  const agRows = agendaSheet.getDataRange().getValues();
+  const autoKey = 'AUTO-VOEDING-' + datum;
+  let foundRow = -1;
+  for (let i = 1; i < agRows.length; i++) {
+    if (String(agRows[i][0]) === autoKey) {
+      foundRow = i + 1;
+      break;
+    }
+  }
+
+  if (aantal <= 0) {
+    if (foundRow > 0) agendaSheet.deleteRow(foundRow);
+    return;
+  }
+
+  const titel = 'Voeding (' + aantal + 'x) • K:' + Math.round(totKalium) + 'mg P:' + Math.round(totFosfaat) + 'mg';
+  const notitie = 'Kalium: ' + Math.round(totKalium) + ' mg | Fosfaat: ' + Math.round(totFosfaat) + ' mg | Eiwit: ' + Math.round(totEiwit) + ' g';
+
+  if (foundRow > 0) {
+    agendaSheet.getRange(foundRow, 7).setValue(titel);
+    agendaSheet.getRange(foundRow, 10).setValue(notitie);
+  } else {
+    agendaSheet.appendRow([
+      autoKey, 'SER-AUTO-VOEDING', datum, '', '', true,
+      titel, 'Voeding', 'Geen', notitie, nuStr
+    ]);
+  }
+}
+
+function slaVoedingOp(entry) {
+  ensureSheetsExist();
+  const ss = getTargetSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.VOEDING);
+  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
+  const nu = new Date();
+  const id = 'VD-' + Utilities.getUuid().slice(0, 8);
+  const datum = entry.datum || Utilities.formatDate(nu, tz, 'yyyy-MM-dd');
+  const tijd = entry.tijd || Utilities.formatDate(nu, tz, 'HH:mm');
+  const maaltijd = String(entry.maaltijd || 'Ontbijt').trim();
+  const product = String(entry.product || 'Maaltijd').trim();
+  const hoeveelheid = String(entry.hoeveelheid || '').trim();
+  const kaliumMg = Number(entry.kaliumMg || 0);
+  const fosfaatMg = Number(entry.fosfaatMg || 0);
+  const natriumMg = Number(entry.natriumMg || 0);
+  const eiwitG = Number(entry.eiwitG || 0);
+  const notitie = String(entry.notitie || '').trim();
+  const aangemaaktOp = Utilities.formatDate(nu, tz, 'yyyy-MM-dd HH:mm:ss');
+
+  sheet.appendRow([
+    id, datum, tijd, maaltijd, product, hoeveelheid,
+    kaliumMg, fosfaatMg, natriumMg, eiwitG, notitie, aangemaaktOp
+  ]);
+
+  leerVoedingOptie(ss, maaltijd, product, hoeveelheid, kaliumMg, fosfaatMg, natriumMg, eiwitG);
+  upsertVoedingAgendaDag(ss, datum, tz, aangemaaktOp);
+
+  SpreadsheetApp.flush();
+  return { id, datum, tijd, maaltijd, product, hoeveelheid, kaliumMg, fosfaatMg, natriumMg, eiwitG, notitie };
+}
+
+function bewerkVoeding(entry) {
+  ensureSheetsExist();
+  const ss = getTargetSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.VOEDING);
+  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
+  const nu = new Date();
+  const aangemaaktOp = Utilities.formatDate(nu, tz, 'yyyy-MM-dd HH:mm:ss');
+
+  const id = String(entry.id || '').trim();
+  if (!id) throw new Error('Geen voeding-ID opgegeven.');
+
+  const values = sheet.getDataRange().getValues();
+  let foundRowIdx = -1;
+  let oudeDatum = '';
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][0]).trim() === id) {
+      foundRowIdx = i + 1;
+      oudeDatum = formatDateStr(values[i][1], tz);
+      break;
+    }
+  }
+  if (foundRowIdx === -1) throw new Error('Voedingregel niet gevonden: ' + id);
+
+  const datum = formatDateStr(entry.datum || oudeDatum, tz);
+  const tijd = String(entry.tijd || '').trim();
+  const maaltijd = String(entry.maaltijd || 'Ontbijt').trim();
+  const product = String(entry.product || '').trim();
+  const hoeveelheid = String(entry.hoeveelheid || '').trim();
+  const kaliumMg = Number(entry.kaliumMg || 0);
+  const fosfaatMg = Number(entry.fosfaatMg || 0);
+  const natriumMg = Number(entry.natriumMg || 0);
+  const eiwitG = Number(entry.eiwitG || 0);
+  const notitie = String(entry.notitie || '').trim();
+
+  sheet.getRange(foundRowIdx, 1, 1, 12).setValues([[
+    id, datum, tijd, maaltijd, product, hoeveelheid,
+    kaliumMg, fosfaatMg, natriumMg, eiwitG, notitie, aangemaaktOp
+  ]]);
+
+  leerVoedingOptie(ss, maaltijd, product, hoeveelheid, kaliumMg, fosfaatMg, natriumMg, eiwitG);
+  if (oudeDatum && oudeDatum !== datum) {
+    upsertVoedingAgendaDag(ss, oudeDatum, tz, aangemaaktOp);
+  }
+  upsertVoedingAgendaDag(ss, datum, tz, aangemaaktOp);
+
+  SpreadsheetApp.flush();
+  return { id, datum, tijd, maaltijd, product, hoeveelheid, kaliumMg, fosfaatMg, natriumMg, eiwitG, notitie };
+}
+
+function verwijderVoeding(id) {
+  const ss = getTargetSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.VOEDING);
+  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
+  const values = sheet.getDataRange().getValues();
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][0]) === String(id)) {
+      const datum = formatDateStr(values[i][1], tz);
+      sheet.deleteRow(i + 1);
+      upsertVoedingAgendaDag(ss, datum, tz, Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm:ss'));
       SpreadsheetApp.flush();
       return { ok: true };
     }

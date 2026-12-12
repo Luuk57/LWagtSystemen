@@ -885,10 +885,15 @@
           <button class="sub-item" id="sub-vervoer-grafiek" onclick="openModule('vervoer_grafiek')">Grafiek</button>
         </div>
 
-        <button class="nav-item" onclick="openPlaceholderModule('Voeding')">
+        <button class="nav-item" id="nav-voeding" onclick="toggleSubmenu('sub-voeding', 'voeding')">
           <span>🍽️ Voeding</span>
-          <span>›</span>
+          <span>▾</span>
         </button>
+        <div id="sub-voeding" class="submenu">
+          <button class="sub-item active" id="sub-voeding-invoer" onclick="openModule('voeding_invoer')">Invoer (1 dag)</button>
+          <button class="sub-item" id="sub-voeding-lijst" onclick="openModule('voeding_lijst')">Lijst (laatste bovenaan)</button>
+          <button class="sub-item" id="sub-voeding-grafiek" onclick="openModule('voeding_grafiek')">Grafiek</button>
+        </div>
         <button class="nav-item" onclick="openPlaceholderModule('Dialyse Bloeddruk')">
           <span>📈 Dialyse Bloeddruk</span>
           <span>›</span>
@@ -1391,6 +1396,185 @@
           </div>
         </section>
 
+
+        <!-- MODULE 4: VOEDING -->
+        <section id="view-voeding" class="module-view" style="display:none;">
+          <div id="voeding-sub-invoer">
+            <div class="card">
+              <div class="day-bar">
+                <div>
+                  <div style="font-size:12px;font-weight:800;color:var(--primary);">GESELECTEERDE DAG VOOR VOEDING</div>
+                  <div id="vdDatumTekst" style="font-size:16px;font-weight:800;">Vandaag</div>
+                </div>
+                <div class="day-bar-controls">
+                  <button type="button" class="btn-secondary" onclick="shiftVoedingDag(-1)">◀ Vorige dag</button>
+                  <input type="date" id="vdDatumKiezer" onchange="setVoedingDag(this.value)" />
+                  <button type="button" class="btn-secondary" onclick="shiftVoedingDag(1)">Volgende dag ▶</button>
+                  <button type="button" class="btn-primary" onclick="setVoedingDag(state.vandaag)">Vandaag</button>
+                </div>
+              </div>
+
+              <div class="pos-top">
+                <div class="pos-title">Voeding — Maaltijd &amp; Dieetwaarden (zelflerend)</div>
+                <div id="vdDagSamenvattingBadge" class="pos-badge" style="background:#dcfce7;color:#166534;">K: 0 mg • P: 0 mg • Eiwit: 0 g</div>
+              </div>
+              <div class="pos-sub">
+                <span id="vdDagCount">Maaltijden op deze dag: 0</span>
+                <span>Wordt automatisch gekoppeld aan Agenda</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="pos-label">1. KIES MAALTIJDMOMENT</div>
+              <div id="vdMaaltijdGrid" class="pos-tile-grid"></div>
+
+              <div class="form-grid" style="margin-top:12px;">
+                <div class="field">
+                  <label>2. Product / Gerecht (zelflerend)</label>
+                  <div class="combo-wrap">
+                    <input
+                      type="text"
+                      id="vdProductInput"
+                      placeholder="Kies gerecht of typ nieuw..."
+                      oninput="onVoedingComboInput(this.value)"
+                      onfocus="openVoedingComboMenu()"
+                    />
+                    <button type="button" class="combo-toggle-btn" onclick="toggleVoedingComboMenu()">▾</button>
+                    <div id="menuVoedingProduct" class="combo-menu"></div>
+                  </div>
+                  <div class="combo-hint">Kies een bekend gerecht (vult waarden direct in) of typ een nieuwe</div>
+                </div>
+
+                <div class="field">
+                  <label>Hoeveelheid / Portie</label>
+                  <input type="text" id="vdHoeveelheid" placeholder="Bijv. 1 bord, 2 stuks, 150 g" />
+                </div>
+
+                <div class="field">
+                  <label>Tijd</label>
+                  <div class="pos-row-inline">
+                    <input type="time" id="vdTijd" style="flex:1;" />
+                    <button type="button" class="btn-secondary" style="padding:10px 10px;" onclick="setNuTijd('vdTijd')">Nu</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-grid" style="margin-top:14px;">
+                <div class="field">
+                  <label>Kalium (mg)</label>
+                  <input type="number" id="vdKalium" placeholder="0" min="0" step="1" />
+                </div>
+                <div class="field">
+                  <label>Fosfaat (mg)</label>
+                  <input type="number" id="vdFosfaat" placeholder="0" min="0" step="1" />
+                </div>
+                <div class="field">
+                  <label>Natrium / Zout (mg)</label>
+                  <input type="number" id="vdNatrium" placeholder="0" min="0" step="1" />
+                </div>
+                <div class="field">
+                  <label>Eiwit (g)</label>
+                  <input type="number" id="vdEiwit" placeholder="0" min="0" step="0.1" />
+                </div>
+              </div>
+
+              <div class="field" style="margin-top:14px;">
+                <label>Opmerking / Notitie (optioneel)</label>
+                <input type="text" id="vdNotitie" placeholder="Bijv. fosfaatbinder ingenomen" />
+              </div>
+
+              <div style="margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                <button type="button" class="btn-primary" style="padding:13px 20px;font-size:15px;" onclick="vdSaveVoeding()">
+                  🍽️ Voeding opslaan &amp; in Agenda zetten
+                </button>
+                <span id="vdMelding" style="font-size:13px;font-weight:700;color:var(--green);"></span>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3 id="vdDagLijstTitel" style="margin-top:0;">Voeding op geselecteerde dag</h3>
+              <div style="overflow-x:auto;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Tijd</th>
+                      <th>Moment</th>
+                      <th>Product / Gerecht</th>
+                      <th>Portie</th>
+                      <th>Kalium</th>
+                      <th>Fosfaat</th>
+                      <th>Natrium</th>
+                      <th>Eiwit</th>
+                      <th>Actie</th>
+                    </tr>
+                  </thead>
+                  <tbody id="vdDagTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="voeding-sub-lijst" class="card" style="display:none;">
+            <div class="pos-top">
+              <h3 style="margin:0;">Volledige lijst Voeding (laatste bovenaan)</h3>
+              <button type="button" class="btn-secondary" onclick="refreshAllData()">↻ Verversen</button>
+            </div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Datum</th>
+                    <th>Tijd</th>
+                    <th>Moment</th>
+                    <th>Product / Gerecht</th>
+                    <th>Portie</th>
+                    <th>Kalium</th>
+                    <th>Fosfaat</th>
+                    <th>Natrium</th>
+                    <th>Eiwit</th>
+                    <th>Actie</th>
+                  </tr>
+                </thead>
+                <tbody id="vdVolledigeLijstBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="voeding-sub-grafiek" class="card" style="display:none;">
+            <div class="pos-top">
+              <h3 style="margin:0;">Grafiek Voeding</h3>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <select id="vdMetricSelect" onchange="renderVoedingGrafiek()" style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-weight:700;">
+                  <option value="kaliumMg">Kalium (mg)</option>
+                  <option value="fosfaatMg">Fosfaat (mg)</option>
+                  <option value="natriumMg">Natrium (mg)</option>
+                  <option value="eiwitG">Eiwit (g)</option>
+                </select>
+                <button type="button" id="vdPeriod-week" class="btn-primary" onclick="setVoedingGrafiekPeriode('week')">Week</button>
+                <button type="button" id="vdPeriod-maand" class="btn-secondary" onclick="setVoedingGrafiekPeriode('maand')">Maand</button>
+                <button type="button" id="vdPeriod-jaar" class="btn-secondary" onclick="setVoedingGrafiekPeriode('jaar')">Jaar</button>
+              </div>
+            </div>
+            <div class="chart-layout">
+              <div class="chart-today-box">
+                <div>
+                  <div style="font-size:12px;font-weight:800;color:var(--muted);">HUIDIGE DAG</div>
+                  <div id="vdChartTodayDate" style="font-size:14px;font-weight:700;margin-top:2px;"></div>
+                  <div id="vdChartTodayVal" class="chart-big-num" style="color:#16a34a;">0 mg</div>
+                  <div id="vdChartTodaySub" style="font-size:13px;color:var(--muted);font-weight:600;"></div>
+                </div>
+                <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);">
+                  Automatisch gekoppeld aan Agenda
+                </div>
+              </div>
+              <div>
+                <div id="vdChartTitle" style="font-size:14px;font-weight:800;margin-bottom:4px;">Laatste 7 dagen</div>
+                <div id="vdChartBars" class="chart-bars-wrap"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- OVERIGE MODULES -->
         <section id="view-overig" class="module-view" style="display:none;">
           <div class="card">
@@ -1491,6 +1675,73 @@
 
       <div style="margin-top:14px;text-align:right;">
         <button type="button" class="btn-secondary" onclick="closeEditApptModal()">Sluiten</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Voeding bewerken & opslaan in dezelfde regel -->
+  <div id="editVoedingModal" class="modal-backdrop" onclick="if(event.target===this)closeEditVoedingModal()">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;">🍽️ Voeding bekijken &amp; opslaan in dezelfde regel</h3>
+        <button class="icon-btn" onclick="closeEditVoedingModal()">✕</button>
+      </div>
+      <p id="editVoedingIdInfo" style="font-size:12px;color:var(--muted);margin:0 0 12px;"></p>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>Datum</label>
+          <input type="date" id="editVdDatum" />
+        </div>
+        <div class="field">
+          <label>Tijd</label>
+          <input type="time" id="editVdTijd" />
+        </div>
+        <div class="field">
+          <label>Maaltijdmoment</label>
+          <select id="editVdMaaltijd">
+            <option value="Ontbijt">Ontbijt</option>
+            <option value="Lunch">Lunch</option>
+            <option value="Diner">Diner</option>
+            <option value="Tussendoor">Tussendoor</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Product / Gerecht</label>
+          <input type="text" id="editVdProduct" />
+        </div>
+        <div class="field">
+          <label>Hoeveelheid / Portie</label>
+          <input type="text" id="editVdHoeveelheid" />
+        </div>
+        <div class="field">
+          <label>Kalium (mg)</label>
+          <input type="number" id="editVdKalium" min="0" step="1" />
+        </div>
+        <div class="field">
+          <label>Fosfaat (mg)</label>
+          <input type="number" id="editVdFosfaat" min="0" step="1" />
+        </div>
+        <div class="field">
+          <label>Natrium (mg)</label>
+          <input type="number" id="editVdNatrium" min="0" step="1" />
+        </div>
+        <div class="field">
+          <label>Eiwit (g)</label>
+          <input type="number" id="editVdEiwit" min="0" step="0.1" />
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:10px;">
+        <label>Opmerking / Notitie</label>
+        <input type="text" id="editVdNotitie" />
+      </div>
+
+      <div id="editVoedingStatus" style="margin-top:10px;font-size:13px;font-weight:700;color:var(--primary);"></div>
+
+      <div style="margin-top:14px;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">
+        <button type="button" class="btn-secondary" onclick="closeEditVoedingModal()">Annuleren</button>
+        <button type="button" class="btn-primary" onclick="submitEditVoeding()">Opslaan in dezelfde regel</button>
       </div>
     </div>
   </div>
@@ -1630,6 +1881,10 @@
       activeCategories: new Set(CATEGORIES.map(c => c.name)),
       vochtSelectedDag: vandaagInit,
       vochtGrafiekPeriode: 'week',
+      voedingEntries: [],
+      voedingOpties: [],
+      voedingSelectedDag: vandaagInit,
+      voedingGrafiekPeriode: 'week',
       vervoerSelectedDag: vandaagInit,
       vervoerGrafiekPeriode: 'week'
     };
@@ -1723,6 +1978,7 @@
       const sub = document.getElementById(subId);
       if (sub) sub.classList.toggle('open');
       if (navId === 'vocht') openModule('vocht_invoer');
+      else if (navId === 'voeding') openModule('voeding_invoer');
       else if (navId === 'vervoer') openModule('vervoer_invoer');
       else if (navId === 'agenda') openModule('agenda_maand');
     }
@@ -1783,6 +2039,26 @@
           if (headingEl) headingEl.textContent = 'Vervoer — Grafiek';
         }
         renderVervoerModule();
+      } else if (modKey.startsWith('voeding_')) {
+        setActiveNav('nav-voeding');
+        document.getElementById('view-voeding').style.display = 'block';
+        document.getElementById('sub-voeding').classList.add('open');
+
+        document.getElementById('voeding-sub-invoer').style.display = (modKey === 'voeding_invoer') ? 'block' : 'none';
+        document.getElementById('voeding-sub-lijst').style.display = (modKey === 'voeding_lijst') ? 'block' : 'none';
+        document.getElementById('voeding-sub-grafiek').style.display = (modKey === 'voeding_grafiek') ? 'block' : 'none';
+
+        if (modKey === 'voeding_invoer') {
+          document.getElementById('sub-voeding-invoer').classList.add('active');
+          if (headingEl) headingEl.textContent = 'Voeding — Invoer (' + state.voedingSelectedDag + ')';
+        } else if (modKey === 'voeding_lijst') {
+          document.getElementById('sub-voeding-lijst').classList.add('active');
+          if (headingEl) headingEl.textContent = 'Voeding — Lijst';
+        } else if (modKey === 'voeding_grafiek') {
+          document.getElementById('sub-voeding-grafiek').classList.add('active');
+          if (headingEl) headingEl.textContent = 'Voeding — Grafiek';
+        }
+        renderVoedingModule();
       }
     }
 
@@ -1851,6 +2127,8 @@
         state.vandaag = data.vandaag || toLocalIso(new Date());
         state.afspraken = data.afspraken || [];
         state.vochtEntries = data.vochtEntries || [];
+        state.voedingEntries = data.voedingEntries || [];
+        state.voedingOpties = data.voedingOpties || [];
         state.ritten = data.ritten || [];
         state.daglimietVochtMl = data.daglimietVochtMl || 1000;
 
@@ -1864,6 +2142,7 @@
 
         if (eersteKeer) {
           state.vochtSelectedDag = state.vandaag;
+          state.voedingSelectedDag = state.vandaag;
           state.vervoerSelectedDag = state.vandaag;
         }
 
@@ -1885,6 +2164,7 @@
         renderCalendar();
         renderAgendaTable();
         renderVochtModule();
+        renderVoedingModule();
         renderVervoerModule();
       } catch (err) {
         const msg = (err && err.message) ? err.message : 'Verbindingsfout';
@@ -2037,6 +2317,18 @@
           openModule('vocht_invoer');
         };
         choiceArea.appendChild(btnVocht);
+      }
+
+      if (app.categorie === 'Voeding') {
+        const btnVoeding = document.createElement('button');
+        btnVoeding.className = 'choice-btn';
+        btnVoeding.textContent = '🍽️ Voeding (Invoer van ' + app.datum + ')';
+        btnVoeding.onclick = () => {
+          closeEventModal();
+          setVoedingDag(app.datum);
+          openModule('voeding_invoer');
+        };
+        choiceArea.appendChild(btnVoeding);
       }
 
       if (app.categorie === 'Vervoer') {
@@ -2476,6 +2768,393 @@
         refreshAllData();
       } catch (err) {
         vposBezig = false;
+      }
+    }
+
+
+    // ================= VOEDING MODULE =================
+    const VD_MAALTIJDEN = ['Ontbijt', 'Lunch', 'Diner', 'Tussendoor'];
+    let vdActiefMaaltijd = 'Ontbijt';
+    let vdBezig = false;
+    let selectedVoedingForModal = null;
+
+    function setVoedingDag(iso) {
+      if (!iso) return;
+      state.voedingSelectedDag = iso;
+      const headingEl = document.getElementById('pageHeading');
+      if (headingEl && document.getElementById('voeding-sub-invoer').style.display !== 'none') {
+        headingEl.textContent = 'Voeding — Invoer (' + iso + ')';
+      }
+      renderVoedingModule();
+    }
+
+    function shiftVoedingDag(delta) {
+      setVoedingDag(addDaysIso(state.voedingSelectedDag, delta));
+    }
+
+    function setVoedingGrafiekPeriode(periode) {
+      state.voedingGrafiekPeriode = periode;
+      ['week', 'maand', 'jaar'].forEach(p => {
+        const b = document.getElementById('vdPeriod-' + p);
+        if (b) b.className = (p === periode) ? 'btn-primary' : 'btn-secondary';
+      });
+      renderVoedingGrafiek();
+    }
+
+    function toggleVoedingComboMenu() {
+      const menu = document.getElementById('menuVoedingProduct');
+      if (!menu) return;
+      const wasOpen = menu.classList.contains('open');
+      closeAllComboMenus();
+      if (!wasOpen) {
+        renderVoedingComboItems('');
+        menu.classList.add('open');
+      }
+    }
+
+    function openVoedingComboMenu() {
+      closeAllComboMenus();
+      renderVoedingComboItems('');
+      const menu = document.getElementById('menuVoedingProduct');
+      if (menu) menu.classList.add('open');
+    }
+
+    function onVoedingComboInput(filterText) {
+      renderVoedingComboItems(filterText);
+      const menu = document.getElementById('menuVoedingProduct');
+      if (menu) menu.classList.add('open');
+    }
+
+    function renderVoedingComboItems(filterText) {
+      const menu = document.getElementById('menuVoedingProduct');
+      if (!menu) return;
+      const q = String(filterText || '').trim().toLowerCase();
+      const all = state.voedingOpties || [];
+      const filtered = q
+        ? all.filter(o => o.product.toLowerCase().includes(q) || o.maaltijd.toLowerCase().includes(q))
+        : all;
+
+      menu.innerHTML = '';
+      if (!filtered.length) {
+        const info = document.createElement('div');
+        info.className = 'combo-item';
+        info.style.color = '#6b7280';
+        info.textContent = 'Nieuw gerecht — wordt automatisch bewaard bij opslaan';
+        menu.appendChild(info);
+        return;
+      }
+
+      filtered.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'combo-item';
+        btn.textContent = `${opt.product} (${opt.maaltijd} • K:${opt.kaliumMg}mg P:${opt.fosfaatMg}mg)`;
+        btn.onclick = () => {
+          document.getElementById('vdProductInput').value = opt.product;
+          if (opt.maaltijd && VD_MAALTIJDEN.includes(opt.maaltijd)) {
+            vdActiefMaaltijd = opt.maaltijd;
+            renderVoedingMaaltijdTiles();
+          }
+          if (opt.hoeveelheid) document.getElementById('vdHoeveelheid').value = opt.hoeveelheid;
+          document.getElementById('vdKalium').value = opt.kaliumMg || '';
+          document.getElementById('vdFosfaat').value = opt.fosfaatMg || '';
+          document.getElementById('vdNatrium').value = opt.natriumMg || '';
+          document.getElementById('vdEiwit').value = opt.eiwitG || '';
+          closeAllComboMenus();
+        };
+        menu.appendChild(btn);
+      });
+    }
+
+    function renderVoedingMaaltijdTiles() {
+      const grid = document.getElementById('vdMaaltijdGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      VD_MAALTIJDEN.forEach(naam => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pos-tile-btn' + (vdActiefMaaltijd === naam ? ' active' : '');
+        btn.textContent = naam;
+        btn.onclick = () => {
+          vdActiefMaaltijd = naam;
+          renderVoedingMaaltijdTiles();
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderVoedingModule() {
+      const dag = state.voedingSelectedDag || state.vandaag;
+      const kiezer = document.getElementById('vdDatumKiezer');
+      if (kiezer) kiezer.value = dag;
+      const dagTekst = document.getElementById('vdDatumTekst');
+      if (dagTekst) dagTekst.textContent = formatNlDagLabel(dag, state.vandaag);
+
+      renderVoedingMaaltijdTiles();
+
+      const dagEntries = (state.voedingEntries || []).filter(v => v.datum === dag);
+      const totK = dagEntries.reduce((s, x) => s + Number(x.kaliumMg || 0), 0);
+      const totP = dagEntries.reduce((s, x) => s + Number(x.fosfaatMg || 0), 0);
+      const totNa = dagEntries.reduce((s, x) => s + Number(x.natriumMg || 0), 0);
+      const totEw = dagEntries.reduce((s, x) => s + Number(x.eiwitG || 0), 0);
+
+      const badge = document.getElementById('vdDagSamenvattingBadge');
+      if (badge) {
+        badge.textContent = `K: ${Math.round(totK)} mg • P: ${Math.round(totP)} mg • Na: ${Math.round(totNa)} mg • Eiwit: ${totEw.toFixed(1)} g`;
+      }
+      const countEl = document.getElementById('vdDagCount');
+      if (countEl) countEl.textContent = `Maaltijden op ${dag}: ${dagEntries.length}`;
+
+      const dagTitel = document.getElementById('vdDagLijstTitel');
+      if (dagTitel) dagTitel.textContent = 'Voeding op ' + dag + ' (laatste bovenaan)';
+
+      const dagBody = document.getElementById('vdDagTableBody');
+      if (dagBody) {
+        dagBody.innerHTML = '';
+        if (!dagEntries.length) {
+          dagBody.innerHTML = '<tr><td colspan="9" style="color:#6b7280;">Nog geen voeding op deze dag.</td></tr>';
+        } else {
+          dagEntries.slice().reverse().forEach(item => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td>${escapeHtml(item.tijd || '-')}</td>
+              <td><strong>${escapeHtml(item.maaltijd)}</strong></td>
+              <td>${escapeHtml(item.product)}</td>
+              <td>${escapeHtml(item.hoeveelheid || '-')}</td>
+              <td>${Number(item.kaliumMg || 0)} mg</td>
+              <td>${Number(item.fosfaatMg || 0)} mg</td>
+              <td>${Number(item.natriumMg || 0)} mg</td>
+              <td>${Number(item.eiwitG || 0)} g</td>
+              <td style="white-space:nowrap;">
+                <button type="button" class="btn-secondary" style="padding:6px 10px;" onclick="openEditVoedingById('${item.id}')">Bewerk</button>
+                <button type="button" class="btn-danger" onclick="vdDeleteVoeding('${item.id}')">Wis</button>
+              </td>
+            `;
+            dagBody.appendChild(tr);
+          });
+        }
+      }
+
+      const volBody = document.getElementById('vdVolledigeLijstBody');
+      if (volBody) {
+        volBody.innerHTML = '';
+        if (!state.voedingEntries || !state.voedingEntries.length) {
+          volBody.innerHTML = '<tr><td colspan="10" style="color:#6b7280;">Nog geen voeding opgeslagen.</td></tr>';
+        } else {
+          state.voedingEntries.slice().reverse().forEach(item => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td>${escapeHtml(item.datum)}</td>
+              <td>${escapeHtml(item.tijd || '-')}</td>
+              <td><strong>${escapeHtml(item.maaltijd)}</strong></td>
+              <td>${escapeHtml(item.product)}</td>
+              <td>${escapeHtml(item.hoeveelheid || '-')}</td>
+              <td>${Number(item.kaliumMg || 0)} mg</td>
+              <td>${Number(item.fosfaatMg || 0)} mg</td>
+              <td>${Number(item.natriumMg || 0)} mg</td>
+              <td>${Number(item.eiwitG || 0)} g</td>
+              <td style="white-space:nowrap;">
+                <button type="button" class="btn-secondary" style="padding:6px 10px;" onclick="openEditVoedingById('${item.id}')">Bewerk</button>
+                <button type="button" class="btn-danger" onclick="vdDeleteVoeding('${item.id}')">Wis</button>
+              </td>
+            `;
+            volBody.appendChild(tr);
+          });
+        }
+      }
+
+      renderVoedingGrafiek();
+    }
+
+    function renderVoedingGrafiek() {
+      const vandaag = state.vandaag;
+      const metric = (document.getElementById('vdMetricSelect')?.value) || 'kaliumMg';
+      const unit = (metric === 'eiwitG') ? 'g' : 'mg';
+      const labels = {
+        kaliumMg: 'Kalium (mg)',
+        fosfaatMg: 'Fosfaat (mg)',
+        natriumMg: 'Natrium (mg)',
+        eiwitG: 'Eiwit (g)'
+      };
+
+      const vandaagItems = (state.voedingEntries || []).filter(v => v.datum === vandaag);
+      const vandaagSum = vandaagItems.reduce((s, v) => s + Number(v[metric] || 0), 0);
+
+      const tDateEl = document.getElementById('vdChartTodayDate');
+      const tValEl = document.getElementById('vdChartTodayVal');
+      const tSubEl = document.getElementById('vdChartTodaySub');
+      if (tDateEl) tDateEl.textContent = formatNlDagLabel(vandaag, vandaag);
+      if (tValEl) tValEl.textContent = `${Math.round(vandaagSum * 10) / 10} ${unit}`;
+      if (tSubEl) tSubEl.textContent = `${labels[metric]} • ${vandaagItems.length} maaltijd(en) vandaag`;
+
+      const barsWrap = document.getElementById('vdChartBars');
+      const titleEl = document.getElementById('vdChartTitle');
+      if (!barsWrap) return;
+      barsWrap.innerHTML = '';
+
+      const periode = state.voedingGrafiekPeriode || 'week';
+      const points = [];
+
+      if (periode === 'week') {
+        if (titleEl) titleEl.textContent = `Laatste 7 dagen (${labels[metric]} per dag)`;
+        for (let i = 6; i >= 0; i--) {
+          const d = addDaysIso(vandaag, -i);
+          const sum = state.voedingEntries.filter(v => v.datum === d).reduce((s, v) => s + Number(v[metric] || 0), 0);
+          points.push({ label: d.slice(8, 10) + '-' + d.slice(5, 7), val: Math.round(sum) });
+        }
+      } else if (periode === 'maand') {
+        if (titleEl) titleEl.textContent = `Laatste 30 dagen (${labels[metric]} per dag)`;
+        for (let i = 29; i >= 0; i--) {
+          const d = addDaysIso(vandaag, -i);
+          const sum = state.voedingEntries.filter(v => v.datum === d).reduce((s, v) => s + Number(v[metric] || 0), 0);
+          points.push({ label: d.slice(8, 10), val: Math.round(sum) });
+        }
+      } else {
+        if (titleEl) titleEl.textContent = `Laatste 12 maanden (totaal ${labels[metric]} per maand)`;
+        const base = parseIsoLocal(vandaag);
+        const mNames = ['Jan', 'Feb', 'Mrt', 'Apr', 'Mei', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dec'];
+        for (let i = 11; i >= 0; i--) {
+          const d = new Date(base.getFullYear(), base.getMonth() - i, 1);
+          const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          const sum = state.voedingEntries.filter(v => String(v.datum).startsWith(ym)).reduce((s, v) => s + Number(v[metric] || 0), 0);
+          points.push({ label: mNames[d.getMonth()], val: Math.round(sum) });
+        }
+      }
+
+      const maxVal = Math.max(...points.map(p => p.val), 50);
+      points.forEach(p => {
+        const col = document.createElement('div');
+        col.className = 'chart-col';
+        const hPct = Math.round((p.val / maxVal) * 165);
+        col.innerHTML = `
+          <div class="chart-val">${p.val > 0 ? p.val : ''}</div>
+          <div class="chart-bar" style="height:${Math.max(3, hPct)}px;background:#16a34a;"></div>
+          <div class="chart-lbl">${p.label}</div>
+        `;
+        barsWrap.appendChild(col);
+      });
+    }
+
+    async function vdSaveVoeding() {
+      if (vdBezig) return;
+      const product = document.getElementById('vdProductInput').value.trim();
+      if (!product) {
+        const msgEl = document.getElementById('vdMelding');
+        if (msgEl) {
+          msgEl.style.color = 'var(--red)';
+          msgEl.textContent = 'Vul eerst een product of gerecht in.';
+        }
+        return;
+      }
+
+      vdBezig = true;
+      const dag = state.voedingSelectedDag || state.vandaag;
+      const msgEl = document.getElementById('vdMelding');
+      if (msgEl) {
+        msgEl.style.color = 'var(--primary)';
+        msgEl.textContent = 'Voeding opslaan & in Agenda zetten...';
+      }
+
+      const payload = {
+        datum: dag,
+        tijd: document.getElementById('vdTijd').value,
+        maaltijd: vdActiefMaaltijd,
+        product: product,
+        hoeveelheid: document.getElementById('vdHoeveelheid').value.trim(),
+        kaliumMg: Number(document.getElementById('vdKalium').value || 0),
+        fosfaatMg: Number(document.getElementById('vdFosfaat').value || 0),
+        natriumMg: Number(document.getElementById('vdNatrium').value || 0),
+        eiwitG: Number(document.getElementById('vdEiwit').value || 0),
+        notitie: document.getElementById('vdNotitie').value.trim()
+      };
+
+      try {
+        await apiCall('slaVoedingOp', payload);
+        vdBezig = false;
+        if (msgEl) {
+          msgEl.style.color = 'var(--green)';
+          msgEl.textContent = `Opgeslagen op ${dag}: ${vdActiefMaaltijd} • ${product}`;
+        }
+        document.getElementById('vdProductInput').value = '';
+        document.getElementById('vdHoeveelheid').value = '';
+        document.getElementById('vdKalium').value = '';
+        document.getElementById('vdFosfaat').value = '';
+        document.getElementById('vdNatrium').value = '';
+        document.getElementById('vdEiwit').value = '';
+        document.getElementById('vdNotitie').value = '';
+        refreshAllData();
+      } catch (err) {
+        vdBezig = false;
+        if (msgEl) {
+          msgEl.style.color = 'var(--red)';
+          msgEl.textContent = (err && err.message) ? err.message : 'Opslaan mislukt';
+        }
+      }
+    }
+
+    function openEditVoedingById(id) {
+      const found = (state.voedingEntries || []).find(v => v.id === id);
+      if (!found) return;
+      selectedVoedingForModal = found;
+      document.getElementById('editVoedingIdInfo').textContent = 'Voeding-ID: ' + found.id;
+      document.getElementById('editVdDatum').value = found.datum || state.vandaag;
+      document.getElementById('editVdTijd').value = found.tijd || '';
+      document.getElementById('editVdMaaltijd').value = found.maaltijd || 'Ontbijt';
+      document.getElementById('editVdProduct').value = found.product || '';
+      document.getElementById('editVdHoeveelheid').value = found.hoeveelheid || '';
+      document.getElementById('editVdKalium').value = found.kaliumMg || 0;
+      document.getElementById('editVdFosfaat').value = found.fosfaatMg || 0;
+      document.getElementById('editVdNatrium').value = found.natriumMg || 0;
+      document.getElementById('editVdEiwit').value = found.eiwitG || 0;
+      document.getElementById('editVdNotitie').value = found.notitie || '';
+      document.getElementById('editVoedingStatus').textContent = '';
+      document.getElementById('editVoedingModal').classList.add('open');
+    }
+
+    function closeEditVoedingModal() {
+      const m = document.getElementById('editVoedingModal');
+      if (m) m.classList.remove('open');
+    }
+
+    async function submitEditVoeding() {
+      if (!selectedVoedingForModal || !selectedVoedingForModal.id) return;
+      const statusEl = document.getElementById('editVoedingStatus');
+      statusEl.style.color = 'var(--primary)';
+      statusEl.textContent = 'Opslaan in dezelfde regel...';
+
+      const payload = {
+        id: selectedVoedingForModal.id,
+        datum: document.getElementById('editVdDatum').value,
+        tijd: document.getElementById('editVdTijd').value,
+        maaltijd: document.getElementById('editVdMaaltijd').value,
+        product: document.getElementById('editVdProduct').value.trim(),
+        hoeveelheid: document.getElementById('editVdHoeveelheid').value.trim(),
+        kaliumMg: Number(document.getElementById('editVdKalium').value || 0),
+        fosfaatMg: Number(document.getElementById('editVdFosfaat').value || 0),
+        natriumMg: Number(document.getElementById('editVdNatrium').value || 0),
+        eiwitG: Number(document.getElementById('editVdEiwit').value || 0),
+        notitie: document.getElementById('editVdNotitie').value.trim()
+      };
+
+      try {
+        await apiCall('bewerkVoeding', payload);
+        closeEditVoedingModal();
+        refreshAllData();
+      } catch (err) {
+        statusEl.style.color = 'var(--red)';
+        statusEl.textContent = (err && err.message) ? err.message : 'Opslaan mislukt';
+      }
+    }
+
+    async function vdDeleteVoeding(id) {
+      if (!id || vdBezig) return;
+      vdBezig = true;
+      try {
+        await apiCall('verwijderVoeding', { id });
+        vdBezig = false;
+        refreshAllData();
+      } catch (err) {
+        vdBezig = false;
       }
     }
 
