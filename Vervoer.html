@@ -1,0 +1,160 @@
+<style>
+  .rit-action-btn {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff;
+    cursor: pointer;
+    margin-bottom: 10px;
+  }
+  .btn-start { background: #16a34a; }
+  .btn-stopp { background: #d97706; }
+  .btn-stop { background: #dc2626; }
+  .btn-save-rit { background: #1d4ed8; }
+</style>
+
+<div class="card">
+  <h3>🚗 Rit Registreren</h3>
+  <div class="form-grid">
+    <div class="field">
+      <label>Bedrijf (kies of typ nieuw)</label>
+      <input list="bedrijfOpties" id="ritBedrijf" value="Prive" />
+      <datalist id="bedrijfOpties">
+        <option value="Prive">
+        <option value="Comtax">
+        <option value="Bluecab">
+      </datalist>
+    </div>
+    <div class="field">
+      <label>Vervoerder / Chauffeur (kies of typ nieuw)</label>
+      <input list="chauffeurOpties" id="ritVervoerder" value="Luuk" />
+      <datalist id="chauffeurOpties">
+        <option value="Luuk">
+        <option value="Jenny">
+      </datalist>
+    </div>
+    <div class="field">
+      <label>Van - Naar</label>
+      <input type="text" id="ritVanNaar" placeholder="Bijv. Stadskanaal - Emmen" />
+    </div>
+  </div>
+
+  <div style="margin-top:14px;">
+    <div style="display:flex;gap:10px;align-items:center;">
+      <input type="text" id="ritStartTijd" placeholder="--:--" readonly style="width:90px;padding:10px;border:1px solid #d1d5db;border-radius:8px;text-align:center;font-weight:700;" />
+      <button type="button" class="rit-action-btn btn-start" style="margin-bottom:0;" onclick="setRitStart()">▶ START</button>
+    </div>
+  </div>
+
+  <div style="margin-top:12px;">
+    <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px;">
+      <input type="text" id="ritTussenstopTekst" placeholder="Locatie / omschrijving tussenstop (optioneel)" style="flex:1;padding:10px;border:1px solid #d1d5db;border-radius:8px;" />
+    </div>
+    <button type="button" class="rit-action-btn btn-stopp" onclick="addRitTussenstop()">⏸ TUSSENSTOP VASTLEGGEN</button>
+    <div id="ritTussenstopsLijst" style="font-size:13px;color:#4b5563;margin-bottom:8px;"></div>
+  </div>
+
+  <div style="margin-top:8px;">
+    <div style="display:flex;gap:10px;align-items:center;">
+      <input type="text" id="ritStopTijd" placeholder="--:--" readonly style="width:90px;padding:10px;border:1px solid #d1d5db;border-radius:8px;text-align:center;font-weight:700;" />
+      <button type="button" class="rit-action-btn btn-stop" style="margin-bottom:0;" onclick="setRitStop()">■ STOP</button>
+    </div>
+  </div>
+
+  <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+    <button type="button" class="rit-action-btn btn-save-rit" style="flex:1;margin-bottom:0;" onclick="saveRit()">Rit Definitief Opslaan</button>
+    <button type="button" class="btn-secondary" onclick="resetRitForm()">Wissen / Nieuwe Rit</button>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Rittenoverzicht</h3>
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Datum</th>
+          <th>Bedrijf / Vervoerder</th>
+          <th>Van - Naar</th>
+          <th>Start - Stop</th>
+          <th>Tussenstops</th>
+        </tr>
+      </thead>
+      <tbody id="rittenTableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  let ritStops = [];
+
+  function nuTijdStr() {
+    const d = new Date();
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function setRitStart() {
+    document.getElementById('ritStartTijd').value = nuTijdStr();
+  }
+
+  function addRitTussenstop() {
+    const t = nuTijdStr();
+    const loc = document.getElementById('ritTussenstopTekst').value.trim();
+    ritStops.push(loc ? `${t} (${loc})` : t);
+    document.getElementById('ritTussenstopTekst').value = '';
+    document.getElementById('ritTussenstopsLijst').textContent = 'Tussenstops: ' + ritStops.join(', ');
+  }
+
+  function setRitStop() {
+    document.getElementById('ritStopTijd').value = nuTijdStr();
+  }
+
+  function resetRitForm() {
+    ritStops = [];
+    document.getElementById('ritBedrijf').value = 'Prive';
+    document.getElementById('ritVervoerder').value = 'Luuk';
+    document.getElementById('ritVanNaar').value = '';
+    document.getElementById('ritStartTijd').value = '';
+    document.getElementById('ritStopTijd').value = '';
+    document.getElementById('ritTussenstopTekst').value = '';
+    document.getElementById('ritTussenstopsLijst').textContent = '';
+  }
+
+  function saveRit() {
+    const payload = {
+      datum: state.vandaag,
+      bedrijf: document.getElementById('ritBedrijf').value.trim() || 'Prive',
+      vervoerder: document.getElementById('ritVervoerder').value.trim() || 'Luuk',
+      vanNaar: document.getElementById('ritVanNaar').value.trim(),
+      startTijd: document.getElementById('ritStartTijd').value.trim(),
+      tussenstops: ritStops.join(' | '),
+      stopTijd: document.getElementById('ritStopTijd').value.trim()
+    };
+
+    google.script.run.withSuccessHandler(saved => {
+      state.ritten.push(saved);
+      resetRitForm();
+      renderVervoerModule();
+    }).slaRitOp(payload);
+  }
+
+  function renderVervoerModule() {
+    const tbody = document.getElementById('rittenTableBody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    state.ritten.slice().reverse().forEach(r => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${r.datum}</td>
+        <td><strong>${escapeHtml(r.bedrijf)}</strong> / ${escapeHtml(r.vervoerder)}</td>
+        <td>${escapeHtml(r.vanNaar)}</td>
+        <td>${escapeHtml(r.startTijd || '-')} - ${escapeHtml(r.stopTijd || '-')}</td>
+        <td>${escapeHtml(r.tussenstops || '-')}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+</script>

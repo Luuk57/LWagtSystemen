@@ -1,0 +1,181 @@
+<style>
+  .vocht-bar-bg {
+    height: 14px;
+    background: #e5e7eb;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .vocht-bar-fill {
+    height: 100%;
+    background: #16a34a;
+    transition: width 0.2s ease;
+  }
+  .drink-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .drink-chip {
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .drink-chip.active {
+    background: #1d4ed8;
+    color: #fff;
+    border-color: #1d4ed8;
+  }
+  .pos-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .pos-ml-btn {
+    padding: 16px 10px;
+    font-size: 17px;
+    font-weight: 800;
+    border-radius: 10px;
+    border: 2px solid #93c5fd;
+    background: #eff6ff;
+    color: #1e3a8a;
+    cursor: pointer;
+  }
+  .pos-ml-btn:hover {
+    background: #dbeafe;
+  }
+</style>
+
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <strong id="vochtBalansTekst">Vochtbalans Vandaag: 0 / 1000 ml</strong>
+    <span id="vochtPctTekst" style="font-weight:700;color:#16a34a;">0%</span>
+  </div>
+  <div class="vocht-bar-bg">
+    <div id="vochtBarFill" class="vocht-bar-fill" style="width:0%;"></div>
+  </div>
+</div>
+
+<div class="card">
+  <div style="font-size:12px;font-weight:700;color:#6b7280;margin-bottom:8px;">
+    1. SNELKEUZE DRANKJE
+  </div>
+  <div id="drinkChips" class="drink-chips"></div>
+
+  <div style="font-size:12px;font-weight:700;color:#6b7280;margin-bottom:8px;">
+    2. SNELKEUZE HOEVEELHEID (ML) — TIK OM DIRECT OP TE SLAAN
+  </div>
+  <div class="pos-grid">
+    <button class="pos-ml-btn" onclick="addVochtMl(30)">30 ml</button>
+    <button class="pos-ml-btn" onclick="addVochtMl(50)">50 ml</button>
+    <button class="pos-ml-btn" onclick="addVochtMl(75)">75 ml</button>
+    <button class="pos-ml-btn" onclick="addVochtMl(100)">100 ml</button>
+    <button class="pos-ml-btn" onclick="addVochtMl(150)">150 ml</button>
+    <button class="pos-ml-btn" onclick="addVochtMl(200)">200 ml</button>
+    <button class="pos-ml-btn" onclick="addVochtMl(250)">250 ml</button>
+  </div>
+
+  <div style="display:flex;gap:10px;max-width:340px;">
+    <input type="number" id="customMlInput" placeholder="Eigen aantal ml" min="1"
+      style="flex:1;padding:10px;border:1px solid #d1d5db;border-radius:8px;font-size:15px;" />
+    <button class="btn-primary" onclick="addCustomVochtMl()">Toevoegen</button>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Invoer Vandaag</h3>
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Tijd</th>
+          <th>Drankje</th>
+          <th>Hoeveelheid</th>
+          <th>Actie</th>
+        </tr>
+      </thead>
+      <tbody id="vochtTodayBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const DRANKJES = ['Koffie', 'Thee', 'Water', 'Ranja', 'Frisdrank', 'Toetje', 'Waterijsje'];
+  let geselecteerdDrankje = 'Koffie';
+
+  function renderVochtModule() {
+    const chipsWrap = document.getElementById('drinkChips');
+    if (!chipsWrap) return;
+    chipsWrap.innerHTML = '';
+    DRANKJES.forEach(d => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'drink-chip' + (geselecteerdDrankje === d ? ' active' : '');
+      btn.textContent = d;
+      btn.onclick = () => {
+        geselecteerdDrankje = d;
+        renderVochtModule();
+      };
+      chipsWrap.appendChild(btn);
+    });
+
+    const vandaagRows = state.vochtEntries.filter(v => v.datum === state.vandaag);
+    const totaal = vandaagRows.reduce((s, r) => s + Number(r.hoeveelheidMl || 0), 0);
+    const limiet = state.daglimietVochtMl || 1000;
+    const pct = Math.min(100, Math.round((totaal / limiet) * 100));
+
+    document.getElementById('vochtBalansTekst').textContent =
+      `Vochtbalans Vandaag: ${totaal} / ${limiet} ml`;
+    document.getElementById('vochtPctTekst').textContent = `${pct}%`;
+
+    const bar = document.getElementById('vochtBarFill');
+    bar.style.width = `${pct}%`;
+    bar.style.background = (totaal > limiet) ? '#dc2626' : (totaal >= limiet * 0.85 ? '#d97706' : '#16a34a');
+
+    const tbody = document.getElementById('vochtTodayBody');
+    tbody.innerHTML = '';
+    vandaagRows.slice().reverse().forEach(r => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${r.tijd}</td>
+        <td>${escapeHtml(r.drankje)}</td>
+        <td><strong>${r.hoeveelheidMl} ml</strong></td>
+        <td><button class="btn-danger" onclick="deleteVochtRow('${r.id}')">Wis</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function addVochtMl(ml) {
+    if (!ml || ml <= 0) return;
+    google.script.run.withSuccessHandler(saved => {
+      state.vochtEntries.push(saved);
+      renderVochtModule();
+      renderCalendar();
+    }).slaVochtOp({
+      datum: state.vandaag,
+      drankje: geselecteerdDrankje,
+      hoeveelheidMl: Number(ml)
+    });
+  }
+
+  function addCustomVochtMl() {
+    const val = Number(document.getElementById('customMlInput').value);
+    if (!val || val <= 0) return;
+    document.getElementById('customMlInput').value = '';
+    addVochtMl(val);
+  }
+
+  function deleteVochtRow(id) {
+    google.script.run.withSuccessHandler(() => {
+      state.vochtEntries = state.vochtEntries.filter(v => v.id !== id);
+      renderVochtModule();
+      renderCalendar();
+    }).verwijderVocht(id);
+  }
+</script>
