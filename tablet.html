@@ -999,8 +999,8 @@
         </div>
       </div>
       <div class="form-group">
-        <label>Herhaling</label>
-        <select id="evRepeat" class="form-control">
+        <label>Herhaling (maakt voor elke dag een eigen rij in de Sheet)</label>
+        <select id="evRepeat" class="form-control" onchange="toggleRepeatUntilField()">
           <option value="geen">Geen</option>
           <option value="elke_dag">Elke dag</option>
           <option value="om_de_dag">Om de dag</option>
@@ -1010,6 +1010,10 @@
           <option value="maandelijks">Maandelijks</option>
           <option value="jaarlijks">Jaarlijks</option>
         </select>
+      </div>
+      <div class="form-group" id="repeatUntilGroup" style="display:none;">
+        <label>Herhalen tot en met datum (standaard 1 jaar)</label>
+        <input type="date" id="evRepeatUntil" class="form-control">
       </div>
       <div class="form-group">
         <label>Categorie</label>
@@ -1302,7 +1306,16 @@
             }
           }
           if (d.categories && d.categories.length > 0) state.categories = d.categories;
-          if (d.events) state.events = d.events;
+          if (Array.isArray(d.events)) {
+            state.events = d.events.map((ev, i) => ({
+              ...ev,
+              id: String(ev.id || ('ev_' + i)),
+              seriesId: String(ev.seriesId || ''),
+              date: String(ev.date || '').trim().slice(0, 10),
+              startTime: cleanTimeStr(ev.startTime),
+              endTime: cleanTimeStr(ev.endTime)
+            }));
+          }
           if (Array.isArray(d.vocht)) {
             state.vocht = d.vocht.map((v, i) => ({
               id: Number(v.id) || (Date.now() + i),
@@ -1313,7 +1326,15 @@
             }));
           }
           if (d.voeding) state.voeding = d.voeding;
-          if (d.vervoer) state.vervoer = d.vervoer;
+          if (Array.isArray(d.vervoer)) {
+            state.vervoer = d.vervoer.map(r => ({
+              ...r,
+              date: String(r.date || '').trim().slice(0, 10),
+              time: cleanTimeStr(r.time || r.startTime),
+              startTime: cleanTimeStr(r.startTime || r.time),
+              stopTime: cleanTimeStr(r.stopTime)
+            }));
+          }
           if (d.dialyse) state.dialyse = d.dialyse;
           if (d.medicatie && d.medicatie.length > 0) state.medicatie = d.medicatie;
           if (d.archief) state.archief = d.archief;
@@ -1352,6 +1373,37 @@
     function nowTimeStr() {
       const d = new Date();
       return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+
+    function cleanTimeStr(val) {
+      if (val === '' || val === null || val === undefined) return '';
+      const s = String(val).trim();
+      const match = s.match(/(\d{1,2}):(\d{2})/);
+      if (match) {
+        return ('0' + match[1]).slice(-2) + ':' + match[2];
+      }
+      return s;
+    }
+
+    function addDaysISO(dateStr, daysToAdd) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d + daysToAdd);
+      return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+    }
+
+    function toggleRepeatUntilField() {
+      const rep = document.getElementById('evRepeat').value;
+      const grp = document.getElementById('repeatUntilGroup');
+      const untilInp = document.getElementById('evRepeatUntil');
+      const startInp = document.getElementById('evDate').value || todayISO();
+      if (rep && rep !== 'geen') {
+        grp.style.display = 'block';
+        if (!untilInp.value || untilInp.value < startInp) {
+          untilInp.value = addDaysISO(startInp, 365);
+        }
+      } else {
+        grp.style.display = 'none';
+      }
     }
 
     function getVochtStatsForDate(dateStr) {
@@ -1668,10 +1720,43 @@
       document.getElementById('timeInputGroup').style.display = e.target.checked ? 'none' : 'flex';
     });
 
-    function prevDayISO(dateStr) {
-      const [y, m, d] = dateStr.split('-').map(Number);
-      const prev = new Date(y, m - 1, d - 1);
-      return prev.getFullYear() + '-' + String(prev.getMonth() + 1).padStart(2, '0') + '-' + String(prev.getDate()).padStart(2, '0');
+    function expandRecurringDates(startDateStr, repeatMode, untilDateStr) {
+      if (!repeatMode || repeatMode === 'geen') {
+        return [startDateStr];
+      }
+      const [sy, sm, sd] = startDateStr.split('-').map(Number);
+      const startDt = new Date(sy, sm - 1, sd);
+      const endStr = untilDateStr && untilDateStr >= startDateStr ? untilDateStr : addDaysISO(startDateStr, 365);
+      const [ey, em, ed] = endStr.split('-').map(Number);
+      const endDt = new Date(ey, em - 1, ed);
+
+      const dates = [];
+      let cur = new Date(startDt.getTime());
+      let safety = 0;
+      while (cur <= endDt && safety < 1500) {
+        safety++;
+        const diffDays = Math.round((cur - startDt) / (1000 * 60 * 60 * 24));
+        const dow = cur.getDay();
+        let match = false;
+
+        switch (repeatMode) {
+          case 'elke_dag': match = true; break;
+          case 'om_de_dag': match = (diffDays % 2 === 0); break;
+          case 'ma_wo_vrij': match = [1, 3, 5].includes(dow); break;
+          case 'di_do_za': match = [2, 4, 6].includes(dow); break;
+          case 'wekelijks': match = (dow === startDt.getDay()); break;
+          case 'maandelijks': match = (cur.getDate() === startDt.getDate()); break;
+          case 'jaarlijks': match = (cur.getDate() === startDt.getDate() && cur.getMonth() === startDt.getMonth()); break;
+          default: match = (diffDays === 0);
+        }
+
+        if (match) {
+          const dIso = cur.getFullYear() + '-' + String(cur.getMonth() + 1).padStart(2, '0') + '-' + String(cur.getDate()).padStart(2, '0');
+          dates.push(dIso);
+        }
+        cur = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() + 1);
+      }
+      return dates.length > 0 ? dates : [startDateStr];
     }
 
     function openEventModal(dateStr = todayISO(), eventObj = null, occurrenceDateStr = null) {
@@ -1686,13 +1771,15 @@
         document.getElementById('evTitle').value = eventObj.title;
         document.getElementById('evDate').value = occDate;
         document.getElementById('evAllDay').checked = eventObj.allDay;
-        document.getElementById('evStartTime').value = eventObj.startTime || '09:00';
-        document.getElementById('evEndTime').value = eventObj.endTime || '10:00';
+        document.getElementById('evStartTime').value = cleanTimeStr(eventObj.startTime) || '09:00';
+        document.getElementById('evEndTime').value = cleanTimeStr(eventObj.endTime) || '10:00';
         document.getElementById('evRepeat').value = eventObj.repeat || 'geen';
+        document.getElementById('evRepeatUntil').value = addDaysISO(occDate, 365);
         document.getElementById('evCategory').value = eventObj.categoryId;
         document.getElementById('evNotes').value = eventObj.notes || '';
         document.getElementById('timeInputGroup').style.display = eventObj.allDay ? 'none' : 'flex';
         document.getElementById('btnDeleteEvent').style.display = 'block';
+        toggleRepeatUntilField();
       } else {
         document.getElementById('eventModalTitle').textContent = 'Nieuwe afspraak';
         document.getElementById('evId').value = '';
@@ -1703,10 +1790,12 @@
         document.getElementById('evStartTime').value = '09:00';
         document.getElementById('evEndTime').value = '10:00';
         document.getElementById('evRepeat').value = 'geen';
+        document.getElementById('evRepeatUntil').value = addDaysISO(dateStr, 365);
         document.getElementById('evCategory').value = state.categories[0].id;
         document.getElementById('evNotes').value = '';
         document.getElementById('timeInputGroup').style.display = 'flex';
         document.getElementById('btnDeleteEvent').style.display = 'none';
+        toggleRepeatUntilField();
       }
       document.getElementById('eventModal').classList.add('open');
     }
@@ -1737,23 +1826,31 @@
       const date = document.getElementById('evDate').value;
       if (!title || !date) return alert('Vul een titel en datum in.');
 
+      const repeatVal = document.getElementById('evRepeat').value;
+      const untilVal = document.getElementById('evRepeatUntil').value;
       const formValues = {
         title,
         date,
         allDay: document.getElementById('evAllDay').checked,
-        startTime: document.getElementById('evStartTime').value,
-        endTime: document.getElementById('evEndTime').value,
-        repeat: document.getElementById('evRepeat').value,
+        startTime: cleanTimeStr(document.getElementById('evStartTime').value),
+        endTime: cleanTimeStr(document.getElementById('evEndTime').value),
+        repeat: repeatVal,
         categoryId: document.getElementById('evCategory').value,
         notes: document.getElementById('evNotes').value.trim()
       };
 
+      // NIEUWE AFSPRAAK: schrijft elke losse dag letterlijk weg als eigen rij (met gedeelde seriesId bij herhaling)
       if (!id) {
-        state.events.push({
-          id: 'ev_' + Date.now(),
-          ...formValues,
-          untilDate: '',
-          excludedDates: []
+        const datesList = expandRecurringDates(date, repeatVal, untilVal);
+        const newSeriesId = datesList.length > 1 ? ('ser_' + Date.now()) : '';
+        const baseTs = Date.now();
+        datesList.forEach((dStr, i) => {
+          state.events.push({
+            id: 'ev_' + baseTs + '_' + i,
+            seriesId: newSeriesId,
+            ...formValues,
+            date: dStr
+          });
         });
         saveState();
         closeModal('eventModal');
@@ -1764,10 +1861,31 @@
       const idx = state.events.findIndex(e => e.id === id);
       if (idx === -1) return;
       const existing = state.events[idx];
-      const isRecurring = existing.repeat && existing.repeat !== 'geen';
 
-      if (!isRecurring) {
-        state.events[idx] = { ...existing, ...formValues };
+      // Controleer of deze afspraak onderdeel is van een reeks (via seriesId of herhalingsregel)
+      const sameSeriesItems = existing.seriesId
+        ? state.events.filter(e => e.seriesId === existing.seriesId)
+        : [existing];
+      const isPartOfSeries = sameSeriesItems.length > 1 || (existing.repeat && existing.repeat !== 'geen');
+
+      if (!isPartOfSeries) {
+        if (repeatVal && repeatVal !== 'geen') {
+          // Was enkelvoudig, wordt nu een reeks: vervang door losse rijen voor elke dag
+          state.events.splice(idx, 1);
+          const datesList = expandRecurringDates(date, repeatVal, untilVal);
+          const newSeriesId = 'ser_' + Date.now();
+          const baseTs = Date.now();
+          datesList.forEach((dStr, i) => {
+            state.events.push({
+              id: 'ev_' + baseTs + '_' + i,
+              seriesId: newSeriesId,
+              ...formValues,
+              date: dStr
+            });
+          });
+        } else {
+          state.events[idx] = { ...existing, ...formValues };
+        }
         saveState();
         closeModal('eventModal');
         renderApp();
@@ -1776,43 +1894,54 @@
 
       closeModal('eventModal');
       askRecurrenceScope('Herhalende afspraak opslaan', (scope) => {
-        const targetOcc = occDate || existing.date;
-        if (scope === 'all') {
+        const targetDate = occDate || existing.date;
+        if (scope === 'this') {
+          // Pas alleen deze ene dag/rij in de Sheet aan en maak hem los van de reeks
           state.events[idx] = {
             ...existing,
             ...formValues,
-            date: existing.date
+            seriesId: '',
+            repeat: 'geen'
           };
-        } else if (scope === 'this') {
-          if (!Array.isArray(existing.excludedDates)) existing.excludedDates = [];
-          if (!existing.excludedDates.includes(targetOcc)) {
-            existing.excludedDates.push(targetOcc);
-          }
-          state.events.push({
-            id: 'ev_' + Date.now(),
-            ...formValues,
-            date: date,
-            repeat: 'geen',
-            untilDate: '',
-            excludedDates: []
-          });
         } else if (scope === 'following') {
-          if (targetOcc <= existing.date) {
-            state.events[idx] = {
-              ...existing,
-              ...formValues,
-              date: date
-            };
-          } else {
-            const oldUntil = existing.untilDate || '';
-            existing.untilDate = prevDayISO(targetOcc);
-            state.events.push({
-              id: 'ev_' + Date.now(),
-              ...formValues,
-              date: date,
-              untilDate: oldUntil,
-              excludedDates: []
+          // Pas deze rij en alle volgende rijen in dezelfde reeks aan
+          if (existing.seriesId) {
+            state.events = state.events.map(ev => {
+              if (ev.seriesId === existing.seriesId && ev.date >= targetDate) {
+                return {
+                  ...ev,
+                  title: formValues.title,
+                  allDay: formValues.allDay,
+                  startTime: formValues.startTime,
+                  endTime: formValues.endTime,
+                  categoryId: formValues.categoryId,
+                  notes: formValues.notes
+                };
+              }
+              return ev;
             });
+          } else {
+            state.events[idx] = { ...existing, ...formValues };
+          }
+        } else if (scope === 'all') {
+          // Pas alle rijen in dezelfde reeks aan
+          if (existing.seriesId) {
+            state.events = state.events.map(ev => {
+              if (ev.seriesId === existing.seriesId) {
+                return {
+                  ...ev,
+                  title: formValues.title,
+                  allDay: formValues.allDay,
+                  startTime: formValues.startTime,
+                  endTime: formValues.endTime,
+                  categoryId: formValues.categoryId,
+                  notes: formValues.notes
+                };
+              }
+              return ev;
+            });
+          } else {
+            state.events[idx] = { ...existing, ...formValues };
           }
         }
         saveState();
@@ -1826,9 +1955,13 @@
       const idx = state.events.findIndex(e => e.id === id);
       if (idx === -1) return;
       const existing = state.events[idx];
-      const isRecurring = existing.repeat && existing.repeat !== 'geen';
 
-      if (!isRecurring) {
+      const sameSeriesItems = existing.seriesId
+        ? state.events.filter(e => e.seriesId === existing.seriesId)
+        : [existing];
+      const isPartOfSeries = sameSeriesItems.length > 1 || (existing.repeat && existing.repeat !== 'geen');
+
+      if (!isPartOfSeries) {
         if (confirm('Deze afspraak verwijderen?')) {
           state.events = state.events.filter(e => e.id !== id);
           saveState();
@@ -1840,19 +1973,20 @@
 
       closeModal('eventModal');
       askRecurrenceScope('Herhalende afspraak verwijderen', (scope) => {
-        const targetOcc = occDate || existing.date;
-        if (scope === 'all') {
+        const targetDate = occDate || existing.date;
+        if (scope === 'this') {
           state.events = state.events.filter(e => e.id !== id);
-        } else if (scope === 'this') {
-          if (!Array.isArray(existing.excludedDates)) existing.excludedDates = [];
-          if (!existing.excludedDates.includes(targetOcc)) {
-            existing.excludedDates.push(targetOcc);
-          }
         } else if (scope === 'following') {
-          if (targetOcc <= existing.date) {
-            state.events = state.events.filter(e => e.id !== id);
+          if (existing.seriesId) {
+            state.events = state.events.filter(e => !(e.seriesId === existing.seriesId && e.date >= targetDate));
           } else {
-            existing.untilDate = prevDayISO(targetOcc);
+            state.events = state.events.filter(e => e.id !== id);
+          }
+        } else if (scope === 'all') {
+          if (existing.seriesId) {
+            state.events = state.events.filter(e => e.seriesId !== existing.seriesId);
+          } else {
+            state.events = state.events.filter(e => e.id !== id);
           }
         }
         saveState();
@@ -1868,13 +2002,17 @@
         const cat = state.categories.find(c => c.id === ev.categoryId);
         if (cat && !cat.visible) return false;
 
-        if (Array.isArray(ev.excludedDates) && ev.excludedDates.includes(tStr)) return false;
-        if (ev.untilDate && tStr > ev.untilDate) return false;
+        // Als de afspraak al per dag als losse rij in de Sheet staat (via seriesId), match direct op datum
+        if (ev.seriesId) {
+          return ev.date === tStr;
+        }
 
+        if (ev.date === tStr) return true;
+
+        // Achterwaartse compatibiliteit voor oude rijen zonder seriesId
         const [y, m, d] = ev.date.split('-').map(Number);
         const sMidnight = new Date(y, m - 1, d);
         if (tMidnight < sMidnight) return false;
-        if (ev.date === tStr) return true;
 
         const diffDays = Math.round((tMidnight - sMidnight) / (1000 * 60 * 60 * 24));
         const dow = tMidnight.getDay();
@@ -1889,7 +2027,7 @@
           case 'jaarlijks': return tMidnight.getDate() === sMidnight.getDate() && tMidnight.getMonth() === sMidnight.getMonth();
           default: return false;
         }
-      }).sort((a, b) => (b.allDay - a.allDay) || a.startTime.localeCompare(b.startTime));
+      }).sort((a, b) => (b.allDay - a.allDay) || cleanTimeStr(a.startTime).localeCompare(cleanTimeStr(b.startTime)));
     }
 
     /* Modules Rendering */
@@ -1968,7 +2106,8 @@
               <div class="day-num">${cellDate.getDate()}</div>
               ${dayEvents.map(ev => {
                 const cat = state.categories.find(c => c.id === ev.categoryId) || { color: '#1a73e8' };
-                const timePrefix = ev.allDay ? '' : `${ev.startTime} `;
+                const cleanStart = cleanTimeStr(ev.startTime);
+                const timePrefix = (ev.allDay || !cleanStart) ? '' : `${cleanStart} `;
                 const vochtBar = isVochtEvent(ev) ? buildInlinePillProgressHtml(cStr) : '';
                 return `
                   <div class="event-pill ${ev.allDay ? 'all-day' : ''}" style="background:${cat.color};" data-evid="${ev.id}" data-celldate="${cStr}">
@@ -1997,7 +2136,7 @@
                 <div class="agenda-events-col">
                   ${evs.map(ev => {
                     const cat = state.categories.find(c => c.id === ev.categoryId) || { color: '#1a73e8', name: '' };
-                    const timeStr = ev.allDay ? 'Hele dag' : `${ev.startTime} - ${ev.endTime}`;
+                    const timeStr = ev.allDay ? 'Hele dag' : `${cleanTimeStr(ev.startTime)} - ${cleanTimeStr(ev.endTime)}`;
                     const vochtBar = isVochtEvent(ev) ? buildInlinePillProgressHtml(dStr) : '';
                     return `
                       <div class="event-pill" style="background:${cat.color};padding:8px 12px;font-size:14px;" data-evid="${ev.id}" data-celldate="${dStr}">
