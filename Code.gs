@@ -48,6 +48,9 @@ function handleApiRequest(action, payload) {
       case 'slaRitOp':
         result = slaRitOp(payload);
         break;
+      case 'verwijderRit':
+        result = verwijderRit(payload.id);
+        break;
       default:
         throw new Error('Onbekende actie: ' + action);
     }
@@ -93,7 +96,7 @@ function ensureSheetsExist() {
     vervoerSheet = ss.insertSheet(SHEET_NAMES.VERVOER);
     vervoerSheet.appendRow([
       'id', 'datum', 'bedrijf', 'vervoerder', 'vanNaar',
-      'startTijd', 'tussenstops', 'stopTijd', 'aangemaaktOp'
+      'startTijd', 'tussenstops', 'stopTijd', 'kenteken', 'aangemaaktOp'
     ]);
   }
 
@@ -156,7 +159,8 @@ function getInitialData() {
       vanNaar: String(r[4] || ''),
       startTijd: formatTimeStr(r[5], tz),
       tussenstops: String(r[6] || ''),
-      stopTijd: formatTimeStr(r[7], tz)
+      stopTijd: formatTimeStr(r[7], tz),
+      kenteken: String(r[8] || '')
     });
   }
 
@@ -414,13 +418,27 @@ function slaRitOp(rit) {
     vanNaar: String(rit.vanNaar || '').trim(),
     startTijd: String(rit.startTijd || '').trim(),
     tussenstops: String(rit.tussenstops || '').trim(),
-    stopTijd: String(rit.stopTijd || '').trim()
+    stopTijd: String(rit.stopTijd || '').trim(),
+    kenteken: String(rit.kenteken || '').trim().toUpperCase()
   };
 
   sheet.appendRow([
     row.id, row.datum, row.bedrijf, row.vervoerder, row.vanNaar,
-    row.startTijd, row.tussenstops, row.stopTijd, aangemaaktOp
+    row.startTijd, row.tussenstops, row.stopTijd, row.kenteken, aangemaaktOp
   ]);
   SpreadsheetApp.flush();
   return row;
+}
+
+function verwijderRit(id) {
+  const sheet = getTargetSpreadsheet().getSheetByName(SHEET_NAMES.VERVOER);
+  const values = sheet.getDataRange().getValues();
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][0]) === String(id)) {
+      sheet.deleteRow(i + 1);
+      SpreadsheetApp.flush();
+      return { ok: true };
+    }
+  }
+  return { ok: false };
 }

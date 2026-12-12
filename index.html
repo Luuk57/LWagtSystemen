@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>L. Wagt — Agenda & Modules</title>
+  <title>L. Wagt — Agenda, Vocht &amp; Vervoer</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -405,10 +405,10 @@
 
     .field input, .field select, .field textarea {
       width: 100%;
-      padding: 9px 11px;
+      padding: 10px 12px;
       border: 1px solid #d1d5db;
       border-radius: 8px;
-      font-size: 14px;
+      font-size: 15px;
       background: #fff;
     }
 
@@ -417,8 +417,9 @@
       color: #fff;
       border: none;
       border-radius: 8px;
-      padding: 10px 16px;
+      padding: 11px 16px;
       font-weight: 700;
+      font-size: 14px;
       cursor: pointer;
     }
 
@@ -427,8 +428,9 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 9px 14px;
+      padding: 10px 14px;
       font-weight: 600;
+      font-size: 14px;
       cursor: pointer;
     }
 
@@ -507,7 +509,8 @@
       gap: 8px;
     }
 
-    .vpos-top {
+    /* POS knoppen en stijl (gedeeld door Vocht en Vervoer) */
+    .pos-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -516,9 +519,9 @@
       margin-bottom: 10px;
     }
 
-    .vpos-title { font-size: 18px; font-weight: 800; }
+    .pos-title { font-size: 18px; font-weight: 800; }
 
-    .vpos-badge {
+    .pos-badge {
       font-size: 14px;
       font-weight: 800;
       padding: 4px 10px;
@@ -542,7 +545,7 @@
       transition: width 0.2s ease;
     }
 
-    .vpos-sub {
+    .pos-sub {
       margin-top: 8px;
       font-size: 13px;
       font-weight: 600;
@@ -553,23 +556,24 @@
       gap: 8px;
     }
 
-    .vpos-label {
+    .pos-label {
       font-size: 12px;
       font-weight: 800;
       color: var(--muted);
       letter-spacing: 0.04em;
-      margin: 0 0 8px;
+      margin: 14px 0 8px;
     }
+    .pos-label:first-child { margin-top: 0; }
 
-    .vpos-drinks {
+    .pos-tile-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
       gap: 8px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
-    .vpos-drink-btn {
-      padding: 12px 10px;
+    .pos-tile-btn {
+      padding: 13px 10px;
       border-radius: 10px;
       border: 2px solid #d1d5db;
       background: #f9fafb;
@@ -579,9 +583,21 @@
       cursor: pointer;
     }
 
-    .vpos-drink-btn.active {
+    .pos-tile-btn.active {
       background: var(--primary);
       border-color: var(--primary);
+      color: #fff;
+    }
+
+    .pos-tile-btn.taxi-active {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+      color: #fff;
+    }
+
+    .pos-tile-btn.prive-active {
+      background: #ca8a04;
+      border-color: #ca8a04;
       color: #fff;
     }
 
@@ -603,22 +619,41 @@
       cursor: pointer;
     }
 
-    .vpos-custom {
+    .pos-row-inline {
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
       align-items: center;
     }
 
-    .vpos-input {
+    .pos-input {
       flex: 1;
       min-width: 160px;
-      max-width: 240px;
-      padding: 12px 14px;
+      padding: 11px 13px;
       border: 2px solid #d1d5db;
       border-radius: 10px;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
+      background: #fff;
+    }
+
+    .plate-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.05em;
+    }
+    .plate-taxi {
+      background: #dbeafe;
+      color: #1e40af;
+      border: 1px solid #93c5fd;
+    }
+    .plate-prive {
+      background: #fef08a;
+      color: #854d0e;
+      border: 1px solid #fde047;
     }
 
     table { width: 100%; border-collapse: collapse; }
@@ -632,7 +667,7 @@
       <div class="sidebar-top">
         <div class="brand">
           <span class="brand-badge">LW</span>
-          <span id="sidebarBrandTitle">Agenda</span>
+          <span id="sidebarBrandTitle">L. Wagt</span>
         </div>
         <button class="icon-btn" onclick="toggleSidebar()" title="Zijmenu inklappen">✕</button>
       </div>
@@ -674,7 +709,7 @@
           <span>▾</span>
         </button>
         <div id="sub-vervoer" class="submenu">
-          <button class="sub-item" id="sub-vervoer-rit" onclick="openModule('vervoer_rit')">Rit Registreren</button>
+          <button class="sub-item" id="sub-vervoer-rit" onclick="openModule('vervoer_rit')">Snelle Rit (POS)</button>
           <button class="sub-item" id="sub-vervoer-overzicht" onclick="openModule('vervoer_overzicht')">Rittenoverzicht</button>
         </div>
 
@@ -724,6 +759,7 @@
       </header>
 
       <main class="content-container">
+        <!-- MODULE 1: AGENDA -->
         <section id="view-agenda" class="module-view">
           <div id="agendaMonthCard" class="card">
             <div class="cal-header">
@@ -823,16 +859,17 @@
           </div>
         </section>
 
+        <!-- MODULE 2: VOCHT POS -->
         <section id="view-vocht" class="module-view" style="display:none;">
           <div id="vochtPosPanel" class="card">
-            <div class="vpos-top">
-              <div id="vposBalans" class="vpos-title">Vochtbalans Vandaag: 0 / 1000 ml</div>
-              <div id="vposPct" class="vpos-badge">0%</div>
+            <div class="pos-top">
+              <div id="vposBalans" class="pos-title">Vochtbalans Vandaag: 0 / 1000 ml</div>
+              <div id="vposPct" class="pos-badge">0%</div>
             </div>
             <div class="vpos-meter-bg">
               <div id="vposBar" class="vpos-meter-fill"></div>
             </div>
-            <div class="vpos-sub">
+            <div class="pos-sub">
               <span id="vposResterend">Resterend: 1000 ml</span>
               <span id="vposActief">Actief drankje: Koffie</span>
             </div>
@@ -843,10 +880,10 @@
           </div>
 
           <div id="vochtPosControls" class="card">
-            <div class="vpos-label">1. KIES DRANKJE OF INNAME</div>
-            <div id="vposDrankGrid" class="vpos-drinks"></div>
+            <div class="pos-label">1. KIES DRANKJE OF INNAME</div>
+            <div id="vposDrankGrid" class="pos-tile-grid"></div>
 
-            <div class="vpos-label">2. TIK OP EEN HOEVEELHEID (DIRECT OPSLAAN)</div>
+            <div class="pos-label">2. TIK OP EEN HOEVEELHEID (DIRECT OPSLAAN)</div>
             <div class="vpos-mls">
               <button type="button" class="vpos-ml-btn" onclick="vposSave(30)">+ 30 ml</button>
               <button type="button" class="vpos-ml-btn" onclick="vposSave(50)">+ 50 ml</button>
@@ -858,12 +895,13 @@
               <button type="button" class="vpos-ml-btn" onclick="vposSave(250)">+ 250 ml</button>
             </div>
 
-            <div class="vpos-label">3. EIGEN AANTAL ML</div>
-            <div class="vpos-custom">
+            <div class="pos-label">3. EIGEN AANTAL ML</div>
+            <div class="pos-row-inline">
               <input
                 type="number"
                 id="vposCustomMl"
-                class="vpos-input"
+                class="pos-input"
+                style="max-width:240px;"
                 placeholder="Bijv. 175"
                 min="1"
                 step="1"
@@ -877,7 +915,7 @@
           </div>
 
           <div id="vochtLogCard" class="card">
-            <div class="vpos-top">
+            <div class="pos-top">
               <h3 style="margin:0;">Vandaag geboekt</h3>
               <button type="button" class="btn-secondary" onclick="refreshAllData()">↻ Verversen</button>
             </div>
@@ -897,14 +935,99 @@
           </div>
         </section>
 
+        <!-- MODULE 3: VERVOER POS -->
         <section id="view-vervoer" class="module-view" style="display:none;">
           <div class="card">
-            <h3>Vervoer</h3>
-            <p style="color:var(--muted);">Registreer ritten of beheer vervoersafspraken in de Agenda.</p>
-            <button class="btn-primary" onclick="openModule('agenda_maand')">Terug naar Agenda</button>
+            <div class="pos-top">
+              <div id="vvPosSummary" class="pos-title">Vervoer — Snelle Rit Registratie</div>
+              <div id="vvActiefBadge" class="pos-badge" style="background:#fef08a;color:#854d0e;">Prive • Luuk</div>
+            </div>
+            <div class="pos-sub">
+              <span id="vvVandaagCount">Ritten vandaag: 0</span>
+              <span>Blauw = Taxi (Comtax / Bluecab) • Geel = Privé (Luuk / Jenny)</span>
+            </div>
+            <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn-primary" onclick="openModule('vervoer_rit')">Snelle Rit (POS)</button>
+              <button type="button" class="btn-secondary" onclick="openModule('vervoer_overzicht')">Rittenoverzicht</button>
+            </div>
+          </div>
+
+          <div id="vervoerPosControls" class="card">
+            <div class="pos-label">1. KIES VERVOERSTYPE (START AAN)</div>
+            <div id="vvBedrijfGrid" class="pos-tile-grid"></div>
+
+            <div class="pos-label">2. KIES VERVOERDER / CHAUFFEUR</div>
+            <div id="vvVervoerderGrid" class="pos-tile-grid"></div>
+
+            <div class="pos-label">3. SNELLE ROUTE (VAN → NAAR)</div>
+            <div id="vvRouteGrid" class="pos-tile-grid"></div>
+
+            <div class="form-grid" style="margin-top:8px;">
+              <div class="field">
+                <label>Datum</label>
+                <input type="date" id="vvDatum" />
+              </div>
+              <div class="field">
+                <label>Van → Naar</label>
+                <input type="text" id="vvVanNaar" placeholder="Bijv. Stadskanaal → Emmen" />
+              </div>
+              <div class="field">
+                <label>Starttijd</label>
+                <div class="pos-row-inline" style="gap:6px;">
+                  <input type="time" id="vvStartTijd" style="flex:1;" />
+                  <button type="button" class="btn-secondary" style="padding:10px 10px;" onclick="setNuTijd('vvStartTijd')">Nu</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>Stoptijd (optioneel)</label>
+                <div class="pos-row-inline" style="gap:6px;">
+                  <input type="time" id="vvStopTijd" style="flex:1;" />
+                  <button type="button" class="btn-secondary" style="padding:10px 10px;" onclick="setNuTijd('vvStopTijd')">Nu</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>Kenteken (wordt automatisch opgemaakt)</label>
+                <input type="text" id="vvKenteken" placeholder="Bijv. 12-AD-12" onblur="formatKentekenInput(this)" />
+              </div>
+              <div class="field">
+                <label>Tussenstops / Opmerking</label>
+                <input type="text" id="vvTussenstops" placeholder="Optioneel" />
+              </div>
+            </div>
+
+            <div style="margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+              <button type="button" class="btn-primary" style="padding:13px 20px;font-size:15px;" onclick="vvSaveRit()">
+                🚗 Rit opslaan in Google Sheet
+              </button>
+              <span id="vvMelding" style="font-size:13px;font-weight:700;color:var(--green);"></span>
+            </div>
+          </div>
+
+          <div id="vervoerLogCard" class="card">
+            <div class="pos-top">
+              <h3 style="margin:0;">Geregistreerde ritten</h3>
+              <button type="button" class="btn-secondary" onclick="refreshAllData()">↻ Verversen</button>
+            </div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Datum</th>
+                    <th>Type</th>
+                    <th>Vervoerder</th>
+                    <th>Route</th>
+                    <th>Tijden</th>
+                    <th>Kenteken</th>
+                    <th>Actie</th>
+                  </tr>
+                </thead>
+                <tbody id="vvTableBody"></tbody>
+              </table>
+            </div>
           </div>
         </section>
 
+        <!-- OVERIGE MODULES -->
         <section id="view-overig" class="module-view" style="display:none;">
           <div class="card">
             <h2 id="overigTitel">Module</h2>
@@ -916,7 +1039,7 @@
     </div>
   </div>
 
-  <!-- Stap 1: Keuze tussen Agenda of Module (bijv. Vocht) -->
+  <!-- Stap 1: Keuze tussen Agenda of Module (Vocht / Vervoer) -->
   <div id="eventChoiceModal" class="modal-backdrop" onclick="if(event.target===this)closeEventModal()">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -1043,6 +1166,14 @@
     ];
 
     const VPOS_DRANKJES = ['Koffie', 'Thee', 'Water', 'Ranja', 'Frisdrank', 'Toetje', 'Waterijsje'];
+    const VV_BEDRIJVEN = ['Prive', 'Comtax', 'Bluecab'];
+    const VV_VERVOERDERS = ['Luuk', 'Jenny', 'Taxi Chauffeur'];
+    const VV_ROUTES = [
+      'Stadskanaal → Emmen',
+      'Emmen → Stadskanaal',
+      'Stadskanaal → Ziekenhuis',
+      'Ziekenhuis → Stadskanaal'
+    ];
 
     let state = {
       vandaag: toLocalIso(new Date()),
@@ -1058,6 +1189,10 @@
     let selectedApptForModal = null;
     let vposDrank = 'Koffie';
     let vposBezig = false;
+
+    let vvBedrijf = 'Prive';
+    let vvVervoerder = 'Luuk';
+    let vvBezig = false;
 
     function getApiUrl() {
       const saved = localStorage.getItem(STORAGE_KEY_API);
@@ -1104,6 +1239,7 @@
       renderCategoryFilters();
       renderCalendar();
       renderVochtModule();
+      renderVervoerModule();
       refreshAllData();
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) {
@@ -1212,11 +1348,17 @@
         setActiveNav('nav-vervoer');
         const viewVv = document.getElementById('view-vervoer');
         if (viewVv) viewVv.style.display = 'block';
-        if (headingEl) headingEl.textContent = 'Vervoer';
+        const isOverzicht = (modKey === 'vervoer_overzicht');
+        if (headingEl) headingEl.textContent = isOverzicht ? 'Vervoer — Rittenoverzicht' : 'Vervoer — Snelle Rit (POS)';
         const subVv = document.getElementById('sub-vervoer');
         if (subVv) subVv.classList.add('open');
-        const subBtn = document.getElementById(modKey === 'vervoer_overzicht' ? 'sub-vervoer-overzicht' : 'sub-vervoer-rit');
+        const subBtn = document.getElementById(isOverzicht ? 'sub-vervoer-overzicht' : 'sub-vervoer-rit');
         if (subBtn) subBtn.classList.add('active');
+        const posControls = document.getElementById('vervoerPosControls');
+        const logCard = document.getElementById('vervoerLogCard');
+        if (posControls) posControls.style.display = isOverzicht ? 'none' : 'block';
+        if (logCard) logCard.style.display = 'block';
+        renderVervoerModule();
       }
     }
 
@@ -1294,6 +1436,10 @@
         if (appDatum && !appDatum.value) {
           appDatum.value = state.vandaag;
         }
+        const vvDatum = document.getElementById('vvDatum');
+        if (vvDatum && !vvDatum.value) {
+          vvDatum.value = state.vandaag;
+        }
         const parts = state.vandaag.split('-');
         state.calYear = Number(parts[0]);
         state.calMonth = Number(parts[1]) - 1;
@@ -1309,6 +1455,7 @@
         renderCalendar();
         renderAgendaTable();
         renderVochtModule();
+        renderVervoerModule();
       } catch (err) {
         const msg = (err && err.message) ? err.message : 'Verbindingsfout';
         if (statusEl) {
@@ -1409,6 +1556,31 @@
           cell.appendChild(vBtn);
         }
 
+        const dagRitten = state.ritten.filter(r => r.datum === iso);
+        if (dagRitten.length > 0 && state.activeCategories.has('Vervoer')) {
+          dagRitten.forEach(rit => {
+            const rBtn = document.createElement('button');
+            rBtn.className = 'ev-pill cat-Vervoer';
+            const tLabel = rit.startTijd ? rit.startTijd + ' ' : '';
+            rBtn.textContent = `🚗 ${tLabel}${rit.bedrijf}: ${rit.vanNaar || rit.vervoerder}`;
+            rBtn.onclick = (ev) => {
+              ev.stopPropagation();
+              openEventChoiceModal({
+                titel: `Rit (${rit.bedrijf} - ${rit.vervoerder})`,
+                datum: iso,
+                startTijd: rit.startTijd || '',
+                eindTijd: rit.stopTijd || '',
+                heleDag: false,
+                categorie: 'Vervoer',
+                herhaling: 'Geen',
+                id: null,
+                serieId: ''
+              });
+            };
+            cell.appendChild(rBtn);
+          });
+        }
+
         const dayApps = state.afspraken.filter(a => a.datum === iso && state.activeCategories.has(a.categorie));
         dayApps.forEach(app => {
           const pill = document.createElement('button');
@@ -1458,6 +1630,17 @@
           openModule('vocht_pos');
         };
         choiceArea.appendChild(btnVocht);
+      }
+
+      if (app.categorie === 'Vervoer') {
+        const btnVervoer = document.createElement('button');
+        btnVervoer.className = 'choice-btn';
+        btnVervoer.textContent = '🚗 Vervoer (Rit POS)';
+        btnVervoer.onclick = () => {
+          closeEventModal();
+          openModule('vervoer_rit');
+        };
+        choiceArea.appendChild(btnVervoer);
       }
 
       document.getElementById('eventChoiceModal').classList.add('open');
@@ -1629,6 +1812,7 @@
       if (found) openEditApptModal(found);
     }
 
+    // ================= VOCHT POS =================
     function renderVochtModule() {
       const drankGrid = document.getElementById('vposDrankGrid');
       if (!drankGrid) return;
@@ -1637,7 +1821,7 @@
       VPOS_DRANKJES.forEach(naam => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'vpos-drink-btn' + (vposDrank === naam ? ' active' : '');
+        btn.className = 'pos-tile-btn' + (vposDrank === naam ? ' active' : '');
         btn.textContent = naam;
         btn.onclick = () => {
           vposDrank = naam;
@@ -1755,6 +1939,195 @@
         refreshAllData();
       } catch (err) {
         vposBezig = false;
+      }
+    }
+
+    // ================= VERVOER POS =================
+    function formatKentekenString(raw) {
+      const clean = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (clean.length !== 6) return String(raw || '').toUpperCase().replace(/\s+/g, '-');
+      // Standaard NL-patronen: XX-99-99, 99-99-XX, 99-XX-99, XX-99-XX, 99-XXX-9, 9-XXX-99, XX-999-X, X-999-XX, XXX-99-X, X-99-XXX
+      const patterns = [
+        /^([A-Z]{2})(\d{2})(\d{2})$/,
+        /^(\d{2})(\d{2})([A-Z]{2})$/,
+        /^(\d{2})([A-Z]{2})(\d{2})$/,
+        /^([A-Z]{2})(\d{2})([A-Z]{2})$/,
+        /^([A-Z]{2})([A-Z]{2})(\d{2})$/,
+        /^(\d{2})([A-Z]{2})([A-Z]{2})$/,
+        /^(\d{2})([A-Z]{3})(\d{1})$/,
+        /^(\d{1})([A-Z]{3})(\d{2})$/,
+        /^([A-Z]{2})(\d{3})([A-Z]{1})$/,
+        /^([A-Z]{1})(\d{3})([A-Z]{2})$/,
+        /^([A-Z]{3})(\d{2})([A-Z]{1})$/,
+        /^([A-Z]{1})(\d{2})([A-Z]{3})$/
+      ];
+      for (const re of patterns) {
+        const m = clean.match(re);
+        if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+      }
+      return clean;
+    }
+
+    function formatKentekenInput(el) {
+      if (el) el.value = formatKentekenString(el.value);
+    }
+
+    function setNuTijd(inputId) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      const nu = new Date();
+      el.value = String(nu.getHours()).padStart(2, '0') + ':' + String(nu.getMinutes()).padStart(2, '0');
+    }
+
+    function renderVervoerModule() {
+      const bedrijfGrid = document.getElementById('vvBedrijfGrid');
+      if (!bedrijfGrid) return;
+
+      bedrijfGrid.innerHTML = '';
+      VV_BEDRIJVEN.forEach(b => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isPrive = (b === 'Prive');
+        const activeClass = (vvBedrijf === b) ? (isPrive ? ' prive-active' : ' taxi-active') : '';
+        btn.className = 'pos-tile-btn' + activeClass;
+        btn.textContent = b;
+        btn.onclick = () => {
+          vvBedrijf = b;
+          if (b === 'Prive' && vvVervoerder === 'Taxi Chauffeur') vvVervoerder = 'Luuk';
+          if (b !== 'Prive' && (vvVervoerder === 'Luuk' || vvVervoerder === 'Jenny')) vvVervoerder = 'Taxi Chauffeur';
+          renderVervoerModule();
+        };
+        bedrijfGrid.appendChild(btn);
+      });
+
+      const vervoerderGrid = document.getElementById('vvVervoerderGrid');
+      if (vervoerderGrid) {
+        vervoerderGrid.innerHTML = '';
+        VV_VERVOERDERS.forEach(v => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isPrivePersoon = (v === 'Luuk' || v === 'Jenny');
+          const activeClass = (vvVervoerder === v) ? (isPrivePersoon ? ' prive-active' : ' taxi-active') : '';
+          btn.className = 'pos-tile-btn' + activeClass;
+          btn.textContent = v;
+          btn.onclick = () => {
+            vvVervoerder = v;
+            if (isPrivePersoon) vvBedrijf = 'Prive';
+            else if (vvBedrijf === 'Prive') vvBedrijf = 'Comtax';
+            renderVervoerModule();
+          };
+          vervoerderGrid.appendChild(btn);
+        });
+      }
+
+      const routeGrid = document.getElementById('vvRouteGrid');
+      if (routeGrid) {
+        routeGrid.innerHTML = '';
+        VV_ROUTES.forEach(route => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'pos-tile-btn';
+          btn.textContent = route;
+          btn.onclick = () => {
+            const inp = document.getElementById('vvVanNaar');
+            if (inp) inp.value = route;
+            const startInp = document.getElementById('vvStartTijd');
+            if (startInp && !startInp.value) setNuTijd('vvStartTijd');
+          };
+          routeGrid.appendChild(btn);
+        });
+      }
+
+      const isPriveMode = (vvBedrijf === 'Prive' || vvVervoerder === 'Luuk' || vvVervoerder === 'Jenny');
+      const badge = document.getElementById('vvActiefBadge');
+      if (badge) {
+        badge.textContent = `${vvBedrijf} • ${vvVervoerder}`;
+        badge.style.background = isPriveMode ? '#fef08a' : '#dbeafe';
+        badge.style.color = isPriveMode ? '#854d0e' : '#1e40af';
+      }
+
+      const rittenVandaag = (state.ritten || []).filter(r => r.datum === state.vandaag);
+      const countEl = document.getElementById('vvVandaagCount');
+      if (countEl) countEl.textContent = `Ritten vandaag: ${rittenVandaag.length}`;
+
+      const tbody = document.getElementById('vvTableBody');
+      if (tbody) {
+        tbody.innerHTML = '';
+        if (!state.ritten || !state.ritten.length) {
+          tbody.innerHTML = '<tr><td colspan="7" style="color:#6b7280;">Nog geen ritten geregistreerd.</td></tr>';
+        } else {
+          state.ritten.slice().reverse().slice(0, 40).forEach(rit => {
+            const isPriveRit = (rit.bedrijf === 'Prive' || rit.vervoerder === 'Luuk' || rit.vervoerder === 'Jenny');
+            const plateCls = isPriveRit ? 'plate-badge plate-prive' : 'plate-badge plate-taxi';
+            const tijden = [rit.startTijd, rit.stopTijd].filter(Boolean).join(' - ') || '-';
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td>${escapeHtml(rit.datum)}</td>
+              <td><span class="${plateCls}">${escapeHtml(rit.bedrijf)}</span></td>
+              <td><strong>${escapeHtml(rit.vervoerder)}</strong></td>
+              <td>${escapeHtml(rit.vanNaar || '-')}</td>
+              <td>${escapeHtml(tijden)}</td>
+              <td>${rit.kenteken ? `<span class="${plateCls}">${escapeHtml(rit.kenteken)}</span>` : '-'}</td>
+              <td><button type="button" class="btn-danger" onclick="vvDeleteRit('${rit.id}')">Wis</button></td>
+            `;
+            tbody.appendChild(tr);
+          });
+        }
+      }
+    }
+
+    async function vvSaveRit() {
+      if (vvBezig) return;
+      vvBezig = true;
+      const msgEl = document.getElementById('vvMelding');
+      if (msgEl) {
+        msgEl.style.color = 'var(--primary)';
+        msgEl.textContent = 'Rit opslaan in Google Sheet...';
+      }
+
+      const kentekenEl = document.getElementById('vvKenteken');
+      const kentekenFormatted = formatKentekenString(kentekenEl ? kentekenEl.value : '');
+      if (kentekenEl) kentekenEl.value = kentekenFormatted;
+
+      const payload = {
+        datum: document.getElementById('vvDatum').value || state.vandaag,
+        bedrijf: vvBedrijf,
+        vervoerder: vvVervoerder,
+        vanNaar: document.getElementById('vvVanNaar').value.trim(),
+        startTijd: document.getElementById('vvStartTijd').value,
+        tussenstops: document.getElementById('vvTussenstops').value.trim(),
+        stopTijd: document.getElementById('vvStopTijd').value,
+        kenteken: kentekenFormatted
+      };
+
+      try {
+        await apiCall('slaRitOp', payload);
+        vvBezig = false;
+        if (msgEl) {
+          msgEl.style.color = 'var(--green)';
+          msgEl.textContent = `Opgeslagen: ${vvBedrijf} (${vvVervoerder})`;
+        }
+        document.getElementById('vvVanNaar').value = '';
+        document.getElementById('vvTussenstops').value = '';
+        refreshAllData();
+      } catch (err) {
+        vvBezig = false;
+        if (msgEl) {
+          msgEl.style.color = 'var(--red)';
+          msgEl.textContent = (err && err.message) ? err.message : 'Opslaan mislukt';
+        }
+      }
+    }
+
+    async function vvDeleteRit(id) {
+      if (!id || vvBezig) return;
+      vvBezig = true;
+      try {
+        await apiCall('verwijderRit', { id });
+        vvBezig = false;
+        refreshAllData();
+      } catch (err) {
+        vvBezig = false;
       }
     }
 
