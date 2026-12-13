@@ -323,7 +323,7 @@
     <div style="font-size: 15px; font-weight: 700;">Vocht Monitor</div>
     <div class="sync-badge">
       <span class="sync-dot" id="sync-dot"></span>
-      <span id="sync-text">lw_data/Vocht</span>
+      <span id="sync-text">Sheet: Vocht</span>
     </div>
   </div>
 
@@ -391,11 +391,7 @@
   </div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import {
-      getDatabase, ref, push, remove, onValue
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-    import { firebaseConfig } from "./firebase-config.js";
+    import { sheetList, sheetAdd, sheetDelete } from "./sheet-config.js";
 
     if (localStorage.getItem("lwagt_dark") === "true") {
       document.body.classList.add("dark-mode");
@@ -418,12 +414,14 @@
 
     let selectedItem = "Koffie";
     let selectedMl = 125;
-    let entries = JSON.parse(localStorage.getItem("lwagt_vocht_rtdb_cache")) || [];
+    let entries = JSON.parse(localStorage.getItem("lwagt_vocht_sheet_cache")) || [];
 
     const itemTilesEl = document.getElementById("item-tiles");
     const mlTilesEl = document.getElementById("ml-tiles");
     const customMlEl = document.getElementById("custom-ml");
     const saveLabelEl = document.getElementById("save-btn-label");
+    const syncDot = document.getElementById("sync-dot");
+    const syncText = document.getElementById("sync-text");
 
     function updateButtonLabel() {
       const customVal = parseInt(customMlEl.value, 10);
@@ -476,8 +474,9 @@
       return "var(--status-green)";
     }
 
-    function formatDateTime(ts) {
-      const d = new Date(ts);
+    function formatDateTime(entry) {
+      if (entry.datum && entry.tijd) return `${entry.datum} • ${entry.tijd}`;
+      const d = new Date(Number(entry.timestamp || Date.now()));
       const dag = d.toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short" });
       const tijd = d.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
       return `${dag} • ${tijd}`;
@@ -492,7 +491,7 @@
       let sum48h = 0;
 
       entries.forEach(e => {
-        const ts = e.timestamp || 0;
+        const ts = Number(e.timestamp || 0);
         const ml = Number(e.ml) || 0;
         if (ts >= startToday.getTime()) sumToday += ml;
         if (ts >= startYesterday.getTime()) sum48h += ml;
@@ -525,7 +524,7 @@
       logListEl.innerHTML = "";
 
       if (entries.length === 0) {
-        logListEl.innerHTML = '<div style="color:var(--text-secondary); font-size:14px;">Nog geen vochtinname in lw_data/Vocht.</div>';
+        logListEl.innerHTML = '<div style="color:var(--text-secondary); font-size:14px;">Nog geen vochtinname in Sheet: Vocht.</div>';
         return;
       }
 
@@ -534,8 +533,8 @@
         row.className = "log-item";
         row.innerHTML = `
           <div class="log-left">
-            <span class="log-item-title">${entry.item}</span>
-            <span class="log-item-time">${formatDateTime(entry.timestamp)}</span>
+            <span class="log-item-title">${entry.product || entry.item || "Vocht"}</span>
+            <span class="log-item-time">${formatDateTime(entry)}</span>
           </div>
           <div class="log-right">
             <span class="log-ml-badge">+${entry.ml} ml</span>
@@ -548,34 +547,20 @@
       });
     }
 
-    let db = null;
-    let vochtRef = null;
-    const syncDot = document.getElementById("sync-dot");
-    const syncText = document.getElementById("sync-text");
-
-    try {
-      const app = initializeApp(firebaseConfig);
-      db = getDatabase(app);
-      vochtRef = ref(db, "lw_data/Vocht");
-
-      onValue(vochtRef, (snapshot) => {
-        const raw = snapshot.val();
-        entries = raw
-          ? Object.entries(raw).map(([id, val]) => ({ id, ...val })).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
-          : [];
-        localStorage.setItem("lwagt_vocht_rtdb_cache", JSON.stringify(entries));
-        syncDot.classList.remove("offline");
-        syncText.textContent = "lw_data/Vocht • Live";
-        renderDashboard();
-      }, () => {
-        syncDot.classList.add("offline");
-        syncText.textContent = "Offline cache";
-        renderDashboard();
-      });
-    } catch (err) {
-      syncDot.classList.add("offline");
-      syncText.textContent = "Lokale modus";
+    async function loadVocht() {
       renderDashboard();
+      try {
+        const rows = await sheetList("Vocht");
+        entries = rows;
+        localStorage.setItem("lwagt_vocht_sheet_cache", JSON.stringify(rows));
+        syncDot.classList.remove("offline");
+        syncText.textContent = "Sheet: Vocht • Live";
+        renderDashboard();
+      } catch (err) {
+        syncDot.classList.add("offline");
+        syncText.textContent = "Sheet URL / Cache";
+        renderDashboard();
+      }
     }
 
     window.addVochtEntry = async function () {
@@ -583,38 +568,50 @@
       const ml = (!isNaN(customVal) && customVal > 0) ? customVal : selectedMl;
       if (!ml || ml <= 0) return;
 
+      const now = new Date();
       const payload = {
-        item: selectedItem,
+        id: "vc_" + now.getTime(),
+        datum: now.toISOString().slice(0, 10),
+        tijd: now.toTimeString().slice(0, 5),
+        product: selectedItem,
         ml: ml,
-        timestamp: Date.now()
+        timestamp: now.getTime()
       };
 
       customMlEl.value = "";
       renderTiles();
       updateButtonLabel();
 
-      if (vochtRef) {
-        await push(vochtRef, payload);
-      } else {
-        entries.unshift({ id: String(Date.now()), ...payload });
-        localStorage.setItem("lwagt_vocht_rtdb_cache", JSON.stringify(entries));
-        renderDashboard();
+      entries.unshift(payload);
+      localStorage.setItem("lwagt_vocht_sheet_cache", JSON.stringify(entries));
+      renderDashboard();
+
+      try {
+        await sheetAdd("Vocht", payload);
+        await loadVocht();
+      } catch (err) {
+        syncDot.classList.add("offline");
+        syncText.textContent = "Lokale cache";
       }
     };
 
     window.deleteVochtEntry = async function (id) {
-      if (db && id) {
-        await remove(ref(db, `lw_data/Vocht/${id}`));
-      } else {
-        entries = entries.filter(e => String(e.id) !== String(id));
-        localStorage.setItem("lwagt_vocht_rtdb_cache", JSON.stringify(entries));
-        renderDashboard();
+      entries = entries.filter(e => String(e.id) !== String(id));
+      localStorage.setItem("lwagt_vocht_sheet_cache", JSON.stringify(entries));
+      renderDashboard();
+
+      try {
+        await sheetDelete("Vocht", id);
+        await loadVocht();
+      } catch (err) {
+        syncDot.classList.add("offline");
+        syncText.textContent = "Lokale cache";
       }
     };
 
     renderTiles();
     updateButtonLabel();
-    renderDashboard();
+    loadVocht();
   </script>
 </body>
 </html>
