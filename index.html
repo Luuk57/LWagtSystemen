@@ -931,7 +931,7 @@
           <div class="grid-3">
             <div>
               <label for="vervDate">Datum</label>
-              <input type="date" id="vervDate" onchange="renderVervoer()" />
+              <input type="date" id="vervDate" onchange="onVervDateChange()" />
             </div>
 
             <div>
@@ -940,6 +940,15 @@
               <div id="vervAfspraakNieuwWrap" style="display:none;margin-top:8px;">
                 <input id="vervAfspraakNieuw" placeholder="Bijv. Ziekenhuis / Dialyse / Familie..." />
               </div>
+            </div>
+
+            <div>
+              <label for="vervAfspraakTijd">Afspraak tijd (uit Agenda)</label>
+              <input type="time" id="vervAfspraakTijd" />
+              <div id="vervAgendaMatchWrap" style="display:none;margin-top:6px;">
+                <select id="vervAgendaMatchSelect" onchange="onVervAgendaMatchChange()"></select>
+              </div>
+              <div id="vervAgendaHint" style="font-size:0.78rem;color:var(--g-muted);margin-top:4px;"></div>
             </div>
 
             <div>
@@ -1019,6 +1028,7 @@
                 <tr>
                   <th>Datum</th>
                   <th>Afspraak</th>
+                  <th>Afspraak tijd</th>
                   <th>Vertrek</th>
                   <th>Stop</th>
                   <th>Tussenstop</th>
@@ -1275,11 +1285,12 @@
         const list = showAll ? (DB.Vervoer || []).slice(0, 50) : (DB.Vervoer || []).filter(r => val(r.Datum) === d);
         title = 'Vervoer — Rittenoverzicht';
         subtitle = showAll ? 'Recente ritten' : `Datum: ${d}`;
-        headers = ['Datum', 'Afspraak', 'Vertrek', 'Stop', 'Tussenstop tijd', 'Tussenstop locatie', 'Vervoer / Chauffeur / Kenteken'];
+        headers = ['Datum', 'Afspraak', 'Afspraak tijd', 'Vertrek', 'Stop', 'Tussenstop tijd', 'Tussenstop locatie', 'Vervoer / Chauffeur / Kenteken'];
         rowsHtml = list.map(r => `
           <tr>
             <td>${esc(val(r.Datum))}</td>
             <td><strong>${esc(val(r.Afspraak) || val(r.Route))}</strong></td>
+            <td>${esc(val(r.AfspraakTijd))}</td>
             <td>${esc(val(r.Vertrek) || val(r.Tijd))}</td>
             <td>${esc(val(r.Stop))}</td>
             <td>${esc(val(r.TussenstopTijd))}</td>
@@ -1419,6 +1430,7 @@
 
       refreshVochtDropdowns();
       refreshVervoerDropdowns();
+      syncAfspraakTijdFromAgenda(today, false);
       setStatus('Verbinden met Firebase...', true);
 
       db.ref('lw_data/Settings/deviceMode').on('value', snap => {
@@ -1433,6 +1445,7 @@
         DB.Agenda = Object.values(raw).sort((a, b) => val(b.Datum).localeCompare(val(a.Datum)));
         setStatus('Live • lwsysteen', false);
         renderAgenda();
+        syncAfspraakTijdFromAgenda(document.getElementById('vervDate').value || todayStr(), false);
       }, err => {
         setStatus('Firebase fout: ' + err.message, true);
       });
@@ -1489,6 +1502,7 @@
       } else if (sec === 'vervoer') {
         if (!document.getElementById('vervDate').value) document.getElementById('vervDate').value = todayStr();
         refreshVervoerDropdowns();
+        syncAfspraakTijdFromAgenda(document.getElementById('vervDate').value, true);
         renderVervoer();
       }
       closePhoneNav();
@@ -1607,6 +1621,7 @@
       } else if (cat === 'Vervoer') {
         document.getElementById('vervDate').value = targetDate;
         document.getElementById('vervShowAll').checked = false;
+        syncAfspraakTijdFromAgenda(targetDate, true);
         switchSection('vervoer');
       }
     }
@@ -2231,14 +2246,83 @@
       }).join('') || '<tr><td colspan="4" style="color:var(--g-muted);">Nog geen voeding geregistreerd op deze dag.</td></tr>';
     }
 
-    /* ---------------- VERVOER (+ INLINE BEWERKEN) ---------------- */
+    /* ---------------- VERVOER + AFSPRAak TIJD UIT AGENDA (+ INLINE BEWERKEN) ---------------- */
     function setVervVertrekNow() { document.getElementById('vervVertrek').value = nowTimeStr(); }
     function setVervStopNow() { document.getElementById('vervStop').value = nowTimeStr(); }
+
+    function getAgendaItemsForDate(dStr) {
+      return (DB.Agenda || [])
+        .filter(r => val(r.Datum) === dStr)
+        .sort((a, b) => val(a.StartTijd).localeCompare(val(b.StartTijd)));
+    }
+
+    function syncAfspraakTijdFromAgenda(dStr, overwriteTime = true) {
+      const tijdEl = document.getElementById('vervAfspraakTijd');
+      const matchWrap = document.getElementById('vervAgendaMatchWrap');
+      const matchSel = document.getElementById('vervAgendaMatchSelect');
+      const hintEl = document.getElementById('vervAgendaHint');
+      const afSel = document.getElementById('vervAfspraakSelect');
+
+      const items = getAgendaItemsForDate(dStr);
+
+      if (!items.length) {
+        matchWrap.style.display = 'none';
+        matchSel.innerHTML = '';
+        hintEl.textContent = 'Geen agendapunten gevonden op deze datum.';
+        if (overwriteTime) tijdEl.value = '';
+        return;
+      }
+
+      const afSelVal = afSel ? afSel.value : '';
+      const matchedByAfspraak = afSelVal && afSelVal !== '__NIEUW__'
+        ? items.find(it => val(it.Titel).toLowerCase() === afSelVal.toLowerCase())
+        : null;
+
+      const chosen = matchedByAfspraak || items[0];
+      if (overwriteTime || !tijdEl.value) {
+        tijdEl.value = val(chosen.StartTijd);
+      }
+
+      if (items.length > 1) {
+        matchWrap.style.display = 'block';
+        matchSel.innerHTML = items.map((it, idx) =>
+          `<option value="${esc(val(it.StartTijd))}" ${it === chosen ? 'selected' : ''}>${esc(val(it.StartTijd, '--:--'))} — ${esc(val(it.Titel, 'Afspraak'))}</option>`
+        ).join('');
+      } else {
+        matchWrap.style.display = 'none';
+        matchSel.innerHTML = '';
+      }
+
+      hintEl.textContent = `Agenda: ${val(chosen.StartTijd)} (${val(chosen.Titel)})`;
+    }
+
+    function onVervDateChange() {
+      const dStr = document.getElementById('vervDate').value || todayStr();
+      syncAfspraakTijdFromAgenda(dStr, true);
+      renderVervoer();
+    }
+
+    function onVervAgendaMatchChange() {
+      const sel = document.getElementById('vervAgendaMatchSelect');
+      if (sel && sel.value) {
+        document.getElementById('vervAfspraakTijd').value = sel.value;
+      }
+    }
 
     function onVervAfspraakChange() {
       const sel = document.getElementById('vervAfspraakSelect');
       document.getElementById('vervAfspraakNieuwWrap').style.display = sel.value === '__NIEUW__' ? 'block' : 'none';
-      if (sel.value === '__NIEUW__') document.getElementById('vervAfspraakNieuw').focus();
+      if (sel.value === '__NIEUW__') {
+        document.getElementById('vervAfspraakNieuw').focus();
+      } else if (sel.value) {
+        const dStr = document.getElementById('vervDate').value || todayStr();
+        const items = getAgendaItemsForDate(dStr);
+        const hit = items.find(it => val(it.Titel).toLowerCase() === sel.value.toLowerCase());
+        if (hit && val(hit.StartTijd)) {
+          document.getElementById('vervAfspraakTijd').value = val(hit.StartTijd);
+          document.getElementById('vervAgendaHint').textContent = `Agenda: ${val(hit.StartTijd)} (${val(hit.Titel)})`;
+        }
+      }
     }
 
     function onVervChauffeurChange() {
@@ -2299,6 +2383,7 @@
       const datum = document.getElementById('vervDate').value || todayStr();
       const afSel = document.getElementById('vervAfspraakSelect');
       const afspraak = afSel.value === '__NIEUW__' ? document.getElementById('vervAfspraakNieuw').value.trim() : afSel.value;
+      const afspraakTijd = document.getElementById('vervAfspraakTijd').value;
       const vertrek = document.getElementById('vervVertrek').value;
       const stop = document.getElementById('vervStop').value;
       const tussenstopTijd = document.getElementById('vervTussenstopTijd').value;
@@ -2319,6 +2404,7 @@
         ID: id,
         Datum: datum,
         Afspraak: afspraak,
+        AfspraakTijd: afspraakTijd,
         Vertrek: vertrek,
         Stop: stop,
         TussenstopTijd: tussenstopTijd,
@@ -2340,6 +2426,7 @@
         onVervAfspraakChange();
         onVervChauffeurChange();
         onVervKentekenChange();
+        syncAfspraakTijdFromAgenda(datum, true);
         setStatus('Live • lwsysteen', false);
       }).catch(err => {
         setStatus('Fout bij opslaan: ' + err.message, true);
@@ -2349,6 +2436,7 @@
     function saveInlineVervoer(id) {
       const datum = document.getElementById(`edVervDatum_${id}`).value;
       const afspraak = document.getElementById(`edVervAfspraak_${id}`).value.trim();
+      const afspraakTijd = document.getElementById(`edVervAfTijd_${id}`).value;
       const vertrek = document.getElementById(`edVervVertrek_${id}`).value;
       const stop = document.getElementById(`edVervStop_${id}`).value;
       const tussenstopTijd = document.getElementById(`edVervTsTijd_${id}`).value;
@@ -2360,6 +2448,7 @@
       db.ref('lw_data/Vervoer/' + id).update({
         Datum: datum,
         Afspraak: afspraak,
+        AfspraakTijd: afspraakTijd,
         Vertrek: vertrek,
         Stop: stop,
         TussenstopTijd: tussenstopTijd,
@@ -2387,6 +2476,7 @@
       document.getElementById('vervBody').innerHTML = rows.map(r => {
         const id = val(r.ID);
         const afspraak = val(r.Afspraak) || val(r.Route) || '-';
+        const afspraakTijd = val(r.AfspraakTijd) || '-';
         const vertrek = val(r.Vertrek) || val(r.Tijd) || '-';
         const stop = val(r.Stop) || '-';
         const tsTijd = val(r.TussenstopTijd) || '-';
@@ -2397,6 +2487,7 @@
             <tr>
               <td><input type="date" class="inline-input" id="edVervDatum_${id}" value="${esc(val(r.Datum))}" /></td>
               <td><input class="inline-input" id="edVervAfspraak_${id}" value="${esc(afspraak)}" /></td>
+              <td><input type="time" class="inline-input" id="edVervAfTijd_${id}" value="${esc(val(r.AfspraakTijd))}" /></td>
               <td><input type="time" class="inline-input" id="edVervVertrek_${id}" value="${esc(val(r.Vertrek) || val(r.Tijd))}" /></td>
               <td><input type="time" class="inline-input" id="edVervStop_${id}" value="${esc(val(r.Stop))}" /></td>
               <td>
@@ -2425,6 +2516,7 @@
           <tr>
             <td><strong>${esc(val(r.Datum, '-'))}</strong></td>
             <td><strong>${esc(afspraak)}</strong></td>
+            <td><strong>${esc(afspraakTijd)}</strong></td>
             <td>${esc(vertrek)}</td>
             <td>${esc(stop)}</td>
             <td>
@@ -2443,7 +2535,7 @@
             </td>
           </tr>
         `;
-      }).join('') || '<tr><td colspan="7" style="color:var(--g-muted);">Geen ritten gevonden.</td></tr>';
+      }).join('') || '<tr><td colspan="8" style="color:var(--g-muted);">Geen ritten gevonden.</td></tr>';
     }
   </script>
 </body>
