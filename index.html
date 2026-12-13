@@ -380,7 +380,7 @@
       padding: 7px 9px;
       font-size: 0.88rem;
       border-radius: 8px;
-      min-width: 90px;
+      min-width: 82px;
     }
 
     .btn {
@@ -653,6 +653,8 @@
       <button class="g-nav-item" data-sec="vocht" onclick="switchSection('vocht', this)">💧 Vocht</button>
       <button class="g-nav-item" data-sec="voeding" onclick="switchSection('voeding', this)">🍽️ Voeding</button>
       <button class="g-nav-item" data-sec="vervoer" onclick="switchSection('vervoer', this)">🚕 Vervoer</button>
+      <button class="g-nav-item" data-sec="dialyse" onclick="switchSection('dialyse', this)">🩺 Dialyse</button>
+      <button class="g-nav-item" data-sec="bloeddruk" onclick="switchSection('bloeddruk', this)">❤️ Bloeddruk</button>
       <button class="g-nav-item" data-sec="instellingen" onclick="switchSection('instellingen', this)">⚙️ Schil & Weergave</button>
     </nav>
 
@@ -1075,6 +1077,201 @@
         </div>
       </section>
 
+      <!-- ================= DIALYSE ================= -->
+      <section id="sec-dialyse" class="section">
+        <div class="g-card">
+          <h3 id="dialFormHeading">🩺 Invoer Dialyse</h3>
+
+          <div id="dialActiveRecordBanner" class="edit-banner">
+            <span id="dialActiveRecordText">Bestaande dialyse-invoer geladen — opslaan werkt deze regel bij</span>
+            <button type="button" class="btn btn-outlined btn-sm" onclick="resetDialyseForm(true)">+ Nieuwe losse invoer starten</button>
+          </div>
+
+          <div class="grid-3">
+            <div>
+              <label for="dialDate">Datum</label>
+              <input type="date" id="dialDate" onchange="onDialDateChange()" />
+            </div>
+
+            <div>
+              <label for="dialTime">Tijd</label>
+              <div style="display:flex;gap:8px;">
+                <input type="time" id="dialTime" />
+                <button type="button" class="btn btn-outlined btn-sm" onclick="setDialNow()">Nu</button>
+              </div>
+              <div id="dialAgendaMatchWrap" style="display:none;margin-top:6px;">
+                <select id="dialAgendaMatchSelect" onchange="onDialAgendaMatchChange()"></select>
+              </div>
+            </div>
+
+            <div>
+              <label for="dialSoort">Type / sessie</label>
+              <select id="dialSoort">
+                <option value="Nachtdialyse">Nachtdialyse</option>
+                <option value="Hemodialyse">Hemodialyse</option>
+                <option value="Thuisdialyse">Thuisdialyse</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="dialStartGewicht">Startgewicht (kg)</label>
+              <input type="number" step="0.1" inputmode="decimal" id="dialStartGewicht" placeholder="Bijv. 112.4" oninput="updateDialUfPreview()" />
+            </div>
+
+            <div>
+              <label for="dialDroogGewicht">Drooggewicht (kg)</label>
+              <input type="number" step="0.1" inputmode="decimal" id="dialDroogGewicht" value="109" oninput="updateDialUfPreview()" />
+            </div>
+
+            <div>
+              <label for="dialEindGewicht">Eindgewicht (kg)</label>
+              <input type="number" step="0.1" inputmode="decimal" id="dialEindGewicht" placeholder="Optioneel" />
+            </div>
+
+            <div style="grid-column: 1 / -1;">
+              <label for="dialNotitie">Opmerking / notitie</label>
+              <input id="dialNotitie" placeholder="Bijv. twee datums nachtdialyse, klachten, bijzonderheden..." />
+            </div>
+          </div>
+
+          <div style="margin-top:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px 14px;border-radius:12px;background:var(--g-surface-2);">
+            <span style="font-size:0.9rem;">UF-advies (startgewicht - drooggewicht + 0.3):</span>
+            <span id="dialUfBadge" class="badge bg-green">-</span>
+          </div>
+
+          <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-green" id="btnSaveDialyse" onclick="saveDialyse()">💾 Dialyse opslaan</button>
+            <button class="btn btn-tonal btn-sm" onclick="switchSection('agenda')">Terug naar Agenda</button>
+          </div>
+        </div>
+
+        <div class="g-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <h4 style="margin:0;">Overzicht dialyse (<span id="dialListDateLabel"></span>)</h4>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+              <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
+                <input type="checkbox" id="dialShowAll" style="width:auto;" onchange="renderDialyse()" /> Alle recente sessies tonen
+              </label>
+              <button class="btn btn-tonal btn-sm" onclick="exportPdfOverview('dialyse')">📄 PDF</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Datum</th>
+                  <th>Tijd</th>
+                  <th>Type</th>
+                  <th>Start / Droog / Eind</th>
+                  <th>UF-advies</th>
+                  <th>Notitie</th>
+                  <th>Actie</th>
+                </tr>
+              </thead>
+              <tbody id="dialBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= BLOEDDRUK ================= -->
+      <section id="sec-bloeddruk" class="section">
+        <div class="g-card">
+          <h3 id="bdFormHeading">❤️ Invoer Bloeddruk</h3>
+
+          <div id="bdActiveRecordBanner" class="edit-banner">
+            <span id="bdActiveRecordText">Bestaande bloeddrukmeting geladen — opslaan werkt deze regel bij</span>
+            <button type="button" class="btn btn-outlined btn-sm" onclick="resetBloeddrukForm(true)">+ Nieuwe losse meting starten</button>
+          </div>
+
+          <div class="grid-3">
+            <div>
+              <label for="bdDate">Datum</label>
+              <input type="date" id="bdDate" onchange="onBdDateChange()" />
+            </div>
+
+            <div>
+              <label for="bdTime">Tijd</label>
+              <div style="display:flex;gap:8px;">
+                <input type="time" id="bdTime" />
+                <button type="button" class="btn btn-outlined btn-sm" onclick="setBdNow()">Nu</button>
+              </div>
+              <div id="bdAgendaMatchWrap" style="display:none;margin-top:6px;">
+                <select id="bdAgendaMatchSelect" onchange="onBdAgendaMatchChange()"></select>
+              </div>
+            </div>
+
+            <div>
+              <label for="bdMoment">Moment</label>
+              <select id="bdMoment">
+                <option value="Voor dialyse">Voor dialyse</option>
+                <option value="Tijdens dialyse">Tijdens dialyse</option>
+                <option value="Na dialyse">Na dialyse</option>
+                <option value="Thuis">Thuis</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="bdSys">Bovendruk (mmHg)</label>
+              <input type="number" inputmode="numeric" id="bdSys" placeholder="Bijv. 135" oninput="updateBdPreviewBadge()" />
+            </div>
+
+            <div>
+              <label for="bdDia">Onderdruk (mmHg)</label>
+              <input type="number" inputmode="numeric" id="bdDia" placeholder="Bijv. 80" oninput="updateBdPreviewBadge()" />
+            </div>
+
+            <div>
+              <label for="bdHartslag">Hartslag (bpm)</label>
+              <input type="number" inputmode="numeric" id="bdHartslag" placeholder="Bijv. 72" oninput="updateBdPreviewBadge()" />
+            </div>
+
+            <div style="grid-column: 1 / -1;">
+              <label for="bdNotitie">Notitie</label>
+              <input id="bdNotitie" placeholder="Optioneel" />
+            </div>
+          </div>
+
+          <div style="margin-top:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px 14px;border-radius:12px;background:var(--g-surface-2);">
+            <span style="font-size:0.9rem;">Indicatie:</span>
+            <span id="bdPreviewBadge" class="badge bg-green">Vul waarden in</span>
+          </div>
+
+          <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-green" id="btnSaveBloeddruk" onclick="saveBloeddruk()">💾 Bloeddruk opslaan</button>
+            <button class="btn btn-tonal btn-sm" onclick="switchSection('agenda')">Terug naar Agenda</button>
+          </div>
+        </div>
+
+        <div class="g-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <h4 style="margin:0;">Overzicht bloeddruk (<span id="bdListDateLabel"></span>)</h4>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+              <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
+                <input type="checkbox" id="bdShowAll" style="width:auto;" onchange="renderBloeddruk()" /> Alle recente metingen tonen
+              </label>
+              <button class="btn btn-tonal btn-sm" onclick="exportPdfOverview('bloeddruk')">📄 PDF</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Datum</th>
+                  <th>Tijd</th>
+                  <th>Moment</th>
+                  <th>Bloeddruk</th>
+                  <th>Hartslag</th>
+                  <th>Status</th>
+                  <th>Actie</th>
+                </tr>
+              </thead>
+              <tbody id="bdBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <!-- ================= SCHIL & WEERGAVE ================= -->
       <section id="sec-instellingen" class="section">
         <div class="g-card">
@@ -1188,7 +1385,7 @@
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
 
-    let DB = { Agenda: [], Vocht: [], Voeding: [], Vervoer: [] };
+    let DB = { Agenda: [], Vocht: [], Voeding: [], Vervoer: [], Dialyse: [], Bloeddruk: [] };
     let activeAgendaSub = 'week';
     let agViewYear = new Date().getFullYear();
     let agViewMonth = new Date().getMonth();
@@ -1199,9 +1396,13 @@
     let vochtChartMode = 'week';
     let editingRow = { module: null, id: null };
 
-    // Actieve rit-ID en gekoppelde AgendaID voor Vervoer (zodat altijd in dezelfde regel wordt opgeslagen)
+    // Actieve ID's voor altijd opslaan in dezelfde regel bij Vervoer, Dialyse en Bloeddruk
     let activeVervoerId = null;
     let activeVervoerAgendaId = null;
+    let activeDialyseId = null;
+    let activeDialyseAgendaId = null;
+    let activeBloeddrukId = null;
+    let activeBloeddrukAgendaId = null;
 
     const DEFAULT_DRANKEN = [
       'Koffie', 'Thee', 'Water', 'Ranja', 'Frisdrank',
@@ -1209,6 +1410,7 @@
     ];
     const DEFAULT_HOEVEELHEDEN = [100, 125, 150, 200, 250, 300, 330, 500];
     const VOCHT_DAY_LIMIT = 1000;
+    const DEFAULT_DROOGGEWICHT = 109;
 
     const DEFAULT_AFSPRAKEN = ['Dialyse', 'Ziekenhuis', 'Huisarts', 'Familie', 'Boodschappen'];
     const DEFAULT_CHAUFFEURS = ['Luuk', 'Jenny', 'Vaste chauffeur'];
@@ -1274,6 +1476,8 @@
       renderVocht();
       renderVoeding();
       renderVervoer();
+      renderDialyse();
+      renderBloeddruk();
     }
 
     /* ---------------- GPS -> TIJD (NU) + ADRES (GEEN COÖRDINATEN) ---------------- */
@@ -1408,6 +1612,49 @@
             <td>${esc(val(r.Type))} • ${esc(val(r.Chauffeur))} • ${esc(val(r.Kenteken))}</td>
           </tr>
         `).join('');
+      } else if (kind === 'dialyse') {
+        const d = document.getElementById('dialDate').value || todayStr();
+        const showAll = document.getElementById('dialShowAll').checked;
+        const list = showAll ? (DB.Dialyse || []).slice(0, 50) : (DB.Dialyse || []).filter(r => val(r.Datum) === d);
+        title = 'Dialyse — Overzicht';
+        subtitle = showAll ? 'Recente dialysesessies' : `Datum: ${d}`;
+        headers = ['Datum', 'Tijd', 'Type', 'Startgewicht', 'Drooggewicht', 'Eindgewicht', 'UF-advies', 'Notitie'];
+        rowsHtml = list.map(r => {
+          const uf = calcDialyseUf(r.StartGewicht, r.DroogGewicht);
+          return `
+            <tr>
+              <td>${esc(val(r.Datum))}</td>
+              <td>${esc(val(r.Tijd))}</td>
+              <td><strong>${esc(val(r.Soort))}</strong></td>
+              <td>${val(r.StartGewicht) ? esc(val(r.StartGewicht)) + ' kg' : '-'}</td>
+              <td>${val(r.DroogGewicht) ? esc(val(r.DroogGewicht)) + ' kg' : '-'}</td>
+              <td>${val(r.EindGewicht) ? esc(val(r.EindGewicht)) + ' kg' : '-'}</td>
+              <td>${uf !== null ? uf.toFixed(1) + ' L' : '-'}</td>
+              <td>${esc(val(r.Notitie))}</td>
+            </tr>
+          `;
+        }).join('');
+      } else if (kind === 'bloeddruk') {
+        const d = document.getElementById('bdDate').value || todayStr();
+        const showAll = document.getElementById('bdShowAll').checked;
+        const list = showAll ? (DB.Bloeddruk || []).slice(0, 50) : (DB.Bloeddruk || []).filter(r => val(r.Datum) === d);
+        title = 'Bloeddruk — Overzicht';
+        subtitle = showAll ? 'Recente metingen' : `Datum: ${d}`;
+        headers = ['Datum', 'Tijd', 'Moment', 'Bloeddruk (mmHg)', 'Hartslag (bpm)', 'Beoordeling', 'Notitie'];
+        rowsHtml = list.map(r => {
+          const st = getBloeddrukStatus(r.Sys, r.Dia, r.Hartslag);
+          return `
+            <tr>
+              <td>${esc(val(r.Datum))}</td>
+              <td>${esc(val(r.Tijd))}</td>
+              <td>${esc(val(r.Moment))}</td>
+              <td><strong>${esc(val(r.Sys))}/${esc(val(r.Dia))}</strong></td>
+              <td>${esc(val(r.Hartslag))}</td>
+              <td>${esc(st.label)}</td>
+              <td>${esc(val(r.Notitie))}</td>
+            </tr>
+          `;
+        }).join('');
       }
 
       const printWin = window.open('', '_blank', 'width=900,height=700');
@@ -1533,6 +1780,11 @@
       document.getElementById('voedDate').value = today;
       document.getElementById('voedTime').value = nowT;
       document.getElementById('vervDate').value = today;
+      document.getElementById('dialDate').value = today;
+      document.getElementById('dialTime').value = nowT;
+      document.getElementById('dialDroogGewicht').value = String(DEFAULT_DROOGGEWICHT);
+      document.getElementById('bdDate').value = today;
+      document.getElementById('bdTime').value = nowT;
 
       document.getElementById('todayLabel').textContent = new Date().toLocaleDateString('nl-NL', {
         weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
@@ -1541,6 +1793,8 @@
       refreshVochtDropdowns();
       refreshVervoerDropdowns();
       syncAfspraakTijdFromAgenda(today, false);
+      updateDialUfPreview();
+      updateBdPreviewBadge();
       setStatus('Verbinden met Firebase...', true);
 
       db.ref('lw_data/Settings/deviceMode').on('value', snap => {
@@ -1560,6 +1814,12 @@
         renderAgenda();
         if (!activeVervoerId) {
           syncAfspraakTijdFromAgenda(document.getElementById('vervDate').value || todayStr(), false);
+        }
+        if (!activeDialyseId) {
+          syncDialyseAgendaMatch(document.getElementById('dialDate').value || todayStr(), false);
+        }
+        if (!activeBloeddrukId) {
+          syncBloeddrukAgendaMatch(document.getElementById('bdDate').value || todayStr(), false);
         }
       }, err => {
         setStatus('Firebase fout: ' + err.message, true);
@@ -1597,6 +1857,26 @@
         refreshVervoerDropdowns();
         renderVervoer();
       });
+
+      db.ref('lw_data/Dialyse').on('value', snap => {
+        const raw = snap.val() || {};
+        DB.Dialyse = Object.values(raw).sort((a, b) => {
+          const cmpD = val(b.Datum).localeCompare(val(a.Datum));
+          if (cmpD !== 0) return cmpD;
+          return val(b.Tijd).localeCompare(val(a.Tijd));
+        });
+        renderDialyse();
+      });
+
+      db.ref('lw_data/Bloeddruk').on('value', snap => {
+        const raw = snap.val() || {};
+        DB.Bloeddruk = Object.values(raw).sort((a, b) => {
+          const cmpD = val(b.Datum).localeCompare(val(a.Datum));
+          if (cmpD !== 0) return cmpD;
+          return val(b.Tijd).localeCompare(val(a.Tijd));
+        });
+        renderBloeddruk();
+      });
     };
 
     function switchSection(sec, btn) {
@@ -1624,6 +1904,23 @@
           syncAfspraakTijdFromAgenda(document.getElementById('vervDate').value, true);
         }
         renderVervoer();
+      } else if (sec === 'dialyse') {
+        if (!document.getElementById('dialDate').value) document.getElementById('dialDate').value = todayStr();
+        if (!document.getElementById('dialTime').value) setDialNow();
+        if (!document.getElementById('dialDroogGewicht').value) document.getElementById('dialDroogGewicht').value = String(DEFAULT_DROOGGEWICHT);
+        if (!activeDialyseId) {
+          syncDialyseAgendaMatch(document.getElementById('dialDate').value, false);
+        }
+        updateDialUfPreview();
+        renderDialyse();
+      } else if (sec === 'bloeddruk') {
+        if (!document.getElementById('bdDate').value) document.getElementById('bdDate').value = todayStr();
+        if (!document.getElementById('bdTime').value) setBdNow();
+        if (!activeBloeddrukId) {
+          syncBloeddrukAgendaMatch(document.getElementById('bdDate').value, false);
+        }
+        updateBdPreviewBadge();
+        renderBloeddruk();
       }
       closePhoneNav();
     }
@@ -1699,7 +1996,7 @@
       const item = (DB.Agenda || []).find(r => val(r.ID) === id);
       if (!item) return;
       const cat = val(item.Categorie);
-      if (['Vocht', 'Voeding', 'Vervoer'].includes(cat)) {
+      if (['Vocht', 'Voeding', 'Vervoer', 'Dialyse', 'Bloeddruk'].includes(cat)) {
         pendingAgendaItem = item;
         document.getElementById('agendaChoiceTitle').textContent = `${cat} in Agenda`;
         let extra = `${val(item.Datum)} • ${val(item.Titel)} (${val(item.StartTijd)})`;
@@ -1711,11 +2008,23 @@
           if (existingRide) {
             extra += ` • Rit aanwezig (${val(existingRide.Type)}${val(existingRide.Vertrek) ? ', vertrek ' + val(existingRide.Vertrek) : ''})`;
           }
+        } else if (cat === 'Dialyse') {
+          const existingDial = findDialyseRecordForAgendaItem(item);
+          if (existingDial) {
+            extra += ` • Dialyse aanwezig (${val(existingDial.Soort)}${val(existingDial.StartGewicht) ? ', start ' + val(existingDial.StartGewicht) + ' kg' : ''})`;
+          }
+        } else if (cat === 'Bloeddruk') {
+          const existingBd = findBloeddrukRecordForAgendaItem(item);
+          if (existingBd) {
+            extra += ` • Meting aanwezig (${val(existingBd.Sys)}/${val(existingBd.Dia)})`;
+          }
         }
         document.getElementById('agendaChoiceInfo').textContent = extra;
-        document.getElementById('btnOpenDayModule').textContent = cat === 'Vervoer'
-          ? `🚕 Vervoer openen (${val(item.StartTijd)})`
-          : `📋 ${cat} van die dag openen`;
+        const btnDay = document.getElementById('btnOpenDayModule');
+        if (cat === 'Vervoer') btnDay.textContent = `🚕 Vervoer openen (${val(item.StartTijd)})`;
+        else if (cat === 'Dialyse') btnDay.textContent = `🩺 Dialyse openen (${val(item.StartTijd)})`;
+        else if (cat === 'Bloeddruk') btnDay.textContent = `❤️ Bloeddruk openen (${val(item.StartTijd)})`;
+        else btnDay.textContent = `📋 ${cat} van die dag openen`;
         document.getElementById('agendaChoiceModal').classList.add('open');
       } else {
         openAgendaDetailModal(item);
@@ -1925,6 +2234,12 @@
       } else if (cat === 'Vervoer') {
         switchSection('vervoer');
         openVervoerForAgendaItem(item);
+      } else if (cat === 'Dialyse') {
+        switchSection('dialyse');
+        openDialyseForAgendaItem(item);
+      } else if (cat === 'Bloeddruk') {
+        switchSection('bloeddruk');
+        openBloeddrukForAgendaItem(item);
       }
     }
 
@@ -2594,11 +2909,9 @@
       const startT = val(agItem.StartTijd);
       const titel = val(agItem.Titel).trim().toLowerCase();
 
-      // 1. Exacte koppeling op AgendaID
       const byId = (DB.Vervoer || []).find(v => agId && val(v.AgendaID) === agId);
       if (byId) return byId;
 
-      // 2. Koppeling op datum + exacte afspraaktijd (zodat 09:00 en 14:45 nooit door elkaar lopen)
       if (dStr && startT) {
         const byTime = (DB.Vervoer || []).find(v =>
           val(v.Datum) === dStr && val(v.AfspraakTijd) === startT
@@ -2606,7 +2919,6 @@
         if (byTime) return byTime;
       }
 
-      // 3. Fallback op datum + exacte titel wanneer er maar 1 rit met die titel is
       if (dStr && titel) {
         const matches = (DB.Vervoer || []).filter(v =>
           val(v.Datum) === dStr &&
@@ -2709,7 +3021,6 @@
         return;
       }
 
-      // Nog geen rit opgeslagen voor deze specifieke afspraak: zet velden klaar met AgendaID
       refreshVervoerDropdowns();
       activeVervoerId = null;
       activeVervoerAgendaId = val(agItem.ID) || null;
@@ -2833,7 +3144,6 @@
       const tVal = document.getElementById('vervAfspraakTijd').value;
       if (!tVal) return;
 
-      // Als er voor die datum + tijd al een rit bestaat, laad die zodat je niet dubbel opslaat
       const existing = (DB.Vervoer || []).find(v => val(v.Datum) === dStr && val(v.AfspraakTijd) === tVal);
       if (existing && val(existing.ID) !== activeVervoerId) {
         loadVervoerRecordIntoForm(existing);
@@ -2929,7 +3239,6 @@
 
       if (!afspraak) return alert('Kies een afspraak of vul een nieuwe afspraak in.');
 
-      // Zoek bestaande regel als die aan deze afspraak of datum+tijd hangt, zodat we nooit dubbel opslaan
       let targetId = activeVervoerId;
       if (!targetId && activeVervoerAgendaId) {
         const byAg = (DB.Vervoer || []).find(v => val(v.AgendaID) === activeVervoerAgendaId);
@@ -3083,6 +3392,690 @@
           </tr>
         `;
       }).join('') || '<tr><td colspan="8" style="color:var(--g-muted);">Geen ritten gevonden.</td></tr>';
+    }
+
+    /* ---------------- DIALYSE (+ AGENDA-KOPPELING + ZELFDE REGEL + INLINE BEWERKEN) ---------------- */
+    function setDialNow() { document.getElementById('dialTime').value = nowTimeStr(); }
+
+    function calcDialyseUf(startRaw, droogRaw) {
+      const s = parseFloat(String(startRaw || '').replace(',', '.'));
+      const d = parseFloat(String(droogRaw || '').replace(',', '.'));
+      if (isNaN(s) || isNaN(d)) return null;
+      return Math.max(0, Number((s - d + 0.3).toFixed(1)));
+    }
+
+    function getUfBadgeClass(uf) {
+      if (uf === null) return 'bg-blue';
+      if (uf >= 4.5) return 'bg-red';
+      if (uf >= 4.0) return 'bg-orange';
+      return 'bg-green';
+    }
+
+    function updateDialUfPreview() {
+      const s = document.getElementById('dialStartGewicht').value;
+      const d = document.getElementById('dialDroogGewicht').value;
+      const uf = calcDialyseUf(s, d);
+      const badge = document.getElementById('dialUfBadge');
+      if (uf === null) {
+        badge.className = 'badge bg-blue';
+        badge.textContent = 'Vul start- en drooggewicht in';
+      } else {
+        badge.className = 'badge ' + getUfBadgeClass(uf);
+        badge.textContent = `UF-advies: ${uf.toFixed(1)} L`;
+      }
+    }
+
+    function findDialyseRecordForAgendaItem(agItem) {
+      if (!agItem) return null;
+      const agId = val(agItem.ID);
+      const dStr = val(agItem.Datum);
+      const startT = val(agItem.StartTijd);
+
+      const byId = (DB.Dialyse || []).find(r => agId && val(r.AgendaID) === agId);
+      if (byId) return byId;
+
+      if (dStr && startT) {
+        const byTime = (DB.Dialyse || []).find(r => val(r.Datum) === dStr && val(r.Tijd) === startT);
+        if (byTime) return byTime;
+      }
+
+      if (dStr) {
+        const sameDay = (DB.Dialyse || []).filter(r => val(r.Datum) === dStr);
+        if (sameDay.length === 1) return sameDay[0];
+      }
+      return null;
+    }
+
+    function updateDialyseActiveBanner(labelText = '') {
+      const banner = document.getElementById('dialActiveRecordBanner');
+      const bannerText = document.getElementById('dialActiveRecordText');
+      const heading = document.getElementById('dialFormHeading');
+      const saveBtn = document.getElementById('btnSaveDialyse');
+
+      if (activeDialyseId) {
+        banner.classList.add('open');
+        bannerText.textContent = labelText || 'Bestaande dialyse-invoer geladen — opslaan werkt deze zelfde regel bij';
+        heading.textContent = '🩺 Dialyse bewerken / aanvullen (zelfde regel)';
+        saveBtn.textContent = '💾 Wijzigingen opslaan in deze regel';
+      } else if (activeDialyseAgendaId) {
+        banner.classList.add('open');
+        bannerText.textContent = labelText || 'Gekoppeld aan agenda-afspraak — na opslaan blijft dit steeds dezelfde regel';
+        heading.textContent = '🩺 Invoer Dialyse (gekoppeld aan afspraak)';
+        saveBtn.textContent = '💾 Dialyse opslaan (koppelen aan afspraak)';
+      } else {
+        banner.classList.remove('open');
+        heading.textContent = '🩺 Invoer Dialyse';
+        saveBtn.textContent = '💾 Dialyse opslaan';
+      }
+    }
+
+    function loadDialyseRecordIntoForm(record, agendaItem = null) {
+      const dStr = val(record.Datum) || (agendaItem ? val(agendaItem.Datum) : '') || todayStr();
+      const tStr = val(record.Tijd) || (agendaItem ? val(agendaItem.StartTijd) : '') || nowTimeStr();
+
+      activeDialyseId = val(record.ID) || null;
+      activeDialyseAgendaId = val(record.AgendaID) || (agendaItem ? val(agendaItem.ID) : null);
+
+      document.getElementById('dialDate').value = dStr;
+      document.getElementById('dialTime').value = tStr;
+      document.getElementById('dialShowAll').checked = false;
+
+      const soortSel = document.getElementById('dialSoort');
+      const sVal = val(record.Soort, 'Nachtdialyse');
+      soortSel.value = Array.from(soortSel.options).some(o => o.value === sVal) ? sVal : 'Nachtdialyse';
+
+      document.getElementById('dialStartGewicht').value = val(record.StartGewicht);
+      document.getElementById('dialDroogGewicht').value = val(record.DroogGewicht, String(DEFAULT_DROOGGEWICHT));
+      document.getElementById('dialEindGewicht').value = val(record.EindGewicht);
+      document.getElementById('dialNotitie').value = val(record.Notitie);
+
+      updateDialUfPreview();
+      syncDialyseAgendaMatch(dStr, false, agendaItem ? val(agendaItem.ID) : null, tStr);
+      updateDialyseActiveBanner(`Dialyse van ${dStr} (${tStr}) geladen — opslaan werkt altijd deze regel bij`);
+      renderDialyse();
+    }
+
+    function openDialyseForAgendaItem(agItem) {
+      if (!agItem) return;
+      const dStr = val(agItem.Datum) || todayStr();
+      const existing = findDialyseRecordForAgendaItem(agItem);
+      if (existing) {
+        loadDialyseRecordIntoForm(existing, agItem);
+        return;
+      }
+
+      activeDialyseId = null;
+      activeDialyseAgendaId = val(agItem.ID) || null;
+
+      document.getElementById('dialDate').value = dStr;
+      document.getElementById('dialTime').value = val(agItem.StartTijd) || nowTimeStr();
+      document.getElementById('dialShowAll').checked = false;
+      document.getElementById('dialSoort').value = 'Nachtdialyse';
+      document.getElementById('dialStartGewicht').value = '';
+      document.getElementById('dialDroogGewicht').value = String(DEFAULT_DROOGGEWICHT);
+      document.getElementById('dialEindGewicht').value = '';
+      document.getElementById('dialNotitie').value = val(agItem.Notitie);
+
+      updateDialUfPreview();
+      syncDialyseAgendaMatch(dStr, false, val(agItem.ID), val(agItem.StartTijd));
+      updateDialyseActiveBanner(`Afspraak "${val(agItem.Titel)}" (${val(agItem.StartTijd)}) geopend — opslaan bewaart steeds in dezelfde regel`);
+      renderDialyse();
+    }
+
+    function resetDialyseForm(keepDate = true) {
+      const currentD = document.getElementById('dialDate').value || todayStr();
+      activeDialyseId = null;
+      activeDialyseAgendaId = null;
+
+      document.getElementById('dialStartGewicht').value = '';
+      document.getElementById('dialDroogGewicht').value = String(DEFAULT_DROOGGEWICHT);
+      document.getElementById('dialEindGewicht').value = '';
+      document.getElementById('dialNotitie').value = '';
+      setDialNow();
+
+      if (keepDate) {
+        document.getElementById('dialDate').value = currentD;
+        syncDialyseAgendaMatch(currentD, false);
+      }
+      updateDialUfPreview();
+      updateDialyseActiveBanner();
+    }
+
+    function syncDialyseAgendaMatch(dStr, overwriteTime = false, preferredAgendaId = null, preferredTime = '') {
+      const wrap = document.getElementById('dialAgendaMatchWrap');
+      const sel = document.getElementById('dialAgendaMatchSelect');
+      const items = getAgendaItemsForDate(dStr).filter(it => val(it.Categorie) === 'Dialyse');
+      const allDayItems = items.length ? items : getAgendaItemsForDate(dStr);
+
+      if (!allDayItems.length) {
+        wrap.style.display = 'none';
+        sel.innerHTML = '';
+        return;
+      }
+
+      let chosen = preferredAgendaId ? allDayItems.find(it => val(it.ID) === preferredAgendaId) : null;
+      if (!chosen && preferredTime) chosen = allDayItems.find(it => val(it.StartTijd) === preferredTime);
+      if (!chosen) chosen = allDayItems[0];
+
+      if (overwriteTime && val(chosen.StartTijd)) {
+        document.getElementById('dialTime').value = val(chosen.StartTijd);
+      }
+
+      if (allDayItems.length > 1) {
+        wrap.style.display = 'block';
+        sel.innerHTML = allDayItems.map(it =>
+          `<option value="${esc(val(it.ID))}" ${it === chosen ? 'selected' : ''}>Agenda: ${esc(val(it.StartTijd, '--:--'))} — ${esc(val(it.Titel, 'Dialyse'))}</option>`
+        ).join('');
+      } else {
+        wrap.style.display = 'none';
+        sel.innerHTML = '';
+      }
+    }
+
+    function onDialDateChange() {
+      const dStr = document.getElementById('dialDate').value || todayStr();
+      activeDialyseId = null;
+      activeDialyseAgendaId = null;
+      updateDialyseActiveBanner();
+      syncDialyseAgendaMatch(dStr, false);
+      renderDialyse();
+    }
+
+    function onDialAgendaMatchChange() {
+      const sel = document.getElementById('dialAgendaMatchSelect');
+      if (!sel || !sel.value) return;
+      const agItem = (DB.Agenda || []).find(it => val(it.ID) === sel.value);
+      if (agItem) openDialyseForAgendaItem(agItem);
+    }
+
+    function saveDialyse() {
+      const datum = document.getElementById('dialDate').value || todayStr();
+      const tijd = document.getElementById('dialTime').value || nowTimeStr();
+      const soort = document.getElementById('dialSoort').value;
+      const startGewicht = document.getElementById('dialStartGewicht').value.trim();
+      const droogGewicht = document.getElementById('dialDroogGewicht').value.trim() || String(DEFAULT_DROOGGEWICHT);
+      const eindGewicht = document.getElementById('dialEindGewicht').value.trim();
+      const notitie = document.getElementById('dialNotitie').value.trim();
+
+      if (!startGewicht && !eindGewicht && !notitie) {
+        return alert('Vul startgewicht, eindgewicht of een notitie in.');
+      }
+
+      let targetId = activeDialyseId;
+      if (!targetId && activeDialyseAgendaId) {
+        const byAg = (DB.Dialyse || []).find(r => val(r.AgendaID) === activeDialyseAgendaId);
+        if (byAg) targetId = val(byAg.ID);
+      }
+      if (!targetId && datum && tijd) {
+        const bySlot = (DB.Dialyse || []).find(r => val(r.Datum) === datum && val(r.Tijd) === tijd);
+        if (bySlot) targetId = val(bySlot.ID);
+      }
+
+      const id = targetId || uid('DL');
+      const payload = {
+        ID: id,
+        AgendaID: activeDialyseAgendaId || '',
+        Datum: datum,
+        Tijd: tijd,
+        Soort: soort,
+        StartGewicht: startGewicht,
+        DroogGewicht: droogGewicht,
+        EindGewicht: eindGewicht,
+        Notitie: notitie
+      };
+
+      setStatus('Opslaan in Firebase...', true);
+      db.ref('lw_data/Dialyse/' + id).set(payload).then(() => {
+        activeDialyseId = id;
+        updateDialyseActiveBanner(`Opgeslagen in regel ${datum} (${tijd}) — verdere wijzigingen blijven in deze zelfde regel`);
+        setStatus('Live • lwsysteen', false);
+      }).catch(err => {
+        setStatus('Fout bij opslaan: ' + err.message, true);
+      });
+    }
+
+    function saveInlineDialyse(id) {
+      const datum = document.getElementById(`edDialDatum_${id}`).value;
+      const tijd = document.getElementById(`edDialTijd_${id}`).value;
+      const soort = document.getElementById(`edDialSoort_${id}`).value;
+      const startGewicht = document.getElementById(`edDialStart_${id}`).value.trim();
+      const droogGewicht = document.getElementById(`edDialDroog_${id}`).value.trim() || String(DEFAULT_DROOGGEWICHT);
+      const eindGewicht = document.getElementById(`edDialEind_${id}`).value.trim();
+      const notitie = document.getElementById(`edDialNot_${id}`).value.trim();
+
+      setStatus('Opslaan in Firebase...', true);
+      db.ref('lw_data/Dialyse/' + id).update({
+        Datum: datum,
+        Tijd: tijd,
+        Soort: soort,
+        StartGewicht: startGewicht,
+        DroogGewicht: droogGewicht,
+        EindGewicht: eindGewicht,
+        Notitie: notitie
+      }).then(() => {
+        editingRow = { module: null, id: null };
+        setStatus('Live • lwsysteen', false);
+      });
+    }
+
+    function deleteDialyseItem(id) {
+      if (!confirm('Deze dialyseregistratie verwijderen?')) return;
+      if (activeDialyseId === id) {
+        activeDialyseId = null;
+        activeDialyseAgendaId = null;
+        updateDialyseActiveBanner();
+      }
+      db.ref('lw_data/Dialyse/' + id).remove();
+    }
+
+    function renderDialyse() {
+      const selDate = document.getElementById('dialDate').value || todayStr();
+      const showAll = document.getElementById('dialShowAll').checked;
+      document.getElementById('dialListDateLabel').textContent = showAll ? 'alle recente sessies' : selDate;
+
+      const rows = showAll
+        ? (DB.Dialyse || []).slice(0, 50)
+        : (DB.Dialyse || []).filter(r => val(r.Datum) === selDate);
+
+      document.getElementById('dialBody').innerHTML = rows.map(r => {
+        const id = val(r.ID);
+        const uf = calcDialyseUf(r.StartGewicht, r.DroogGewicht);
+        const ufText = uf !== null ? `${uf.toFixed(1)} L` : '-';
+        const ufCls = getUfBadgeClass(uf);
+        const isActiveRow = activeDialyseId === id;
+
+        if (editingRow.module === 'dialyse' && editingRow.id === id) {
+          return `
+            <tr>
+              <td><input type="date" class="inline-input" id="edDialDatum_${id}" value="${esc(val(r.Datum))}" /></td>
+              <td><input type="time" class="inline-input" id="edDialTijd_${id}" value="${esc(val(r.Tijd))}" /></td>
+              <td>
+                <select class="inline-input" id="edDialSoort_${id}">
+                  ${['Nachtdialyse', 'Hemodialyse', 'Thuisdialyse'].map(s =>
+                    `<option value="${s}" ${val(r.Soort) === s ? 'selected' : ''}>${s}</option>`
+                  ).join('')}
+                </select>
+              </td>
+              <td>
+                <div style="display:flex;gap:4px;align-items:center;">
+                  <input type="number" step="0.1" class="inline-input" id="edDialStart_${id}" value="${esc(val(r.StartGewicht))}" placeholder="Start" />
+                  <input type="number" step="0.1" class="inline-input" id="edDialDroog_${id}" value="${esc(val(r.DroogGewicht, String(DEFAULT_DROOGGEWICHT)))}" placeholder="Droog" />
+                  <input type="number" step="0.1" class="inline-input" id="edDialEind_${id}" value="${esc(val(r.EindGewicht))}" placeholder="Eind" />
+                </div>
+              </td>
+              <td><span class="badge ${ufCls}">${esc(ufText)}</span></td>
+              <td><input class="inline-input" id="edDialNot_${id}" value="${esc(val(r.Notitie))}" placeholder="Notitie" /></td>
+              <td>
+                <div class="action-group">
+                  <button class="btn btn-green btn-sm" onclick="saveInlineDialyse('${id}')">Opslaan</button>
+                  <button class="btn btn-outlined btn-sm" onclick="cancelInlineEdit()">Annuleren</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }
+
+        const gewSamenvatting = [
+          val(r.StartGewicht) ? `Start ${esc(val(r.StartGewicht))} kg` : '',
+          val(r.DroogGewicht) ? `Droog ${esc(val(r.DroogGewicht))} kg` : '',
+          val(r.EindGewicht) ? `Eind ${esc(val(r.EindGewicht))} kg` : ''
+        ].filter(Boolean).join(' • ') || '-';
+
+        return `
+          <tr style="${isActiveRow ? 'background:var(--g-blue-soft);' : ''}">
+            <td><strong>${esc(val(r.Datum, '-'))}</strong></td>
+            <td>${esc(val(r.Tijd, '-'))}</td>
+            <td><span class="badge bg-blue">${esc(val(r.Soort, '-'))}</span></td>
+            <td>${gewSamenvatting}</td>
+            <td><span class="badge ${ufCls}">${esc(ufText)}</span></td>
+            <td>${esc(val(r.Notitie, '-'))}</td>
+            <td>
+              <div class="action-group">
+                <button class="btn btn-tonal btn-sm" onclick="startInlineEdit('dialyse', '${id}')">✏️ Bewerken</button>
+                <button class="btn btn-red btn-sm" onclick="deleteDialyseItem('${id}')">🗑️</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="7" style="color:var(--g-muted);">Geen dialyseregistraties gevonden.</td></tr>';
+    }
+
+    /* ---------------- BLOEDDRUK (+ AGENDA-KOPPELING + ZELFDE REGEL + INLINE BEWERKEN) ---------------- */
+    function setBdNow() { document.getElementById('bdTime').value = nowTimeStr(); }
+
+    function getBloeddrukStatus(sysRaw, diaRaw, hrRaw) {
+      const sys = Number(sysRaw);
+      const dia = Number(diaRaw);
+      const hr = Number(hrRaw);
+
+      if (!sys && !dia && !hr) return { label: 'Geen waarden', cls: 'bg-blue' };
+      if ((sys > 0 && (sys < 90 || sys >= 180)) || (dia > 0 && (dia < 50 || dia >= 110)) || (hr > 0 && (hr < 50 || hr > 110))) {
+        return { label: 'Afwijkend / Let op', cls: 'bg-red' };
+      }
+      if ((sys > 0 && (sys < 100 || sys >= 145)) || (dia > 0 && (dia < 60 || dia >= 95)) || (hr > 0 && (hr < 55 || hr > 100))) {
+        return { label: 'Grenswaarde', cls: 'bg-orange' };
+      }
+      return { label: 'Netjes', cls: 'bg-green' };
+    }
+
+    function updateBdPreviewBadge() {
+      const sys = document.getElementById('bdSys').value;
+      const dia = document.getElementById('bdDia').value;
+      const hr = document.getElementById('bdHartslag').value;
+      const st = getBloeddrukStatus(sys, dia, hr);
+      const badge = document.getElementById('bdPreviewBadge');
+      badge.className = 'badge ' + st.cls;
+      badge.textContent = st.label;
+    }
+
+    function findBloeddrukRecordForAgendaItem(agItem) {
+      if (!agItem) return null;
+      const agId = val(agItem.ID);
+      const dStr = val(agItem.Datum);
+      const startT = val(agItem.StartTijd);
+
+      const byId = (DB.Bloeddruk || []).find(r => agId && val(r.AgendaID) === agId);
+      if (byId) return byId;
+
+      if (dStr && startT) {
+        const byTime = (DB.Bloeddruk || []).find(r => val(r.Datum) === dStr && val(r.Tijd) === startT);
+        if (byTime) return byTime;
+      }
+
+      if (dStr) {
+        const sameDay = (DB.Bloeddruk || []).filter(r => val(r.Datum) === dStr);
+        if (sameDay.length === 1) return sameDay[0];
+      }
+      return null;
+    }
+
+    function updateBloeddrukActiveBanner(labelText = '') {
+      const banner = document.getElementById('bdActiveRecordBanner');
+      const bannerText = document.getElementById('bdActiveRecordText');
+      const heading = document.getElementById('bdFormHeading');
+      const saveBtn = document.getElementById('btnSaveBloeddruk');
+
+      if (activeBloeddrukId) {
+        banner.classList.add('open');
+        bannerText.textContent = labelText || 'Bestaande bloeddrukmeting geladen — opslaan werkt deze zelfde regel bij';
+        heading.textContent = '❤️ Bloeddruk bewerken / aanvullen (zelfde regel)';
+        saveBtn.textContent = '💾 Wijzigingen opslaan in deze regel';
+      } else if (activeBloeddrukAgendaId) {
+        banner.classList.add('open');
+        bannerText.textContent = labelText || 'Gekoppeld aan agenda-afspraak — na opslaan blijft dit steeds dezelfde regel';
+        heading.textContent = '❤️ Invoer Bloeddruk (gekoppeld aan afspraak)';
+        saveBtn.textContent = '💾 Bloeddruk opslaan (koppelen aan afspraak)';
+      } else {
+        banner.classList.remove('open');
+        heading.textContent = '❤️ Invoer Bloeddruk';
+        saveBtn.textContent = '💾 Bloeddruk opslaan';
+      }
+    }
+
+    function loadBloeddrukRecordIntoForm(record, agendaItem = null) {
+      const dStr = val(record.Datum) || (agendaItem ? val(agendaItem.Datum) : '') || todayStr();
+      const tStr = val(record.Tijd) || (agendaItem ? val(agendaItem.StartTijd) : '') || nowTimeStr();
+
+      activeBloeddrukId = val(record.ID) || null;
+      activeBloeddrukAgendaId = val(record.AgendaID) || (agendaItem ? val(agendaItem.ID) : null);
+
+      document.getElementById('bdDate').value = dStr;
+      document.getElementById('bdTime').value = tStr;
+      document.getElementById('bdShowAll').checked = false;
+
+      const momSel = document.getElementById('bdMoment');
+      const mVal = val(record.Moment, 'Thuis');
+      momSel.value = Array.from(momSel.options).some(o => o.value === mVal) ? mVal : 'Thuis';
+
+      document.getElementById('bdSys').value = val(record.Sys);
+      document.getElementById('bdDia').value = val(record.Dia);
+      document.getElementById('bdHartslag').value = val(record.Hartslag);
+      document.getElementById('bdNotitie').value = val(record.Notitie);
+
+      updateBdPreviewBadge();
+      syncBloeddrukAgendaMatch(dStr, false, agendaItem ? val(agendaItem.ID) : null, tStr);
+      updateBloeddrukActiveBanner(`Meting van ${dStr} (${tStr}) geladen — opslaan werkt altijd deze regel bij`);
+      renderBloeddruk();
+    }
+
+    function openBloeddrukForAgendaItem(agItem) {
+      if (!agItem) return;
+      const dStr = val(agItem.Datum) || todayStr();
+      const existing = findBloeddrukRecordForAgendaItem(agItem);
+      if (existing) {
+        loadBloeddrukRecordIntoForm(existing, agItem);
+        return;
+      }
+
+      activeBloeddrukId = null;
+      activeBloeddrukAgendaId = val(agItem.ID) || null;
+
+      document.getElementById('bdDate').value = dStr;
+      document.getElementById('bdTime').value = val(agItem.StartTijd) || nowTimeStr();
+      document.getElementById('bdShowAll').checked = false;
+      document.getElementById('bdMoment').value = 'Thuis';
+      document.getElementById('bdSys').value = '';
+      document.getElementById('bdDia').value = '';
+      document.getElementById('bdHartslag').value = '';
+      document.getElementById('bdNotitie').value = val(agItem.Notitie);
+
+      updateBdPreviewBadge();
+      syncBloeddrukAgendaMatch(dStr, false, val(agItem.ID), val(agItem.StartTijd));
+      updateBloeddrukActiveBanner(`Afspraak "${val(agItem.Titel)}" (${val(agItem.StartTijd)}) geopend — opslaan bewaart steeds in dezelfde regel`);
+      renderBloeddruk();
+    }
+
+    function resetBloeddrukForm(keepDate = true) {
+      const currentD = document.getElementById('bdDate').value || todayStr();
+      activeBloeddrukId = null;
+      activeBloeddrukAgendaId = null;
+
+      document.getElementById('bdSys').value = '';
+      document.getElementById('bdDia').value = '';
+      document.getElementById('bdHartslag').value = '';
+      document.getElementById('bdNotitie').value = '';
+      setBdNow();
+
+      if (keepDate) {
+        document.getElementById('bdDate').value = currentD;
+        syncBloeddrukAgendaMatch(currentD, false);
+      }
+      updateBdPreviewBadge();
+      updateBloeddrukActiveBanner();
+    }
+
+    function syncBloeddrukAgendaMatch(dStr, overwriteTime = false, preferredAgendaId = null, preferredTime = '') {
+      const wrap = document.getElementById('bdAgendaMatchWrap');
+      const sel = document.getElementById('bdAgendaMatchSelect');
+      const items = getAgendaItemsForDate(dStr).filter(it => val(it.Categorie) === 'Bloeddruk');
+      const allDayItems = items.length ? items : getAgendaItemsForDate(dStr);
+
+      if (!allDayItems.length) {
+        wrap.style.display = 'none';
+        sel.innerHTML = '';
+        return;
+      }
+
+      let chosen = preferredAgendaId ? allDayItems.find(it => val(it.ID) === preferredAgendaId) : null;
+      if (!chosen && preferredTime) chosen = allDayItems.find(it => val(it.StartTijd) === preferredTime);
+      if (!chosen) chosen = allDayItems[0];
+
+      if (overwriteTime && val(chosen.StartTijd)) {
+        document.getElementById('bdTime').value = val(chosen.StartTijd);
+      }
+
+      if (allDayItems.length > 1) {
+        wrap.style.display = 'block';
+        sel.innerHTML = allDayItems.map(it =>
+          `<option value="${esc(val(it.ID))}" ${it === chosen ? 'selected' : ''}>Agenda: ${esc(val(it.StartTijd, '--:--'))} — ${esc(val(it.Titel, 'Bloeddruk'))}</option>`
+        ).join('');
+      } else {
+        wrap.style.display = 'none';
+        sel.innerHTML = '';
+      }
+    }
+
+    function onBdDateChange() {
+      const dStr = document.getElementById('bdDate').value || todayStr();
+      activeBloeddrukId = null;
+      activeBloeddrukAgendaId = null;
+      updateBloeddrukActiveBanner();
+      syncBloeddrukAgendaMatch(dStr, false);
+      renderBloeddruk();
+    }
+
+    function onBdAgendaMatchChange() {
+      const sel = document.getElementById('bdAgendaMatchSelect');
+      if (!sel || !sel.value) return;
+      const agItem = (DB.Agenda || []).find(it => val(it.ID) === sel.value);
+      if (agItem) openBloeddrukForAgendaItem(agItem);
+    }
+
+    function saveBloeddruk() {
+      const datum = document.getElementById('bdDate').value || todayStr();
+      const tijd = document.getElementById('bdTime').value || nowTimeStr();
+      const moment = document.getElementById('bdMoment').value;
+      const sys = document.getElementById('bdSys').value.trim();
+      const dia = document.getElementById('bdDia').value.trim();
+      const hartslag = document.getElementById('bdHartslag').value.trim();
+      const notitie = document.getElementById('bdNotitie').value.trim();
+
+      if (!sys && !dia && !hartslag) {
+        return alert('Vul bovendruk, onderdruk of hartslag in.');
+      }
+
+      let targetId = activeBloeddrukId;
+      if (!targetId && activeBloeddrukAgendaId) {
+        const byAg = (DB.Bloeddruk || []).find(r => val(r.AgendaID) === activeBloeddrukAgendaId);
+        if (byAg) targetId = val(byAg.ID);
+      }
+      if (!targetId && datum && tijd) {
+        const bySlot = (DB.Bloeddruk || []).find(r => val(r.Datum) === datum && val(r.Tijd) === tijd);
+        if (bySlot) targetId = val(bySlot.ID);
+      }
+
+      const id = targetId || uid('BD');
+      const payload = {
+        ID: id,
+        AgendaID: activeBloeddrukAgendaId || '',
+        Datum: datum,
+        Tijd: tijd,
+        Moment: moment,
+        Sys: sys,
+        Dia: dia,
+        Hartslag: hartslag,
+        Notitie: notitie
+      };
+
+      setStatus('Opslaan in Firebase...', true);
+      db.ref('lw_data/Bloeddruk/' + id).set(payload).then(() => {
+        activeBloeddrukId = id;
+        updateBloeddrukActiveBanner(`Opgeslagen in regel ${datum} (${tijd}) — verdere wijzigingen blijven in deze zelfde regel`);
+        setStatus('Live • lwsysteen', false);
+      }).catch(err => {
+        setStatus('Fout bij opslaan: ' + err.message, true);
+      });
+    }
+
+    function saveInlineBloeddruk(id) {
+      const datum = document.getElementById(`edBdDatum_${id}`).value;
+      const tijd = document.getElementById(`edBdTijd_${id}`).value;
+      const moment = document.getElementById(`edBdMoment_${id}`).value;
+      const sys = document.getElementById(`edBdSys_${id}`).value.trim();
+      const dia = document.getElementById(`edBdDia_${id}`).value.trim();
+      const hartslag = document.getElementById(`edBdHr_${id}`).value.trim();
+
+      if (!sys && !dia && !hartslag) return alert('Vul bovendruk, onderdruk of hartslag in.');
+
+      setStatus('Opslaan in Firebase...', true);
+      db.ref('lw_data/Bloeddruk/' + id).update({
+        Datum: datum,
+        Tijd: tijd,
+        Moment: moment,
+        Sys: sys,
+        Dia: dia,
+        Hartslag: hartslag
+      }).then(() => {
+        editingRow = { module: null, id: null };
+        setStatus('Live • lwsysteen', false);
+      });
+    }
+
+    function deleteBloeddrukItem(id) {
+      if (!confirm('Deze bloeddrukmeting verwijderen?')) return;
+      if (activeBloeddrukId === id) {
+        activeBloeddrukId = null;
+        activeBloeddrukAgendaId = null;
+        updateBloeddrukActiveBanner();
+      }
+      db.ref('lw_data/Bloeddruk/' + id).remove();
+    }
+
+    function renderBloeddruk() {
+      const selDate = document.getElementById('bdDate').value || todayStr();
+      const showAll = document.getElementById('bdShowAll').checked;
+      document.getElementById('bdListDateLabel').textContent = showAll ? 'alle recente metingen' : selDate;
+
+      const rows = showAll
+        ? (DB.Bloeddruk || []).slice(0, 50)
+        : (DB.Bloeddruk || []).filter(r => val(r.Datum) === selDate);
+
+      document.getElementById('bdBody').innerHTML = rows.map(r => {
+        const id = val(r.ID);
+        const st = getBloeddrukStatus(r.Sys, r.Dia, r.Hartslag);
+        const isActiveRow = activeBloeddrukId === id;
+
+        if (editingRow.module === 'bloeddruk' && editingRow.id === id) {
+          return `
+            <tr>
+              <td><input type="date" class="inline-input" id="edBdDatum_${id}" value="${esc(val(r.Datum))}" /></td>
+              <td><input type="time" class="inline-input" id="edBdTijd_${id}" value="${esc(val(r.Tijd))}" /></td>
+              <td>
+                <select class="inline-input" id="edBdMoment_${id}">
+                  ${['Voor dialyse', 'Tijdens dialyse', 'Na dialyse', 'Thuis'].map(m =>
+                    `<option value="${m}" ${val(r.Moment) === m ? 'selected' : ''}>${m}</option>`
+                  ).join('')}
+                </select>
+              </td>
+              <td>
+                <div style="display:flex;gap:4px;align-items:center;">
+                  <input type="number" class="inline-input" id="edBdSys_${id}" value="${esc(val(r.Sys))}" placeholder="Sys" />
+                  <input type="number" class="inline-input" id="edBdDia_${id}" value="${esc(val(r.Dia))}" placeholder="Dia" />
+                </div>
+              </td>
+              <td><input type="number" class="inline-input" id="edBdHr_${id}" value="${esc(val(r.Hartslag))}" placeholder="bpm" /></td>
+              <td><span class="badge ${st.cls}">${esc(st.label)}</span></td>
+              <td>
+                <div class="action-group">
+                  <button class="btn btn-green btn-sm" onclick="saveInlineBloeddruk('${id}')">Opslaan</button>
+                  <button class="btn btn-outlined btn-sm" onclick="cancelInlineEdit()">Annuleren</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }
+
+        const bdTekst = (val(r.Sys) || val(r.Dia))
+          ? `${esc(val(r.Sys, '-'))} / ${esc(val(r.Dia, '-'))} mmHg`
+          : '-';
+
+        return `
+          <tr style="${isActiveRow ? 'background:var(--g-blue-soft);' : ''}">
+            <td><strong>${esc(val(r.Datum, '-'))}</strong></td>
+            <td>${esc(val(r.Tijd, '-'))}</td>
+            <td><span class="badge bg-blue">${esc(val(r.Moment, '-'))}</span></td>
+            <td><strong>${bdTekst}</strong></td>
+            <td>${val(r.Hartslag) ? esc(val(r.Hartslag)) + ' bpm' : '-'}</td>
+            <td><span class="badge ${st.cls}">${esc(st.label)}</span></td>
+            <td>
+              <div class="action-group">
+                <button class="btn btn-tonal btn-sm" onclick="startInlineEdit('bloeddruk', '${id}')">✏️ Bewerken</button>
+                <button class="btn btn-red btn-sm" onclick="deleteBloeddrukItem('${id}')">🗑️</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="7" style="color:var(--g-muted);">Geen bloeddrukmetingen gevonden.</td></tr>';
     }
   </script>
 </body>
