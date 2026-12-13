@@ -606,8 +606,8 @@
 
     <div class="g-header-right">
       <div class="device-switch" role="group" aria-label="Apparaatmodus">
-        <button class="device-btn" id="btnModePhone" onclick="setDeviceMode('phone')">📱 Telefoon</button>
-        <button class="device-btn active" id="btnModeTablet" onclick="setDeviceMode('tablet')">📟 Tablet</button>
+        <button class="device-btn" id="btnModePhone" onclick="setDeviceMode('phone', true)">📱 Telefoon</button>
+        <button class="device-btn active" id="btnModeTablet" onclick="setDeviceMode('tablet', true)">📟 Tablet</button>
       </div>
 
       <span id="syncStatus" class="g-chip-status">Firebase lwsysteen</span>
@@ -1036,10 +1036,10 @@
       <section id="sec-instellingen" class="section">
         <div class="g-card">
           <h3>⚙️ Schil & Apparaatinstellingen</h3>
-          <p style="color:var(--g-muted);">Kies hoe het zijmenu zich gedraagt op dit apparaat:</p>
+          <p style="color:var(--g-muted);">Kies hoe het zijmenu zich gedraagt (gedeeld via Firebase voor alle apparaten):</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <button class="btn btn-outlined" id="cardBtnPhone" onclick="setDeviceMode('phone')">📱 Telefoon (zijmenu inklapbaar)</button>
-            <button class="btn" id="cardBtnTablet" onclick="setDeviceMode('tablet')">📟 Tablet (zijmenu staat altijd vast)</button>
+            <button class="btn btn-outlined" id="cardBtnPhone" onclick="setDeviceMode('phone', true)">📱 Telefoon (zijmenu inklapbaar)</button>
+            <button class="btn" id="cardBtnTablet" onclick="setDeviceMode('tablet', true)">📟 Tablet (zijmenu staat altijd vast)</button>
           </div>
         </div>
       </section>
@@ -1373,20 +1373,24 @@
       `;
     }
 
-    /* ---------------- APPARAATMODUS ---------------- */
-    function setDeviceMode(mode) {
-      localStorage.setItem('lw_device_mode', mode);
+    /* ---------------- APPARAATMODUS (GEDEELD VIA FIREBASE, GEEN LOKALE OPSLAG) ---------------- */
+    function setDeviceMode(mode, syncToFirebase = false) {
+      const cleanMode = mode === 'phone' ? 'phone' : 'tablet';
       document.body.classList.remove('mode-phone', 'mode-tablet', 'nav-open');
-      document.body.classList.add(mode === 'phone' ? 'mode-phone' : 'mode-tablet');
+      document.body.classList.add(cleanMode === 'phone' ? 'mode-phone' : 'mode-tablet');
 
-      document.getElementById('btnModePhone').className = 'device-btn' + (mode === 'phone' ? ' active' : '');
-      document.getElementById('btnModeTablet').className = 'device-btn' + (mode === 'tablet' ? ' active' : '');
+      document.getElementById('btnModePhone').className = 'device-btn' + (cleanMode === 'phone' ? ' active' : '');
+      document.getElementById('btnModeTablet').className = 'device-btn' + (cleanMode === 'tablet' ? ' active' : '');
 
       const cPhone = document.getElementById('cardBtnPhone');
       const cTablet = document.getElementById('cardBtnTablet');
       if (cPhone && cTablet) {
-        cPhone.className = mode === 'phone' ? 'btn' : 'btn btn-outlined';
-        cTablet.className = mode === 'tablet' ? 'btn' : 'btn btn-outlined';
+        cPhone.className = cleanMode === 'phone' ? 'btn' : 'btn btn-outlined';
+        cTablet.className = cleanMode === 'tablet' ? 'btn' : 'btn btn-outlined';
+      }
+
+      if (syncToFirebase) {
+        db.ref('lw_data/Settings/deviceMode').set(cleanMode);
       }
     }
 
@@ -1395,8 +1399,7 @@
 
     /* ---------------- INITIALISATIE & FIREBASE SYNC ---------------- */
     window.onload = () => {
-      const savedMode = localStorage.getItem('lw_device_mode') || (window.innerWidth < 768 ? 'phone' : 'tablet');
-      setDeviceMode(savedMode);
+      setDeviceMode('tablet', false);
 
       const today = todayStr();
       const nowT = nowTimeStr();
@@ -1417,6 +1420,13 @@
       refreshVochtDropdowns();
       refreshVervoerDropdowns();
       setStatus('Verbinden met Firebase...', true);
+
+      db.ref('lw_data/Settings/deviceMode').on('value', snap => {
+        const remoteMode = snap.val();
+        if (remoteMode === 'phone' || remoteMode === 'tablet') {
+          setDeviceMode(remoteMode, false);
+        }
+      });
 
       db.ref('lw_data/Agenda').on('value', snap => {
         const raw = snap.val() || {};
