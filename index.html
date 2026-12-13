@@ -1,1170 +1,701 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>L. Wagt — Agenda &amp; Modules</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
-
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>L. Wagt Systems — Android Shell</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
 
   <style>
     :root {
-      --g-bg: #f8f9fa;
-      --g-surface: #ffffff;
-      --g-surface-2: #f1f3f4;
-      --g-text: #202124;
-      --g-muted: #5f6368;
-      --g-border: #dadce0;
-      --g-blue: #1a73e8;
-      --g-blue-soft: #e8f0fe;
-      --g-green: #1e8e3e;
-      --g-green-soft: #e6f4ea;
-      --g-yellow: #f9ab00;
-      --g-yellow-soft: #fef7e0;
-      --g-red: #d93025;
-      --g-red-soft: #fce8e6;
-      --g-shadow: 0 1px 2px 0 rgba(60,64,67,0.3), 0 1px 3px 1px rgba(60,64,67,0.15);
-      --g-shadow-sm: 0 1px 2px 0 rgba(60,64,67,0.15);
+      --bg-wallpaper: linear-gradient(135deg, #e8f0fe 0%, #f3e8fd 50%, #e6f4ea 100%);
+      --surface-card: rgba(255, 255, 255, 0.86);
+      --surface-solid: #ffffff;
+      --text-primary: #1f1f1f;
+      --text-secondary: #5f6368;
+      --accent-blue: #1a73e8;
+      --accent-blue-bg: #d2e3fc;
+      --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.08);
+      --dock-bg: rgba(255, 255, 255, 0.78);
     }
 
-    body.dark {
-      --g-bg: #131314;
-      --g-surface: #1e1f20;
-      --g-surface-2: #282a2c;
-      --g-text: #e3e3e3;
-      --g-muted: #9aa0a6;
-      --g-border: #3c4043;
-      --g-blue: #8ab4f8;
-      --g-blue-soft: rgba(138, 180, 248, 0.14);
-      --g-green: #81c995;
-      --g-green-soft: rgba(129, 201, 149, 0.14);
-      --g-yellow: #fdd663;
-      --g-yellow-soft: rgba(253, 214, 99, 0.14);
-      --g-red: #f28b82;
-      --g-red-soft: rgba(242, 139, 130, 0.14);
-      --g-shadow: 0 1px 3px 0 rgba(0,0,0,0.45);
-      --g-shadow-sm: 0 1px 2px 0 rgba(0,0,0,0.35);
+    body.dark-mode {
+      --bg-wallpaper: linear-gradient(135deg, #121212 0%, #1a1f2c 50%, #14221b 100%);
+      --surface-card: rgba(32, 33, 36, 0.88);
+      --surface-solid: #202124;
+      --text-primary: #e8eaed;
+      --text-secondary: #9aa0a6;
+      --accent-blue: #8ab4f8;
+      --accent-blue-bg: #174ea6;
+      --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.45);
+      --dock-bg: rgba(32, 33, 36, 0.85);
     }
 
     * {
       box-sizing: border-box;
-      font-family: "Google Sans", "Roboto", -apple-system, BlinkMacSystemFont, sans-serif;
+      margin: 0;
+      padding: 0;
+      font-family: 'Roboto', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
     }
 
     body {
-      margin: 0;
-      background: var(--g-bg);
-      color: var(--g-text);
-      -webkit-font-smoothing: antialiased;
+      background: var(--bg-wallpaper);
+      color: var(--text-primary);
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: background 0.3s ease, color 0.3s ease;
     }
 
-    .g-header {
-      height: 64px;
-      background: var(--g-surface);
-      border-bottom: 1px solid var(--g-border);
+    .status-bar {
+      height: 32px;
+      padding: 0 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-icons .material-icons-round {
+      font-size: 16px;
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #34a853;
+      display: inline-block;
+    }
+
+    .sync-dot.offline {
+      background: #f9ab00;
+    }
+
+    .home-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 14px 22px;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .top-widgets {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 768px) {
+      .top-widgets {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .widget-card {
+      background: var(--surface-card);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 28px;
+      padding: 20px 24px;
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .clock-time {
+      font-size: 48px;
+      font-weight: 700;
+      letter-spacing: -1px;
+      line-height: 1.1;
+    }
+
+    .clock-date {
+      font-size: 16px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      font-weight: 500;
+    }
+
+    .system-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-blue-bg);
+      color: var(--accent-blue);
+      padding: 6px 12px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 14px;
+      width: fit-content;
+    }
+
+    .agenda-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .agenda-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .agenda-title .material-icons-round {
+      color: #1a73e8;
+    }
+
+    .agenda-add-btn {
+      background: var(--accent-blue);
+      color: #fff;
+      border: none;
+      border-radius: 20px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .agenda-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 135px;
+      overflow-y: auto;
+    }
+
+    .agenda-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(128, 128, 128, 0.09);
+      padding: 10px 14px;
+      border-radius: 14px;
+      border-left: 4px solid #1a73e8;
+    }
+
+    .agenda-item.dialyse { border-left-color: #d93025; }
+    .agenda-item.vervoer { border-left-color: #f9ab00; }
+
+    .agenda-item-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .agenda-item-time {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .agenda-item-text {
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .agenda-del {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    .app-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px 16px;
+      padding: 8px 0;
+    }
+
+    @media (max-width: 600px) {
+      .app-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .app-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .app-item:active {
+      transform: scale(0.92);
+    }
+
+    .app-icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+      color: #ffffff;
+    }
+
+    .app-icon .material-icons-round {
+      font-size: 34px;
+    }
+
+    .app-label {
+      font-size: 13px;
+      font-weight: 500;
+      text-align: center;
+    }
+
+    .bg-vocht { background: linear-gradient(135deg, #0288d1, #29b6f6); }
+    .bg-voeding { background: linear-gradient(135deg, #2e7d32, #66bb6a); }
+    .bg-vervoer { background: linear-gradient(135deg, #f57c00, #ffb74d); }
+    .bg-dialyse { background: linear-gradient(135deg, #c62828, #ef5350); }
+    .bg-bloeddruk { background: linear-gradient(135deg, #ad1457, #ec407a); }
+    .bg-archief { background: linear-gradient(135deg, #455a64, #78909c); }
+    .bg-geluid { background: linear-gradient(135deg, #6a1b9a, #ab47bc); }
+    .bg-instellingen { background: linear-gradient(135deg, #37474f, #607d8b); }
+
+    .bottom-dock-container {
+      padding: 10px 22px 14px;
+      max-width: 720px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .google-pill {
+      background: var(--dock-bg);
+      backdrop-filter: blur(12px);
+      border-radius: 32px;
+      height: 52px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .google-g {
+      font-weight: 700;
+      font-size: 20px;
+      background: conic-gradient(from -45deg, #ea4335 110deg, #4285f4 90deg 180deg, #34a853 180deg 270deg, #fbbc05 270deg);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-right: 12px;
+    }
+
+    .pill-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-size: 15px;
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    .theme-toggle {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+    }
+
+    .app-window {
+      position: fixed;
+      inset: 0;
+      background: var(--surface-solid);
+      z-index: 1000;
+      display: none;
+      flex-direction: column;
+      animation: slideUp 0.2s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .app-window-header {
+      height: 56px;
+      background: var(--surface-solid);
+      border-bottom: 1px solid rgba(128,128,128,0.2);
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 0 16px;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      gap: 10px;
     }
 
-    .g-header-left { display: flex; align-items: center; gap: 10px; }
-
-    .g-hamburger {
-      width: 40px; height: 40px; border-radius: 50%; border: none;
-      background: transparent; color: var(--g-text); font-size: 1.35rem;
-      cursor: pointer; display: none; align-items: center; justify-content: center;
-    }
-    .g-hamburger:hover { background: var(--g-surface-2); }
-    body.mode-phone .g-hamburger { display: inline-flex; }
-    body.mode-tablet .g-hamburger { display: none; }
-
-    .g-brand { display: flex; align-items: center; gap: 10px; font-size: 1.2rem; font-weight: 500; }
-    .g-dots { display: inline-flex; gap: 3px; align-items: center; }
-    .g-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-    .g-dot.b { background: #4285f4; }
-    .g-dot.r { background: #ea4335; }
-    .g-dot.y { background: #fbbc05; }
-    .g-dot.g { background: #34a853; }
-
-    .g-header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-
-    .device-switch {
-      display: inline-flex; background: var(--g-surface-2); border: 1px solid var(--g-border);
-      border-radius: 999px; padding: 3px; gap: 2px;
-    }
-    .device-btn {
-      border: none; background: transparent; color: var(--g-muted);
-      padding: 6px 12px; border-radius: 999px; font-size: 0.84rem; font-weight: 500; cursor: pointer;
-    }
-    .device-btn.active { background: var(--g-blue); color: #ffffff; font-weight: 700; }
-    body.dark .device-btn.active { color: #0b1426; }
-
-    .g-chip-status {
-      padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 500;
-      background: var(--g-green-soft); color: var(--g-green);
-    }
-    .g-chip-status.busy { background: var(--g-yellow-soft); color: var(--g-yellow); }
-
-    .g-shell { display: flex; min-height: calc(100vh - 64px); position: relative; }
-
-    .g-nav {
-      width: 256px; background: var(--g-surface); border-right: 1px solid var(--g-border);
-      padding: 14px 10px; display: flex; flex-direction: column; gap: 4px;
-      flex-shrink: 0; position: sticky; top: 64px; height: calc(100vh - 64px);
-      overflow-y: auto; z-index: 90; transition: transform 0.2s ease;
-    }
-    body.mode-tablet .g-nav { transform: translateX(0) !important; position: sticky; }
-    body.mode-phone .g-nav {
-      position: fixed; top: 64px; left: 0; bottom: 0;
-      transform: translateX(-105%); box-shadow: var(--g-shadow);
-    }
-    body.mode-phone.nav-open .g-nav { transform: translateX(0); }
-
-    .nav-backdrop {
-      display: none; position: fixed; inset: 64px 0 0 0;
-      background: rgba(0, 0, 0, 0.45); z-index: 85;
-    }
-    body.mode-phone.nav-open .nav-backdrop { display: block; }
-
-    .g-nav-section-label {
-      font-size: 0.74rem; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.6px; color: var(--g-muted); padding: 10px 14px 4px;
+    .app-window-title {
+      font-size: 18px;
+      font-weight: 700;
     }
 
-    .g-nav-item {
-      border: none; background: transparent; color: var(--g-text);
-      padding: 13px 16px; border-radius: 0 24px 24px 0; margin-left: -10px;
-      width: calc(100% + 10px); text-align: left; font-size: 0.98rem; font-weight: 500;
-      cursor: pointer; display: flex; align-items: center; gap: 12px;
-    }
-    .g-nav-item:hover { background: var(--g-surface-2); }
-    .g-nav-item.active { background: var(--g-blue-soft); color: var(--g-blue); font-weight: 700; }
-
-    .g-content { flex: 1; padding: 20px; max-width: 100%; overflow-x: hidden; }
-    body.mode-phone .g-content { padding: 14px; }
-
-    .g-page-header {
-      display: flex; justify-content: space-between; align-items: center;
-      flex-wrap: wrap; gap: 10px; margin-bottom: 16px;
-    }
-    .g-page-title { margin: 0; font-size: 1.45rem; font-weight: 500; }
-    .g-page-sub { font-size: 0.88rem; color: var(--g-muted); margin-top: 2px; }
-
-    .g-card {
-      background: var(--g-surface); border: 1px solid var(--g-border);
-      border-radius: 16px; padding: 18px; box-shadow: var(--g-shadow-sm); margin-bottom: 16px;
-    }
-    .g-card h3, .g-card h4 { margin-top: 0; font-weight: 500; }
-
-    .g-subtabs {
-      display: flex; gap: 8px; flex-wrap: wrap;
-      border-bottom: 1px solid var(--g-border); padding-bottom: 12px; margin-bottom: 16px;
+    .app-iframe {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: #f8f9fa;
     }
 
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .android-navbar {
+      height: 44px;
+      background: #000000;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+    }
 
-    .week-grid {
-      display: grid; grid-template-columns: repeat(7, minmax(140px, 1fr));
-      gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 16px;
-    }
-    .week-day-col {
-      background: var(--g-surface); border: 2px solid var(--g-border); border-radius: 14px;
-      padding: 10px; min-height: 190px; display: flex; flex-direction: column; gap: 6px;
-      cursor: pointer; transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-    .week-day-col:hover { box-shadow: var(--g-shadow-sm); border-color: var(--g-blue); }
-    .week-day-col.selected { border-color: var(--g-blue); background: var(--g-blue-soft); }
-    .week-day-col.today:not(.selected) { border-color: var(--g-green); }
-
-    .week-day-head {
-      display: flex; justify-content: space-between; align-items: center;
-      border-bottom: 1px solid var(--g-border); padding-bottom: 6px; margin-bottom: 2px;
-    }
-    .week-event-chip {
-      background: var(--g-surface); border: 1px solid var(--g-border);
-      border-left: 4px solid var(--g-blue); border-radius: 8px;
-      padding: 6px 8px; font-size: 0.82rem; cursor: pointer; text-align: left;
-    }
-    .week-event-chip:hover { background: var(--g-surface-2); }
-    .week-event-time { font-size: 0.72rem; font-weight: 700; color: var(--g-muted); }
-    .week-event-title { font-weight: 600; color: var(--g-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    label { display: block; font-size: 0.84rem; color: var(--g-muted); font-weight: 500; margin-bottom: 6px; }
-    input, select {
-      width: 100%; padding: 11px 12px; border-radius: 10px;
-      border: 1px solid var(--g-border); background: var(--g-bg); color: var(--g-text); font-size: 0.98rem;
-    }
-    input:focus, select:focus { outline: none; border-color: var(--g-blue); }
-    .inline-input { padding: 7px 9px; font-size: 0.88rem; border-radius: 8px; min-width: 82px; }
-
-    .btn {
-      padding: 10px 18px; border-radius: 999px; border: 1px solid transparent;
-      font-weight: 500; font-size: 0.92rem; cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      background: var(--g-blue); color: #ffffff;
-    }
-    body.dark .btn { color: #0b1426; }
-    .btn-tonal { background: var(--g-blue-soft); color: var(--g-blue); }
-    .btn-outlined { background: var(--g-surface); color: var(--g-text); border-color: var(--g-border); }
-    .btn-green { background: var(--g-green); color: #ffffff; }
-    body.dark .btn-green { color: #071e10; }
-    .btn-red { background: var(--g-red); color: #ffffff; }
-    body.dark .btn-red { color: #2b0604; }
-    .btn-sm { padding: 7px 12px; font-size: 0.84rem; }
-
-    .action-group { display: inline-flex; gap: 5px; flex-wrap: nowrap; align-items: center; }
-
-    .agenda-vocht-bar {
-      background: var(--g-blue-soft); border: 1px solid var(--g-border);
-      border-left: 5px solid var(--g-blue); border-radius: 12px;
-      padding: 10px 12px; cursor: pointer; min-width: 180px;
-    }
-    .agenda-vocht-bar-top {
-      display: flex; justify-content: space-between; align-items: center;
-      gap: 6px; font-size: 0.84rem; margin-bottom: 5px;
-    }
-    .agenda-vocht-track {
-      width: 100%; height: 8px; background: var(--g-surface);
-      border-radius: 999px; overflow: hidden; border: 1px solid var(--g-border);
-    }
-    .agenda-vocht-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
-
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-    th, td {
-      padding: 10px 8px; border-bottom: 1px solid var(--g-border);
-      text-align: left; font-size: 0.9rem; vertical-align: middle;
-    }
-    th { color: var(--g-muted); font-size: 0.76rem; font-weight: 700; text-transform: uppercase; }
-
-    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; display: inline-block; }
-    .bg-green { background: var(--g-green-soft); color: var(--g-green); }
-    .bg-orange { background: var(--g-yellow-soft); color: var(--g-yellow); }
-    .bg-red { background: var(--g-red-soft); color: var(--g-red); }
-    .bg-blue { background: var(--g-blue-soft); color: var(--g-blue); }
-
-    .section { display: none; }
-    .section.active { display: block; }
-
-    .module-frame-wrap {
-      background: var(--g-surface); border: 1px solid var(--g-border);
-      border-radius: 16px; overflow: hidden; box-shadow: var(--g-shadow-sm);
-    }
-    .module-frame-bar {
-      display: flex; justify-content: space-between; align-items: center;
-      flex-wrap: wrap; gap: 8px; padding: 10px 16px;
-      background: var(--g-surface-2); border-bottom: 1px solid var(--g-border);
-      font-size: 0.86rem;
-    }
-    .module-iframe {
-      width: 100%; min-height: calc(100vh - 215px); border: none; display: block;
-      background: var(--g-bg);
+    .nav-btn {
+      background: none;
+      border: none;
+      color: #ffffff;
+      padding: 8px 24px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5);
-      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 1000;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      padding: 20px;
     }
-    .modal-backdrop.open { display: flex; }
+
     .modal-box {
-      background: var(--g-surface); border: 1px solid var(--g-border);
-      border-radius: 20px; padding: 22px; width: 100%; max-width: 520px;
-      max-height: 90vh; overflow-y: auto; box-shadow: var(--g-shadow);
+      background: var(--surface-solid);
+      padding: 24px;
+      border-radius: 24px;
+      width: 100%;
+      max-width: 400px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
-    .scope-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+    .modal-box input, .modal-box select {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid #ccc;
+      font-size: 15px;
+      background: var(--surface-solid);
+      color: var(--text-primary);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 8px;
+    }
   </style>
 </head>
-<body class="mode-tablet">
-  <header class="g-header">
-    <div class="g-header-left">
-      <button class="g-hamburger" onclick="togglePhoneNav()" aria-label="Menu">☰</button>
-      <div class="g-brand">
-        <span class="g-dots">
-          <span class="g-dot b"></span><span class="g-dot r"></span>
-          <span class="g-dot y"></span><span class="g-dot g"></span>
-        </span>
-        <span>L. Wagt</span>
-      </div>
+<body>
+
+  <div class="status-bar">
+    <span id="status-time">19:34</span>
+    <div class="status-icons">
+      <span class="sync-dot" id="rtdb-dot" title="Realtime Database status"></span>
+      <span id="rtdb-status-text">lw_data</span>
+      <span class="material-icons-round">wifi</span>
+      <span class="material-icons-round">battery_full</span>
     </div>
-
-    <div class="g-header-right">
-      <div class="device-switch" role="group" aria-label="Apparaatmodus">
-        <button class="device-btn" id="btnModePhone" onclick="setDeviceMode('phone', true)">📱 Telefoon</button>
-        <button class="device-btn active" id="btnModeTablet" onclick="setDeviceMode('tablet', true)">📟 Tablet</button>
-      </div>
-      <span id="syncStatus" class="g-chip-status">Firebase lwsysteen</span>
-      <button class="btn btn-outlined btn-sm" onclick="toggleTheme(true)">🌓</button>
-      <button class="btn btn-outlined btn-sm" onclick="toggleFullScreen()">⛶</button>
-    </div>
-  </header>
-
-  <div class="nav-backdrop" onclick="closePhoneNav()"></div>
-
-  <div class="g-shell">
-    <nav class="g-nav" id="sideNav">
-      <div class="g-nav-section-label">Schil &amp; Agenda</div>
-      <button class="g-nav-item active" data-target="agenda" onclick="openAgendaInShell(this)">📅 Agenda</button>
-
-      <div class="g-nav-section-label">Aparte HTML-modules</div>
-      <button class="g-nav-item" data-target="vocht.html" onclick="openModuleHtml('vocht.html', '💧 Vocht', this)">💧 Vocht</button>
-      <button class="g-nav-item" data-target="voeding.html" onclick="openModuleHtml('voeding.html', '🍽️ Voeding', this)">🍽️ Voeding</button>
-      <button class="g-nav-item" data-target="vervoer.html" onclick="openModuleHtml('vervoer.html', '🚕 Vervoer', this)">🚕 Vervoer</button>
-      <button class="g-nav-item" data-target="dialyse.html" onclick="openModuleHtml('dialyse.html', '🩺 Dialyse', this)">🩺 Dialyse</button>
-      <button class="g-nav-item" data-target="bloeddruk.html" onclick="openModuleHtml('bloeddruk.html', '❤️ Bloeddruk', this)">❤️ Bloeddruk</button>
-      <button class="g-nav-item" data-target="instellingen.html" onclick="openModuleHtml('instellingen.html', '⚙️ Schil & Weergave', this)">⚙️ Schil &amp; Weergave</button>
-    </nav>
-
-    <main class="g-content">
-      <div class="g-page-header">
-        <div>
-          <h1 class="g-page-title" id="pageTitle">📅 Agenda</h1>
-          <div class="g-page-sub" id="todayLabel"></div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-tonal btn-sm" onclick="goToAgendaNew()">+ Nieuwe afspraak</button>
-        </div>
-      </div>
-
-      <!-- AGENDA IN DE SCHIL -->
-      <section id="sec-agenda" class="section active">
-        <div class="g-card">
-          <div class="g-subtabs">
-            <button class="btn btn-sm" id="agSubBtn-week" onclick="switchAgendaSub('week')">📅 Week</button>
-            <button class="btn btn-outlined btn-sm" id="agSubBtn-maand" onclick="switchAgendaSub('maand')">📅 Maand</button>
-            <button class="btn btn-outlined btn-sm" id="agSubBtn-planning" onclick="switchAgendaSub('planning')">📋 Planning</button>
-            <button class="btn btn-outlined btn-sm" id="agSubBtn-invoer" onclick="switchAgendaSub('invoer')">➕ Invoer</button>
-          </div>
-
-          <div id="agSub-week" class="ag-subpanel">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                <button class="btn btn-outlined btn-sm" onclick="shiftAgendaWeek(-7)">◀ Vorige week</button>
-                <strong id="agWeekLabel" style="font-size:1.05rem;min-width:190px;text-align:center;"></strong>
-                <button class="btn btn-outlined btn-sm" onclick="shiftAgendaWeek(7)">Volgende week ▶</button>
-                <button class="btn btn-tonal btn-sm" onclick="resetAgendaWeekToday()">Deze week</button>
-              </div>
-              <div style="font-size:0.9rem;color:var(--g-muted);">Geselecteerde dag: <strong id="agWeekSelectedDayLabel"></strong></div>
-            </div>
-
-            <div id="agWeekGrid" class="week-grid"></div>
-
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
-              <h4 style="margin:0;">Afspraken op geselecteerde dag (<span id="agWeekListDay"></span>)</h4>
-              <button class="btn btn-tonal btn-sm" onclick="exportPdfOverview('agenda_dag')">📄 PDF</button>
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Tijd</th><th>Titel / Voortgang</th><th>Categorie</th><th>Herhaling</th><th>Actie</th></tr></thead>
-                <tbody id="agendaWeekDayBody"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div id="agSub-maand" class="ag-subpanel" style="display:none;">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                <button class="btn btn-outlined btn-sm" onclick="shiftAgendaMonth(-1)">◀ Vorige</button>
-                <strong id="agMonthLabel" style="font-size:1.1rem;min-width:160px;text-align:center;"></strong>
-                <button class="btn btn-outlined btn-sm" onclick="shiftAgendaMonth(1)">Volgende ▶</button>
-                <button class="btn btn-tonal btn-sm" onclick="resetAgendaMonthToday()">Vandaag</button>
-              </div>
-              <div style="font-size:0.9rem;color:var(--g-muted);">Geselecteerde dag: <strong id="agSelectedDayLabel"></strong></div>
-            </div>
-
-            <div id="agCalendarGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:16px;"></div>
-
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
-              <h4 style="margin:0;">Afspraken op geselecteerde dag</h4>
-              <button class="btn btn-tonal btn-sm" onclick="exportPdfOverview('agenda_dag')">📄 PDF</button>
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Tijd</th><th>Titel / Voortgang</th><th>Categorie</th><th>Herhaling</th><th>Actie</th></tr></thead>
-                <tbody id="agendaDayBody"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div id="agSub-planning" class="ag-subpanel" style="display:none;">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-              <h3 style="margin:0;">Geplande regels &amp; series</h3>
-              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                <select id="agFilterCat" style="width:auto;" onchange="renderAgenda()">
-                  <option value="ALL">Alle categorieën</option>
-                  <option value="Agenda / Algemeen">Agenda / Algemeen</option>
-                  <option value="Vocht">Vocht</option>
-                  <option value="Vervoer">Vervoer</option>
-                  <option value="Voeding">Voeding</option>
-                  <option value="Dialyse">Dialyse</option>
-                  <option value="Bloeddruk">Bloeddruk</option>
-                  <option value="Medicatieinname lijst">Medicatieinname lijst</option>
-                </select>
-                <button class="btn btn-tonal btn-sm" onclick="exportPdfOverview('agenda_planning')">📄 PDF</button>
-              </div>
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Datum</th><th>Tijd</th><th>Titel / Voortgang</th><th>Categorie</th><th>Herhaling</th><th>Actie</th></tr></thead>
-                <tbody id="agendaTableBody"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div id="agSub-invoer" class="ag-subpanel" style="display:none;">
-            <h3>Nieuwe afspraak of herhalende planning invoeren</h3>
-            <div class="grid-3">
-              <div><label>Titel / Afspraak</label><input id="agTitel" placeholder="Bijv. Vocht of Dialyse" /></div>
-              <div>
-                <label>Categorie</label>
-                <select id="agCat">
-                  <option>Agenda / Algemeen</option>
-                  <option>Vocht</option>
-                  <option>Vervoer</option>
-                  <option>Voeding</option>
-                  <option>Dialyse</option>
-                  <option>Bloeddruk</option>
-                  <option>Medicatieinname lijst</option>
-                </select>
-              </div>
-              <div><label>Startdatum</label><input type="date" id="agDatum" /></div>
-              <div>
-                <label>Herhaling</label>
-                <select id="agHerhaling">
-                  <option>Geen</option>
-                  <option>Elke dag</option>
-                  <option>Om de dag</option>
-                  <option>Ma-Wo-Vrij</option>
-                  <option>Di-Do-Za</option>
-                  <option>Wekelijks</option>
-                  <option>Maandelijks</option>
-                  <option>Jaarlijks</option>
-                </select>
-              </div>
-              <div><label>Herhalen tot en met (optioneel)</label><input type="date" id="agTot" /></div>
-              <div>
-                <label>Hele dag</label>
-                <select id="agHeleDag">
-                  <option value="Nee">Nee (met tijd)</option>
-                  <option value="Ja">Ja (hele dag)</option>
-                </select>
-              </div>
-              <div><label>Starttijd</label><input type="time" id="agStart" value="09:00" /></div>
-              <div><label>Eindtijd</label><input type="time" id="agEind" value="10:00" /></div>
-              <div><label>Notitie</label><input id="agNotitie" placeholder="Optioneel" /></div>
-            </div>
-            <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
-              <button class="btn btn-green" onclick="saveAgenda()">💾 Opslaan in Firebase</button>
-              <button class="btn btn-outlined" onclick="switchAgendaSub('week')">Terug naar Week</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- APARTE MODULE-HTML IN DE SCHIL -->
-      <section id="sec-module" class="section">
-        <div class="module-frame-wrap">
-          <div class="module-frame-bar">
-            <div>
-              <strong>Apart bestand:</strong> <code id="activeModuleFileLabel">vocht.html</code>
-            </div>
-            <div style="display:flex;gap:8px;align-items:center;">
-              <a id="activeModuleDirectLink" href="vocht.html" target="_blank" class="btn btn-outlined btn-sm" style="text-decoration:none;">↗ Los openen</a>
-              <button class="btn btn-tonal btn-sm" onclick="openAgendaInShell()">← Terug naar Agenda</button>
-            </div>
-          </div>
-          <iframe id="moduleFrame" class="module-iframe" src="about:blank" title="Module"></iframe>
-        </div>
-      </section>
-    </main>
   </div>
 
-  <!-- KEUZEVENSTER BIJ KLIKKEN OP AGENDA-ITEM -->
-  <div id="agendaChoiceModal" class="modal-backdrop" onclick="if(event.target===this)closeAgendaChoiceModal()">
+  <div class="home-screen">
+    <div class="top-widgets">
+      <div class="widget-card">
+        <div>
+          <div class="clock-time" id="main-clock">19:34</div>
+          <div class="clock-date" id="main-date">Zondag 13 december</div>
+        </div>
+        <div class="system-tag">
+          <span class="material-icons-round" style="font-size:16px;">cloud_done</span>
+          L. Wagt Systems • lw_data
+        </div>
+      </div>
+
+      <div class="widget-card">
+        <div class="agenda-header">
+          <div class="agenda-title">
+            <span class="material-icons-round">event</span>
+            <span>Agenda (lw_data/Agenda)</span>
+          </div>
+          <button class="agenda-add-btn" onclick="openAgendaModal()">
+            <span class="material-icons-round" style="font-size:16px;">add</span> Nieuw
+          </button>
+        </div>
+        <div class="agenda-list" id="agenda-list">
+          <div style="color:var(--text-secondary); font-size:13px;">Agenda laden...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="app-grid" id="app-grid">
+      <div class="app-item" onclick="openApp('Vocht', 'Vocht.html')">
+        <div class="app-icon bg-vocht"><span class="material-icons-round">water_drop</span></div>
+        <span class="app-label">Vocht</span>
+      </div>
+      <div class="app-item" onclick="openApp('Voeding', 'Voeding.html')">
+        <div class="app-icon bg-voeding"><span class="material-icons-round">restaurant</span></div>
+        <span class="app-label">Voeding</span>
+      </div>
+      <div class="app-item" onclick="openApp('Vervoer', 'Vervoer.html')">
+        <div class="app-icon bg-vervoer"><span class="material-icons-round">local_taxi</span></div>
+        <span class="app-label">Vervoer</span>
+      </div>
+      <div class="app-item" onclick="openApp('Dialyse', 'Dialyse.html')">
+        <div class="app-icon bg-dialyse"><span class="material-icons-round">medical_services</span></div>
+        <span class="app-label">Dialyse</span>
+      </div>
+      <div class="app-item" onclick="openApp('Bloeddruk', 'Bloeddruk.html')">
+        <div class="app-icon bg-bloeddruk"><span class="material-icons-round">favorite</span></div>
+        <span class="app-label">Bloeddruk</span>
+      </div>
+      <div class="app-item" onclick="openApp('Archief', 'Archief.html')">
+        <div class="app-icon bg-archief"><span class="material-icons-round">folder_shared</span></div>
+        <span class="app-label">Archief</span>
+      </div>
+      <div class="app-item" onclick="openApp('Geluidsfragmenten', 'Geluid.html')">
+        <div class="app-icon bg-geluid"><span class="material-icons-round">graphic_eq</span></div>
+        <span class="app-label">Geluid</span>
+      </div>
+      <div class="app-item" onclick="openApp('Instellingen', 'Instellingen.html')">
+        <div class="app-icon bg-instellingen"><span class="material-icons-round">settings</span></div>
+        <span class="app-label">Instellingen</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-dock-container">
+    <div class="google-pill">
+      <span class="google-g">G</span>
+      <input type="text" class="pill-input" id="app-search" placeholder="Zoek een app of module..." onkeyup="filterApps()">
+      <button class="theme-toggle" onclick="toggleDarkMode()" title="Donker/Licht thema">
+        <span class="material-icons-round" id="theme-icon">dark_mode</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="app-window" id="app-window">
+    <div class="app-window-header">
+      <div class="app-window-title" id="window-title">App Naam</div>
+      <button class="agenda-add-btn" style="background:#5f6368;" onclick="closeApp()">
+        <span class="material-icons-round" style="font-size:16px;">close</span> Sluiten
+      </button>
+    </div>
+    <iframe class="app-iframe" id="app-iframe" src=""></iframe>
+    <div class="android-navbar">
+      <button class="nav-btn" onclick="closeApp()" title="Terug">
+        <span class="material-icons-round">arrow_back_ios_new</span>
+      </button>
+      <button class="nav-btn" onclick="closeApp()" title="Startscherm">
+        <span class="material-icons-round">radio_button_unchecked</span>
+      </button>
+      <button class="nav-btn" onclick="reloadApp()" title="Verversen">
+        <span class="material-icons-round">refresh</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="agenda-modal">
     <div class="modal-box">
-      <h3 style="margin-top:0;" id="agendaChoiceTitle">Agenda-item</h3>
-      <p id="agendaChoiceInfo" style="color:var(--g-muted);"></p>
-      <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px;">
-        <button class="btn" onclick="openChosenAgendaAfspraak()">📅 Agenda (afspraak bekijken / aanpassen / verwijderen)</button>
-        <button class="btn btn-green" id="btnOpenDayModule" onclick="openChosenModuleHtml()">📋 Module openen</button>
-        <button class="btn btn-outlined" onclick="closeAgendaChoiceModal()">Annuleren</button>
+      <h3>Nieuw agenda-item</h3>
+      <input type="text" id="ag-titel" placeholder="Bijv. Nachtdialyse of Taxi Comtax">
+      <input type="text" id="ag-tijd" placeholder="Tijd / Dag (bijv. Morgen 08:30)">
+      <select id="ag-type">
+        <option value="algemeen">Algemeen (Blauw)</option>
+        <option value="dialyse">Dialyse / Medisch (Rood)</option>
+        <option value="vervoer">Vervoer / Taxi (Oranje)</option>
+      </select>
+      <div class="modal-actions">
+        <button class="agenda-add-btn" style="background:#9aa0a6;" onclick="closeAgendaModal()">Annuleren</button>
+        <button class="agenda-add-btn" onclick="window.saveAgendaItem()">Opslaan</button>
       </div>
     </div>
   </div>
 
-  <!-- AFSPRAAK BEKIJKEN / AANPASSEN / VERWIJDEREN -->
-  <div id="agendaDetailModal" class="modal-backdrop" onclick="if(event.target===this)closeAgendaDetailModal()">
-    <div class="modal-box">
-      <h3 style="margin-top:0;">📅 Afspraak beheren</h3>
-      <div id="agDetailSerieBadge" style="margin-bottom:10px;"></div>
-      <div class="grid-2">
-        <div><label for="agEditTitel">Titel / Afspraak</label><input id="agEditTitel" /></div>
-        <div>
-          <label for="agEditCat">Categorie</label>
-          <select id="agEditCat">
-            <option>Agenda / Algemeen</option>
-            <option>Vocht</option>
-            <option>Vervoer</option>
-            <option>Voeding</option>
-            <option>Dialyse</option>
-            <option>Bloeddruk</option>
-            <option>Medicatieinname lijst</option>
-          </select>
-        </div>
-        <div><label for="agEditDatum">Datum</label><input type="date" id="agEditDatum" /></div>
-        <div>
-          <label for="agEditHeleDag">Hele dag</label>
-          <select id="agEditHeleDag">
-            <option value="Nee">Nee (met tijd)</option>
-            <option value="Ja">Ja (hele dag)</option>
-          </select>
-        </div>
-        <div><label for="agEditStart">Starttijd</label><input type="time" id="agEditStart" /></div>
-        <div><label for="agEditEind">Eindtijd</label><input type="time" id="agEditEind" /></div>
-        <div style="grid-column: 1 / -1;"><label for="agEditNotitie">Notitie</label><input id="agEditNotitie" /></div>
-      </div>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getDatabase, ref, push, remove, onValue
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { firebaseConfig } from "./firebase-config.js";
 
-      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--g-border);">
-        <strong style="font-size:0.9rem;">Aanpassen voor:</strong>
-        <div class="scope-bar">
-          <button type="button" class="btn btn-green btn-sm" onclick="applyAgendaUpdate('single')">Alleen deze</button>
-          <button type="button" class="btn btn-sm" id="btnUpdateFollowing" onclick="applyAgendaUpdate('following')">Deze en alle volgende</button>
-          <button type="button" class="btn btn-tonal btn-sm" id="btnUpdateAll" onclick="applyAgendaUpdate('all')">Alle afspraken</button>
-        </div>
-      </div>
+    const dotEl = document.getElementById("rtdb-dot");
+    const statusTextEl = document.getElementById("rtdb-status-text");
+    const listEl = document.getElementById("agenda-list");
 
-      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--g-border);">
-        <strong style="font-size:0.9rem;color:var(--g-red);">Verwijderen:</strong>
-        <div class="scope-bar">
-          <button type="button" class="btn btn-red btn-sm" onclick="applyAgendaDelete('single')">Alleen deze</button>
-          <button type="button" class="btn btn-red btn-sm" id="btnDeleteFollowing" onclick="applyAgendaDelete('following')">Deze en alle volgende</button>
-          <button type="button" class="btn btn-red btn-sm" id="btnDeleteAll" onclick="applyAgendaDelete('all')">Alle afspraken</button>
-        </div>
-      </div>
+    let db = null;
+    let agendaRef = null;
+    let localFallback = JSON.parse(localStorage.getItem("lwagt_agenda_rtdb_cache")) || [];
 
-      <div style="margin-top:16px;display:flex;justify-content:flex-end;">
-        <button type="button" class="btn btn-outlined btn-sm" onclick="closeAgendaDetailModal()">Sluiten</button>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const firebaseConfig = {
-      apiKey: "AIzaSyAMKGa3eAuRdYUZT3HBsfINif22XERpc0E",
-      authDomain: "lwsysteen.firebaseapp.com",
-      databaseURL: "https://lwsysteen-default-rtdb.europe-west1.firebasedatabase.app",
-      projectId: "lwsysteen",
-      storageBucket: "lwsysteen.firebasestorage.app",
-      messagingSenderId: "46144099117",
-      appId: "1:46144099117:web:b67f17d78b025f4d30b9a4"
-    };
-
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.database();
-
-    const CATEGORY_TO_HTML = {
-      'Vocht': { file: 'vocht.html', title: '💧 Vocht' },
-      'Voeding': { file: 'voeding.html', title: '🍽️ Voeding' },
-      'Vervoer': { file: 'vervoer.html', title: '🚕 Vervoer' },
-      'Dialyse': { file: 'dialyse.html', title: '🩺 Dialyse' },
-      'Bloeddruk': { file: 'bloeddruk.html', title: '❤️ Bloeddruk' }
-    };
-
-    let DB = { Agenda: [], Vocht: [] };
-    let activeAgendaSub = 'week';
-    let agViewYear = new Date().getFullYear();
-    let agViewMonth = new Date().getMonth();
-    let agWeekAnchor = '';
-    let agSelectedDate = '';
-    let pendingAgendaItem = null;
-    let activeDetailAgendaItem = null;
-    let editingRow = { module: null, id: null };
-    let currentDeviceMode = 'tablet';
-
-    const VOCHT_DAY_LIMIT = 1000;
-    const val = (v, fb = '') => (v === undefined || v === null || String(v) === 'undefined') ? fb : String(v);
-    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
-    function toIsoDate(dObj) {
-      return `${dObj.getFullYear()}-${String(dObj.getMonth() + 1).padStart(2, '0')}-${String(dObj.getDate()).padStart(2, '0')}`;
-    }
-    function parseIsoDate(iso) {
-      const [y, m, d] = iso.split('-').map(Number);
-      return new Date(y, m - 1, d);
-    }
-    function getMondayOfWeek(iso) {
-      const dt = parseIsoDate(iso);
-      const offset = (dt.getDay() + 6) % 7;
-      dt.setDate(dt.getDate() - offset);
-      return dt;
-    }
-    function todayStr() { return toIsoDate(new Date()); }
-    function uid(prefix) { return prefix + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
-    function setStatus(msg, isBusy = false) {
-      const el = document.getElementById('syncStatus');
-      el.textContent = msg;
-      el.className = 'g-chip-status' + (isBusy ? ' busy' : '');
+    function setSyncState(online, label) {
+      dotEl.classList.toggle("offline", !online);
+      statusTextEl.textContent = label;
     }
 
-    function setDeviceMode(mode, syncToFirebase = false) {
-      currentDeviceMode = mode === 'phone' ? 'phone' : 'tablet';
-      document.body.classList.remove('mode-phone', 'mode-tablet', 'nav-open');
-      document.body.classList.add(currentDeviceMode === 'phone' ? 'mode-phone' : 'mode-tablet');
-      document.getElementById('btnModePhone').className = 'device-btn' + (currentDeviceMode === 'phone' ? ' active' : '');
-      document.getElementById('btnModeTablet').className = 'device-btn' + (currentDeviceMode === 'tablet' ? ' active' : '');
-      if (syncToFirebase) db.ref('lw_data/Settings/deviceMode').set(currentDeviceMode);
-      broadcastShellStateToIframe();
-    }
-
-    function togglePhoneNav() { document.body.classList.toggle('nav-open'); }
-    function closePhoneNav() { document.body.classList.remove('nav-open'); }
-
-    function toggleTheme(syncToFirebase = false) {
-      document.body.classList.toggle('dark');
-      if (syncToFirebase) {
-        db.ref('lw_data/Settings/darkMode').set(document.body.classList.contains('dark'));
-      }
-      broadcastShellStateToIframe();
-    }
-
-    function toggleFullScreen() {
-      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
-      else document.exitFullscreen();
-    }
-
-    function broadcastShellStateToIframe() {
-      const iframe = document.getElementById('moduleFrame');
-      if (iframe && iframe.contentWindow) {
-        iframe.contentWindow.postMessage({
-          type: 'LW_SHELL_STATE',
-          mode: currentDeviceMode,
-          dark: document.body.classList.contains('dark'),
-          date: agSelectedDate || todayStr()
-        }, '*');
-      }
-    }
-
-    function openAgendaInShell(btn = null) {
-      editingRow = { module: null, id: null };
-      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-      document.getElementById('sec-agenda').classList.add('active');
-      document.querySelectorAll('.g-nav-item').forEach(b => b.classList.remove('active'));
-      const activeBtn = btn || document.querySelector('.g-nav-item[data-target="agenda"]');
-      if (activeBtn) activeBtn.classList.add('active');
-      document.getElementById('pageTitle').textContent = '📅 Agenda';
-      renderAgenda();
-      closePhoneNav();
-    }
-
-    function buildModuleUrl(fileName, extraParams = {}) {
-      const params = new URLSearchParams({
-        datum: extraParams.datum || agSelectedDate || todayStr(),
-        mode: currentDeviceMode,
-        dark: document.body.classList.contains('dark') ? '1' : '0'
-      });
-      if (extraParams.agendaId) params.set('agendaId', extraParams.agendaId);
-      if (extraParams.startTijd) params.set('startTijd', extraParams.startTijd);
-      if (extraParams.titel) params.set('titel', extraParams.titel);
-      return `${fileName}?${params.toString()}`;
-    }
-
-    function openModuleHtml(fileName, titleLabel, navBtn = null, extraParams = {}) {
-      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-      document.getElementById('sec-module').classList.add('active');
-      document.querySelectorAll('.g-nav-item').forEach(b => b.classList.remove('active'));
-      const btn = navBtn || document.querySelector(`.g-nav-item[data-target="${fileName}"]`);
-      if (btn) btn.classList.add('active');
-      document.getElementById('pageTitle').textContent = titleLabel || fileName;
-
-      const url = buildModuleUrl(fileName, extraParams);
-      document.getElementById('activeModuleFileLabel').textContent = fileName;
-      document.getElementById('activeModuleDirectLink').href = url;
-      const iframe = document.getElementById('moduleFrame');
-      if (iframe.getAttribute('data-current-url') !== url || extraParams.forceReload) {
-        iframe.setAttribute('data-current-url', url);
-        iframe.src = url;
-      }
-      closePhoneNav();
-    }
-
-    window.addEventListener('message', (ev) => {
-      const data = ev.data || {};
-      if (data.type === 'LW_OPEN_AGENDA') {
-        openAgendaInShell();
-      } else if (data.type === 'LW_OPEN_MODULE' && data.file) {
-        openModuleHtml(data.file, data.title || data.file, null, data.params || {});
-      } else if (data.type === 'LW_DEVICE_MODE' && (data.mode === 'phone' || data.mode === 'tablet')) {
-        setDeviceMode(data.mode, false);
-      } else if (data.type === 'LW_THEME' && typeof data.dark === 'boolean') {
-        document.body.classList.toggle('dark', data.dark);
-      }
-    });
-
-    window.onload = () => {
-      const today = todayStr();
-      agSelectedDate = today;
-      agWeekAnchor = today;
-      document.getElementById('agDatum').value = today;
-      document.getElementById('todayLabel').textContent = new Date().toLocaleDateString('nl-NL', {
-        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
-      });
-
-      setStatus('Verbinden met Firebase...', true);
-
-      db.ref('lw_data/Settings/deviceMode').on('value', snap => {
-        const remoteMode = snap.val();
-        if (remoteMode === 'phone' || remoteMode === 'tablet') setDeviceMode(remoteMode, false);
-      });
-
-      db.ref('lw_data/Settings/darkMode').on('value', snap => {
-        if (typeof snap.val() === 'boolean') {
-          document.body.classList.toggle('dark', snap.val());
-          broadcastShellStateToIframe();
-        }
-      });
-
-      db.ref('lw_data/Agenda').on('value', snap => {
-        const raw = snap.val() || {};
-        DB.Agenda = Object.values(raw).sort((a, b) => {
-          const cmpD = val(b.Datum).localeCompare(val(a.Datum));
-          return cmpD !== 0 ? cmpD : val(a.StartTijd).localeCompare(val(b.StartTijd));
-        });
-        setStatus('Live • lwsysteen', false);
-        renderAgenda();
-      }, err => setStatus('Firebase fout: ' + err.message, true));
-
-      db.ref('lw_data/Vocht').on('value', snap => {
-        const raw = snap.val() || {};
-        DB.Vocht = Object.values(raw);
-        renderAgenda();
-      });
-    };
-
-    function getVochtDaySummary(dateStr) {
-      const rows = (DB.Vocht || []).filter(r => val(r.Datum) === dateStr);
-      const totalMl = rows.reduce((sum, r) => sum + (Number(r.Hoeveelheid) || 0), 0);
-      const pct = Math.min(100, Math.round((totalMl / VOCHT_DAY_LIMIT) * 100));
-      let color = 'var(--g-green)';
-      if (totalMl > VOCHT_DAY_LIMIT) color = 'var(--g-red)';
-      else if (totalMl >= 800) color = 'var(--g-yellow)';
-      return { totalMl, pct, color };
-    }
-
-    function renderAgendaVochtBar(r, compact = false) {
-      const stats = getVochtDaySummary(val(r.Datum));
-      return `
-        <div class="agenda-vocht-bar" style="${compact ? 'min-width:0;padding:7px 8px;' : ''}border-left-color:${stats.color};" onclick="event.stopPropagation();handleAgendaItemClick('${val(r.ID)}')">
-          <div class="agenda-vocht-bar-top">
-            <strong>💧 ${esc(val(r.Titel, 'Vocht'))}</strong>
-            <span style="font-weight:700;color:${stats.color};">${stats.totalMl}/${VOCHT_DAY_LIMIT}</span>
-          </div>
-          <div class="agenda-vocht-track">
-            <div class="agenda-vocht-fill" style="width:${stats.pct}%;background:${stats.color};"></div>
-          </div>
-        </div>
-      `;
-    }
-
-    function switchAgendaSub(sub) {
-      activeAgendaSub = sub;
-      editingRow = { module: null, id: null };
-      document.querySelectorAll('.ag-subpanel').forEach(p => p.style.display = 'none');
-      document.getElementById('agSub-' + sub).style.display = 'block';
-      ['week', 'maand', 'planning', 'invoer'].forEach(k => {
-        const b = document.getElementById('agSubBtn-' + k);
-        if (b) b.className = (k === sub) ? 'btn btn-sm' : 'btn btn-outlined btn-sm';
-      });
-      if (sub === 'invoer') document.getElementById('agDatum').value = agSelectedDate || todayStr();
-      renderAgenda();
-    }
-
-    function goToAgendaNew() {
-      openAgendaInShell();
-      switchAgendaSub('invoer');
-    }
-
-    function shiftAgendaWeek(deltaDays) {
-      const dt = parseIsoDate(agWeekAnchor || todayStr());
-      dt.setDate(dt.getDate() + deltaDays);
-      agWeekAnchor = toIsoDate(dt);
-      agSelectedDate = agWeekAnchor;
-      renderAgenda();
-    }
-
-    function resetAgendaWeekToday() {
-      const t = todayStr();
-      agWeekAnchor = t; agSelectedDate = t;
-      renderAgenda();
-    }
-
-    function shiftAgendaMonth(delta) {
-      agViewMonth += delta;
-      if (agViewMonth < 0) { agViewMonth = 11; agViewYear--; }
-      if (agViewMonth > 11) { agViewMonth = 0; agViewYear++; }
-      renderAgenda();
-    }
-
-    function resetAgendaMonthToday() {
-      const now = new Date();
-      agViewYear = now.getFullYear(); agViewMonth = now.getMonth();
-      agSelectedDate = todayStr(); agWeekAnchor = agSelectedDate;
-      renderAgenda();
-    }
-
-    function selectAgendaDay(dStr) {
-      agSelectedDate = dStr;
-      agWeekAnchor = dStr;
-      renderAgenda();
-    }
-
-    function handleAgendaItemClick(id) {
-      if (editingRow.module === 'agenda' && editingRow.id === id) return;
-      const item = (DB.Agenda || []).find(r => val(r.ID) === id);
-      if (!item) return;
-      const cat = val(item.Categorie);
-      const modInfo = CATEGORY_TO_HTML[cat];
-      if (modInfo) {
-        pendingAgendaItem = item;
-        document.getElementById('agendaChoiceTitle').textContent = `${cat} in Agenda`;
-        let extra = `${val(item.Datum)} • ${val(item.Titel)} (${val(item.StartTijd)})`;
-        if (cat === 'Vocht') {
-          const stats = getVochtDaySummary(val(item.Datum));
-          extra += ` • ${stats.totalMl} / ${VOCHT_DAY_LIMIT} ml`;
-        }
-        document.getElementById('agendaChoiceInfo').textContent = extra;
-        document.getElementById('btnOpenDayModule').textContent = `📄 Open ${modInfo.file} (${val(item.StartTijd)})`;
-        document.getElementById('agendaChoiceModal').classList.add('open');
-      } else {
-        openAgendaDetailModal(item);
-      }
-    }
-
-    function closeAgendaChoiceModal() { document.getElementById('agendaChoiceModal').classList.remove('open'); }
-
-    function openChosenAgendaAfspraak() {
-      const item = pendingAgendaItem;
-      closeAgendaChoiceModal();
-      if (item) openAgendaDetailModal(item);
-    }
-
-    function openChosenModuleHtml() {
-      const item = pendingAgendaItem;
-      closeAgendaChoiceModal();
-      if (!item) return;
-      const modInfo = CATEGORY_TO_HTML[val(item.Categorie)];
-      if (!modInfo) return;
-      openModuleHtml(modInfo.file, modInfo.title, null, {
-        datum: val(item.Datum) || agSelectedDate || todayStr(),
-        agendaId: val(item.ID),
-        startTijd: val(item.StartTijd),
-        titel: val(item.Titel),
-        forceReload: true
-      });
-    }
-
-    function openAgendaDetailModal(item) {
-      activeDetailAgendaItem = item;
-      const serieId = val(item.SerieID);
-      const hasSerie = !!serieId && (DB.Agenda || []).filter(r => val(r.SerieID) === serieId).length > 1;
-      document.getElementById('agDetailSerieBadge').innerHTML = hasSerie
-        ? `<span class="badge bg-blue">Onderdeel van reeks (${esc(val(item.Herhaling, 'Reeks'))})</span>`
-        : `<span class="badge bg-green">Losse afspraak</span>`;
-      document.getElementById('agEditTitel').value = val(item.Titel);
-      document.getElementById('agEditCat').value = val(item.Categorie, 'Agenda / Algemeen');
-      document.getElementById('agEditDatum').value = val(item.Datum);
-      document.getElementById('agEditHeleDag').value = val(item.HeleDag) === 'Ja' ? 'Ja' : 'Nee';
-      document.getElementById('agEditStart').value = val(item.StartTijd, '09:00');
-      document.getElementById('agEditEind').value = val(item.EindTijd, '10:00');
-      document.getElementById('agEditNotitie').value = val(item.Notitie);
-      ['btnUpdateFollowing', 'btnUpdateAll', 'btnDeleteFollowing', 'btnDeleteAll'].forEach(btnId => {
-        const b = document.getElementById(btnId);
-        if (b) b.style.display = hasSerie ? 'inline-flex' : 'none';
-      });
-      document.getElementById('agendaDetailModal').classList.add('open');
-    }
-
-    function closeAgendaDetailModal() {
-      activeDetailAgendaItem = null;
-      document.getElementById('agendaDetailModal').classList.remove('open');
-    }
-
-    function getTargetAgendaItemsForScope(item, scope) {
-      if (!item) return [];
-      const serieId = val(item.SerieID);
-      const baseDate = val(item.Datum);
-      if (scope === 'single' || !serieId) return [item];
-      if (scope === 'following') return (DB.Agenda || []).filter(r => val(r.SerieID) === serieId && val(r.Datum) >= baseDate);
-      return (DB.Agenda || []).filter(r => val(r.SerieID) === serieId);
-    }
-
-    function syncLinkedVochtForAgendaItem(agItem, newFields, updates) {
-      const agId = val(agItem.ID);
-      const oldDate = val(agItem.Datum);
-      const linked = (DB.Vocht || []).filter(v => val(v.AgendaID) === agId || (val(v.Bron) === 'Agenda' && val(v.Datum) === oldDate));
-      if (newFields.Categorie === 'Vocht') {
-        const voTijd = newFields.HeleDag === 'Ja' ? '00:00' : newFields.StartTijd;
-        if (linked.length) {
-          linked.forEach(v => {
-            updates['lw_data/Vocht/' + val(v.ID) + '/Datum'] = newFields.Datum;
-            updates['lw_data/Vocht/' + val(v.ID) + '/Tijd'] = voTijd;
-            updates['lw_data/Vocht/' + val(v.ID) + '/HeleDag'] = newFields.HeleDag;
-            updates['lw_data/Vocht/' + val(v.ID) + '/Drankje'] = newFields.Titel;
-          });
-        } else {
-          const voId = uid('VO');
-          updates['lw_data/Vocht/' + voId] = {
-            ID: voId, AgendaID: agId, SerieID: val(agItem.SerieID), Bron: 'Agenda',
-            Datum: newFields.Datum, Tijd: voTijd, HeleDag: newFields.HeleDag,
-            Drankje: newFields.Titel, Hoeveelheid: 0
-          };
-        }
-      } else {
-        linked.forEach(v => { updates['lw_data/Vocht/' + val(v.ID)] = null; });
-      }
-    }
-
-    function applyAgendaUpdate(scope) {
-      const item = activeDetailAgendaItem;
-      if (!item) return;
-      const titel = document.getElementById('agEditTitel').value.trim();
-      const cat = document.getElementById('agEditCat').value;
-      const datum = document.getElementById('agEditDatum').value;
-      const heleDag = document.getElementById('agEditHeleDag').value;
-      const startTijd = heleDag === 'Ja' ? '00:00' : document.getElementById('agEditStart').value;
-      const eindTijd = heleDag === 'Ja' ? '23:59' : document.getElementById('agEditEind').value;
-      const notitie = document.getElementById('agEditNotitie').value;
-      if (!titel || !datum) return alert('Vul titel en datum in.');
-
-      const targets = getTargetAgendaItemsForScope(item, scope);
-      const dateShiftDays = scope === 'single' ? Math.round((parseIsoDate(datum) - parseIsoDate(val(item.Datum))) / 86400000) : 0;
-      const updates = {};
-      targets.forEach(t => {
-        const tId = val(t.ID);
-        let targetDate = scope === 'single' ? datum : val(t.Datum);
-        if (scope !== 'single' && dateShiftDays !== 0) {
-          const dt = parseIsoDate(targetDate);
-          dt.setDate(dt.getDate() + dateShiftDays);
-          targetDate = toIsoDate(dt);
-        }
-        const fields = { Titel: titel, Categorie: cat, Datum: targetDate, HeleDag: heleDag, StartTijd: startTijd, EindTijd: eindTijd, Notitie: notitie };
-        Object.keys(fields).forEach(k => { updates[`lw_data/Agenda/${tId}/${k}`] = fields[k]; });
-        syncLinkedVochtForAgendaItem(t, fields, updates);
-      });
-
-      setStatus('Opslaan in Firebase...', true);
-      db.ref().update(updates).then(() => {
-        if (scope === 'single') agSelectedDate = datum;
-        closeAgendaDetailModal();
-        setStatus('Live • lwsysteen', false);
-      });
-    }
-
-    function applyAgendaDelete(scope) {
-      const item = activeDetailAgendaItem;
-      if (!item) return;
-      if (!confirm('Deze afspraak / reeks verwijderen?')) return;
-      const targets = getTargetAgendaItemsForScope(item, scope);
-      const updates = {};
-      targets.forEach(t => {
-        const tId = val(t.ID);
-        updates['lw_data/Agenda/' + tId] = null;
-        (DB.Vocht || []).filter(v => val(v.AgendaID) === tId || (val(v.Bron) === 'Agenda' && val(v.Datum) === val(t.Datum)))
-          .forEach(v => { updates['lw_data/Vocht/' + val(v.ID)] = null; });
-      });
-      setStatus('Verwijderen uit Firebase...', true);
-      db.ref().update(updates).then(() => {
-        closeAgendaDetailModal();
-        setStatus('Live • lwsysteen', false);
-      });
-    }
-
-    function saveAgenda() {
-      const titel = document.getElementById('agTitel').value.trim();
-      const datum = document.getElementById('agDatum').value;
-      if (!titel || !datum) return alert('Vul titel en startdatum in.');
-      const cat = document.getElementById('agCat').value;
-      const herh = document.getElementById('agHerhaling').value;
-      const tot = document.getElementById('agTot').value;
-      const heleDag = document.getElementById('agHeleDag').value;
-      const startTijd = heleDag === 'Ja' ? '00:00' : document.getElementById('agStart').value;
-      const eindTijd = heleDag === 'Ja' ? '23:59' : document.getElementById('agEind').value;
-      const notitie = document.getElementById('agNotitie').value;
-      const serieId = uid('SER');
-
-      const updates = {};
-      let cur = parseIsoDate(datum);
-      const end = (herh !== 'Geen' && tot) ? parseIsoDate(tot) : parseIsoDate(datum);
-      let safety = 0;
-
-      while (cur <= end && safety < 90) {
-        const dStr = toIsoDate(cur);
-        const dow = cur.getDay();
-        let include = true;
-        if (herh === 'Ma-Wo-Vrij' && ![1, 3, 5].includes(dow)) include = false;
-        if (herh === 'Di-Do-Za' && ![2, 4, 6].includes(dow)) include = false;
-        if (include) {
-          const id = uid('AG');
-          updates['lw_data/Agenda/' + id] = {
-            ID: id, Datum: dStr, StartTijd: startTijd, EindTijd: eindTijd,
-            HeleDag: heleDag, Titel: titel, Categorie: cat, Herhaling: herh, SerieID: serieId, Notitie: notitie
-          };
-          if (cat === 'Vocht') {
-            const voId = uid('VO');
-            updates['lw_data/Vocht/' + voId] = {
-              ID: voId, AgendaID: id, SerieID: serieId, Bron: 'Agenda',
-              Datum: dStr, Tijd: heleDag === 'Ja' ? '00:00' : startTijd, HeleDag: heleDag, Drankje: titel, Hoeveelheid: 0
-            };
-          }
-        }
-        if (herh === 'Geen') break;
-        else if (herh === 'Om de dag') cur.setDate(cur.getDate() + 2);
-        else if (herh === 'Wekelijks') cur.setDate(cur.getDate() + 7);
-        else if (herh === 'Maandelijks') cur.setMonth(cur.getMonth() + 1);
-        else if (herh === 'Jaarlijks') cur.setFullYear(cur.getFullYear() + 1);
-        else cur.setDate(cur.getDate() + 1);
-        safety++;
-      }
-
-      setStatus('Opslaan in Firebase...', true);
-      db.ref().update(updates).then(() => {
-        document.getElementById('agTitel').value = '';
-        agSelectedDate = datum; agWeekAnchor = datum;
-        setStatus('Live • lwsysteen', false);
-        switchAgendaSub('week');
-      });
-    }
-
-    function saveInlineAgenda(id, scope) {
-      const titel = document.getElementById(`edAgTitel_${scope}_${id}`).value.trim();
-      const startTijd = document.getElementById(`edAgStart_${scope}_${id}`).value;
-      const eindTijd = document.getElementById(`edAgEind_${scope}_${id}`).value;
-      const cat = document.getElementById(`edAgCat_${scope}_${id}`).value;
-      if (!titel) return alert('Vul een titel in.');
-      db.ref('lw_data/Agenda/' + id).update({ Titel: titel, StartTijd: startTijd, EindTijd: eindTijd, Categorie: cat })
-        .then(() => { editingRow = { module: null, id: null }; });
-    }
-
-    function deleteAgendaItem(id) {
-      const item = (DB.Agenda || []).find(r => val(r.ID) === id);
-      if (item && val(item.SerieID) && (DB.Agenda || []).filter(r => val(r.SerieID) === val(item.SerieID)).length > 1) {
-        openAgendaDetailModal(item);
+    function renderList(items) {
+      listEl.innerHTML = "";
+      if (!items.length) {
+        listEl.innerHTML = '<div style="color:var(--text-secondary); font-size:13px;">Geen afspraken in lw_data/Agenda.</div>';
         return;
       }
-      if (!confirm('Deze afspraak verwijderen?')) return;
-      db.ref('lw_data/Agenda/' + id).remove();
-    }
-
-    function renderAgendaRow(r, scope, includeDateCol) {
-      const id = val(r.ID);
-      if (editingRow.module === 'agenda' && editingRow.id === id) {
-        return `
-          <tr>
-            ${includeDateCol ? `<td>${esc(val(r.Datum, '-'))}</td>` : ''}
-            <td><input type="time" class="inline-input" id="edAgStart_${scope}_${id}" value="${esc(val(r.StartTijd, '09:00'))}" /> <input type="time" class="inline-input" id="edAgEind_${scope}_${id}" value="${esc(val(r.EindTijd, '10:00'))}" /></td>
-            <td><input class="inline-input" id="edAgTitel_${scope}_${id}" value="${esc(val(r.Titel))}" /></td>
-            <td>
-              <select class="inline-input" id="edAgCat_${scope}_${id}">
-                ${['Agenda / Algemeen', 'Vocht', 'Vervoer', 'Voeding', 'Dialyse', 'Bloeddruk', 'Medicatieinname lijst'].map(c =>
-                  `<option value="${esc(c)}" ${val(r.Categorie) === c ? 'selected' : ''}>${esc(c)}</option>`
-                ).join('')}
-              </select>
-            </td>
-            <td>${esc(val(r.Herhaling, 'Geen'))}</td>
-            <td><div class="action-group"><button class="btn btn-green btn-sm" onclick="saveInlineAgenda('${id}', '${scope}')">Opslaan</button><button class="btn btn-outlined btn-sm" onclick="editingRow={module:null,id:null};renderAgenda();">Annuleren</button></div></td>
-          </tr>
-        `;
-      }
-      const isVocht = val(r.Categorie) === 'Vocht';
-      return `
-        <tr>
-          ${includeDateCol ? `<td>${esc(val(r.Datum, '-'))}</td>` : ''}
-          <td>${val(r.HeleDag) === 'Ja' ? 'Hele dag' : `${esc(val(r.StartTijd, '-'))} - ${esc(val(r.EindTijd, '-'))}`}</td>
-          <td>${isVocht ? renderAgendaVochtBar(r) : `<span style="cursor:pointer;text-decoration:underline;" onclick="handleAgendaItemClick('${id}')"><strong>${esc(val(r.Titel, '-'))}</strong></span>`}</td>
-          <td>${esc(val(r.Categorie, '-'))}</td>
-          <td>${esc(val(r.Herhaling, 'Geen'))}</td>
-          <td><div class="action-group"><button class="btn btn-tonal btn-sm" onclick="editingRow={module:'agenda',id:'${id}'};renderAgenda();">✏️ Bewerken</button><button class="btn btn-red btn-sm" onclick="deleteAgendaItem('${id}')">🗑️</button></div></td>
-        </tr>
-      `;
-    }
-
-    function renderAgenda() {
-      const allRows = DB.Agenda || [];
-      const todayIso = todayStr();
-      const monday = getMondayOfWeek(agWeekAnchor || agSelectedDate || todayIso);
-      const sunday = new Date(monday); sunday.setDate(monday.getDate() + 6);
-
-      document.getElementById('agWeekLabel').textContent =
-        `${monday.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })} – ${sunday.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' })}`;
-      document.getElementById('agWeekSelectedDayLabel').textContent = agSelectedDate;
-      document.getElementById('agWeekListDay').textContent = agSelectedDate;
-
-      let weekHtml = '';
-      for (let i = 0; i < 7; i++) {
-        const dt = new Date(monday); dt.setDate(monday.getDate() + i);
-        const iso = toIsoDate(dt);
-        const items = allRows.filter(r => val(r.Datum) === iso).sort((a, b) => val(a.StartTijd).localeCompare(val(b.StartTijd)));
-        const chipsHtml = items.map(r => val(r.Categorie) === 'Vocht'
-          ? renderAgendaVochtBar(r, true)
-          : `<div class="week-event-chip" onclick="event.stopPropagation();selectAgendaDay('${iso}');handleAgendaItemClick('${val(r.ID)}');"><div class="week-event-time">${val(r.HeleDag) === 'Ja' ? 'Hele dag' : esc(val(r.StartTijd, ''))} • ${esc(val(r.Categorie, ''))}</div><div class="week-event-title">${esc(val(r.Titel, '-'))}</div></div>`
-        ).join('');
-
-        weekHtml += `
-          <div class="week-day-col ${iso === agSelectedDate ? 'selected' : ''} ${iso === todayIso ? 'today' : ''}" onclick="selectAgendaDay('${iso}')">
-            <div class="week-day-head"><div><strong style="text-transform:capitalize;">${dt.toLocaleDateString('nl-NL', { weekday: 'short' })}</strong> <span style="font-size:0.84rem;color:var(--g-muted);">${dt.toLocaleDateString('nl-NL', { day: 'numeric', month: 'numeric' })}</span></div>${items.length ? `<span class="badge bg-blue" style="padding:2px 7px;font-size:0.72rem;">${items.length}</span>` : ''}</div>
-            ${chipsHtml || `<div style="font-size:0.78rem;color:var(--g-muted);margin-top:6px;">Geen afspraken</div>`}
+      items.forEach(item => {
+        const div = document.createElement("div");
+        div.className = `agenda-item ${item.type || "algemeen"}`;
+        div.innerHTML = `
+          <div class="agenda-item-info">
+            <span class="agenda-item-time">${item.tijd || ""}</span>
+            <span class="agenda-item-text">${item.titel || ""}</span>
           </div>
+          <button class="agenda-del" onclick="window.deleteAgenda('${item.id}')">
+            <span class="material-icons-round" style="font-size:18px;">delete_outline</span>
+          </button>
         `;
-      }
-      document.getElementById('agWeekGrid').innerHTML = weekHtml;
-
-      const dayRows = allRows.filter(r => val(r.Datum) === agSelectedDate).sort((a, b) => val(a.StartTijd).localeCompare(val(b.StartTijd)));
-      const dayRowsHtml = dayRows.map(r => renderAgendaRow(r, 'dag', false)).join('') || '<tr><td colspan="5" style="color:var(--g-muted);">Geen afspraken op deze dag.</td></tr>';
-      document.getElementById('agendaWeekDayBody').innerHTML = dayRowsHtml;
-      document.getElementById('agendaDayBody').innerHTML = dayRowsHtml;
-
-      const firstOfMonth = new Date(agViewYear, agViewMonth, 1);
-      const lastOfMonth = new Date(agViewYear, agViewMonth + 1, 0);
-      document.getElementById('agMonthLabel').textContent = firstOfMonth.toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' });
-      document.getElementById('agSelectedDayLabel').textContent = agSelectedDate;
-
-      let gridHtml = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'].map(wd => `<div style="text-align:center;font-size:0.8rem;font-weight:700;color:var(--g-muted);padding:4px;">${wd}</div>`).join('');
-      const startOffset = (firstOfMonth.getDay() + 6) % 7;
-      for (let i = 0; i < startOffset; i++) gridHtml += `<div></div>`;
-      for (let day = 1; day <= lastOfMonth.getDate(); day++) {
-        const iso = toIsoDate(new Date(agViewYear, agViewMonth, day));
-        const mItems = allRows.filter(r => val(r.Datum) === iso);
-        const hasVocht = mItems.some(r => val(r.Categorie) === 'Vocht');
-        const vochtStats = hasVocht ? getVochtDaySummary(iso) : null;
-        gridHtml += `
-          <div onclick="selectAgendaDay('${iso}')" style="min-height:72px;padding:6px;border-radius:12px;cursor:pointer;border:2px solid ${iso === agSelectedDate ? 'var(--g-blue)' : (iso === todayIso ? 'var(--g-green)' : 'var(--g-border)')};background:${iso === agSelectedDate ? 'var(--g-blue-soft)' : 'var(--g-surface)'};display:flex;flex-direction:column;justify-content:space-between;gap:4px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:0.95rem;">${day}</strong>${mItems.length ? `<span class="badge bg-green" style="padding:2px 6px;font-size:0.72rem;">${mItems.length}</span>` : ''}</div>
-            ${hasVocht ? `<div><div style="font-size:0.7rem;font-weight:700;color:${vochtStats.color};">💧 ${vochtStats.totalMl}/${VOCHT_DAY_LIMIT}</div><div style="width:100%;height:5px;background:var(--g-surface-2);border-radius:999px;overflow:hidden;"><div style="width:${vochtStats.pct}%;height:100%;background:${vochtStats.color};"></div></div></div>` : `<div style="font-size:0.75rem;color:var(--g-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${mItems[0] ? esc(val(mItems[0].Titel)) : ''}</div>`}
-          </div>
-        `;
-      }
-      document.getElementById('agCalendarGrid').innerHTML = gridHtml;
-
-      const catFilter = document.getElementById('agFilterCat') ? document.getElementById('agFilterCat').value : 'ALL';
-      const filteredRows = allRows.filter(r => catFilter === 'ALL' || val(r.Categorie) === catFilter).slice(0, 100);
-      document.getElementById('agendaTableBody').innerHTML = filteredRows.map(r => renderAgendaRow(r, 'plan', true)).join('') || '<tr><td colspan="6" style="color:var(--g-muted);">Geen geplande regels gevonden.</td></tr>';
+        listEl.appendChild(div);
+      });
     }
 
-    function exportPdfOverview(kind) {
-      const printWin = window.open('', '_blank', 'width=900,height=700');
-      if (!printWin) return window.print();
-      const rows = (DB.Agenda || []).filter(r => kind === 'agenda_planning' || val(r.Datum) === agSelectedDate);
-      printWin.document.write(`<!DOCTYPE html><html lang="nl"><head><meta charset="UTF-8"><title>Agenda PDF</title><style>body{font-family:Arial,sans-serif;margin:24px;}table{width:100%;border-collapse:collapse;}th,td{border-bottom:1px solid #ddd;padding:8px;text-align:left;}</style></head><body><h2>L. Wagt — Agenda</h2><table><thead><tr><th>Datum</th><th>Tijd</th><th>Titel</th><th>Categorie</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(val(r.Datum))}</td><td>${esc(val(r.StartTijd))} - ${esc(val(r.EindTijd))}</td><td>${esc(val(r.Titel))}</td><td>${esc(val(r.Categorie))}</td></tr>`).join('')}</tbody></table><script>window.onload=()=>setTimeout(()=>window.print(),150);<\/script></body></html>`);
-      printWin.document.close();
+    try {
+      const app = initializeApp(firebaseConfig);
+      db = getDatabase(app);
+      agendaRef = ref(db, "lw_data/Agenda");
+
+      onValue(agendaRef, (snapshot) => {
+        const raw = snapshot.val();
+        const items = raw
+          ? Object.entries(raw).map(([id, val]) => ({ id, ...val })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+          : [];
+        localFallback = items;
+        localStorage.setItem("lwagt_agenda_rtdb_cache", JSON.stringify(items));
+        setSyncState(true, "lw_data/Agenda • Live");
+        renderList(items);
+      }, () => {
+        setSyncState(false, "Lokale cache");
+        renderList(localFallback);
+      });
+    } catch (e) {
+      setSyncState(false, "Config controleren");
+      renderList(localFallback);
     }
+
+    window.saveAgendaItem = async function () {
+      const titel = document.getElementById("ag-titel").value.trim();
+      const tijd = document.getElementById("ag-tijd").value.trim() || "Vandaag";
+      const type = document.getElementById("ag-type").value;
+      if (!titel) return;
+
+      const payload = { titel, tijd, type, createdAt: Date.now() };
+      document.getElementById("ag-titel").value = "";
+      document.getElementById("ag-tijd").value = "";
+      window.closeAgendaModal();
+
+      if (agendaRef) {
+        await push(agendaRef, payload);
+      } else {
+        localFallback.unshift({ id: String(Date.now()), ...payload });
+        localStorage.setItem("lwagt_agenda_rtdb_cache", JSON.stringify(localFallback));
+        renderList(localFallback);
+      }
+    };
+
+    window.deleteAgenda = async function (id) {
+      if (db && id) {
+        await remove(ref(db, `lw_data/Agenda/${id}`));
+      } else {
+        localFallback = localFallback.filter(i => String(i.id) !== String(id));
+        localStorage.setItem("lwagt_agenda_rtdb_cache", JSON.stringify(localFallback));
+        renderList(localFallback);
+      }
+    };
+  </script>
+
+  <script>
+    function updateClock() {
+      const now = new Date();
+      const hours = String(now.getHours()).padStart(2, "0");
+      const minutes = String(now.getMinutes()).padStart(2, "0");
+      const timeStr = `${hours}:${minutes}`;
+      document.getElementById("main-clock").textContent = timeStr;
+      document.getElementById("status-time").textContent = timeStr;
+
+      const options = { weekday: "long", day: "numeric", month: "long" };
+      let dateStr = now.toLocaleDateString("nl-NL", options);
+      dateStr = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
+      document.getElementById("main-date").textContent = dateStr;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function openAgendaModal() { document.getElementById("agenda-modal").style.display = "flex"; }
+    function closeAgendaModal() { document.getElementById("agenda-modal").style.display = "none"; }
+
+    let currentUrl = "";
+    function openApp(naam, bestand) {
+      currentUrl = bestand;
+      document.getElementById("window-title").textContent = naam;
+      document.getElementById("app-iframe").src = bestand;
+      document.getElementById("app-window").style.display = "flex";
+    }
+
+    function closeApp() {
+      document.getElementById("app-window").style.display = "none";
+      document.getElementById("app-iframe").src = "";
+    }
+
+    function reloadApp() {
+      if (currentUrl) document.getElementById("app-iframe").src = currentUrl;
+    }
+
+    function filterApps() {
+      const q = document.getElementById("app-search").value.toLowerCase();
+      document.querySelectorAll(".app-item").forEach(item => {
+        const label = item.querySelector(".app-label").textContent.toLowerCase();
+        item.style.display = label.includes(q) ? "flex" : "none";
+      });
+    }
+
+    function toggleDarkMode() {
+      document.body.classList.toggle("dark-mode");
+      const isDark = document.body.classList.contains("dark-mode");
+      document.getElementById("theme-icon").textContent = isDark ? "light_mode" : "dark_mode";
+      localStorage.setItem("lwagt_dark", isDark);
+    }
+    if (localStorage.getItem("lwagt_dark") === "true") toggleDarkMode();
   </script>
 </body>
 </html>
