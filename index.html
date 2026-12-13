@@ -1519,7 +1519,7 @@
       else document.exitFullscreen();
     }
 
-    /* ---------------- AGENDA (WEEK, MAAND, PLANNING, INVOER + INLINE BEWERKEN) ---------------- */
+    /* ---------------- AGENDA (WEEK, MAAND, PLANNING, INVOER + DIRECTE VOCHT-INVOER) ---------------- */
     function switchAgendaSub(sub) {
       activeAgendaSub = sub;
       editingRow = { module: null, id: null };
@@ -1641,12 +1641,12 @@
       const serieId = uid('SER');
 
       const updates = {};
-      let cur = new Date(datum);
-      const end = (herh !== 'Geen' && tot) ? new Date(tot) : new Date(datum);
+      let cur = parseIsoDate(datum);
+      const end = (herh !== 'Geen' && tot) ? parseIsoDate(tot) : parseIsoDate(datum);
       let safety = 0;
 
       while (cur <= end && safety < 90) {
-        const dStr = cur.toISOString().split('T')[0];
+        const dStr = toIsoDate(cur);
         const dow = cur.getDay();
         let include = true;
         if (herh === 'Ma-Wo-Vrij' && ![1, 3, 5].includes(dow)) include = false;
@@ -1666,6 +1666,22 @@
             SerieID: serieId,
             Notitie: notitie
           };
+
+          if (cat === 'Vocht') {
+            const voId = uid('VO');
+            const voTijd = heleDag === 'Ja' ? '00:00' : startTijd;
+            updates['lw_data/Vocht/' + voId] = {
+              ID: voId,
+              AgendaID: id,
+              SerieID: serieId,
+              Bron: 'Agenda',
+              Datum: dStr,
+              Tijd: voTijd,
+              HeleDag: heleDag,
+              Drankje: titel,
+              Hoeveelheid: 0
+            };
+          }
         }
         if (herh === 'Geen') break;
         else if (herh === 'Om de dag') cur.setDate(cur.getDate() + 2);
@@ -1932,6 +1948,7 @@
       const hoevSet = new Set(DEFAULT_HOEVEELHEDEN.map(String));
 
       (DB.Vocht || []).forEach(r => {
+        if (val(r.Bron) === 'Agenda') return;
         const d = val(r.Drankje).trim();
         if (d) drankSet.add(d);
         const h = Number(r.Hoeveelheid);
@@ -1996,7 +2013,7 @@
       const tijd = document.getElementById(`edVochtTijd_${id}`).value;
       const drankje = document.getElementById(`edVochtDrank_${id}`).value.trim();
       const hoeveelheid = Number(document.getElementById(`edVochtMl_${id}`).value);
-      if (!drankje || !hoeveelheid || hoeveelheid <= 0) return alert('Vul drank en hoeveelheid (ml) in.');
+      if (!drankje || isNaN(hoeveelheid) || hoeveelheid < 0) return alert('Vul drank en hoeveelheid (ml) in.');
 
       setStatus('Opslaan in Firebase...', true);
       db.ref('lw_data/Vocht/' + id).update({
@@ -2114,6 +2131,7 @@
 
       document.getElementById('vochtDayBody').innerHTML = rows.map(r => {
         const id = val(r.ID);
+        const isAgendaItem = val(r.Bron) === 'Agenda';
         if (editingRow.module === 'vocht' && editingRow.id === id) {
           return `
             <tr>
@@ -2131,8 +2149,8 @@
         }
         return `
           <tr>
-            <td>${esc(val(r.Tijd, '-'))}</td>
-            <td><strong>${esc(val(r.Drankje, '-'))}</strong></td>
+            <td>${val(r.HeleDag) === 'Ja' && isAgendaItem ? 'Hele dag' : esc(val(r.Tijd, '-'))}</td>
+            <td><strong>${esc(val(r.Drankje, '-'))}</strong> ${isAgendaItem ? '<span class="badge bg-blue" style="margin-left:4px;">Agenda</span>' : ''}</td>
             <td>${esc(val(r.Hoeveelheid, '0'))} ml</td>
             <td>
               <div class="action-group">
@@ -2246,7 +2264,7 @@
       }).join('') || '<tr><td colspan="4" style="color:var(--g-muted);">Nog geen voeding geregistreerd op deze dag.</td></tr>';
     }
 
-    /* ---------------- VERVOER + AFSPRAak TIJD UIT AGENDA (+ INLINE BEWERKEN) ---------------- */
+    /* ---------------- VERVOER + AFSPRAAK TIJD UIT AGENDA (+ INLINE BEWERKEN) ---------------- */
     function setVervVertrekNow() { document.getElementById('vervVertrek').value = nowTimeStr(); }
     function setVervStopNow() { document.getElementById('vervStop').value = nowTimeStr(); }
 
@@ -2285,7 +2303,7 @@
 
       if (items.length > 1) {
         matchWrap.style.display = 'block';
-        matchSel.innerHTML = items.map((it, idx) =>
+        matchSel.innerHTML = items.map(it =>
           `<option value="${esc(val(it.StartTijd))}" ${it === chosen ? 'selected' : ''}>${esc(val(it.StartTijd, '--:--'))} — ${esc(val(it.Titel, 'Afspraak'))}</option>`
         ).join('');
       } else {
