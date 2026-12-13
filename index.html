@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>L. Wagt — Agenda, Vocht, Vervoer, Voeding, Dialyse &amp; Medicatie</title>
+  <title>L. Wagt — Agenda, Vocht &amp; Vervoer</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -409,7 +409,6 @@
     .ev-pill.cat-Vervoer { background: #d97706; }
     .ev-pill.cat-Voeding { background: #16a34a; }
     .ev-pill.cat-Dialyse\ Bloeddruk { background: #dc2626; }
-    .ev-pill.cat-Dialyse { background: #dc2626; }
     .ev-pill.cat-Medicatieinname\ lijst { background: #7c3aed; }
 
     .form-grid {
@@ -783,6 +782,7 @@
       margin: 6px 0;
     }
 
+
     .dl-tabs {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -845,21 +845,6 @@
       flex-wrap: wrap;
       gap: 6px;
     }
-    .dl-window-banner {
-      padding: 10px 14px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 800;
-      margin-bottom: 12px;
-      border: 1px solid #fcd34d;
-      background: #fef3c7;
-      color: #92400e;
-    }
-    .dl-window-banner.active-win {
-      border-color: #86efac;
-      background: #dcfce7;
-      color: #166534;
-    }
     .bd-badge {
       display: inline-block;
       padding: 3px 9px;
@@ -870,62 +855,6 @@
     .bd-green { background: #dcfce7; color: #166534; }
     .bd-orange { background: #ffedd5; color: #9a3412; }
     .bd-red { background: #fee2e2; color: #991b1b; }
-
-    .med-blok-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-    .med-blok-btn {
-      padding: 9px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #f9fafb;
-      color: var(--text);
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    .med-blok-btn.active {
-      background: #111827;
-      color: #fff;
-      border-color: #111827;
-    }
-    .med-item-card {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 11px 14px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: #f9fafb;
-      margin-bottom: 8px;
-    }
-    .med-item-card.taken {
-      background: #dcfce7;
-      border-color: #86efac;
-    }
-    .med-item-card.inactive-med {
-      opacity: 0.72;
-      background: #f3f4f6;
-    }
-    .med-check-label {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      flex: 1 1 280px;
-      cursor: pointer;
-      font-weight: 600;
-    }
-    .med-check-label input[type="checkbox"] {
-      width: 20px;
-      height: 20px;
-      accent-color: var(--green);
-      cursor: pointer;
-    }
 
     .chart-bars-wrap {
       display: flex;
@@ -1039,8 +968,7 @@
           <button class="sub-item" id="sub-voeding-lijst" onclick="openModule('voeding_lijst')">Lijst (laatste bovenaan)</button>
           <button class="sub-item" id="sub-voeding-grafiek" onclick="openModule('voeding_grafiek')">Grafiek</button>
         </div>
-
-        <button class="nav-item" id="nav-dialyse" onclick="toggleSubmenu('sub-dialyse', 'dialyse')">
+<button class="nav-item" id="nav-dialyse" onclick="toggleSubmenu('sub-dialyse', 'dialyse')">
           <span>🩺 Dialyse</span>
           <span>▾</span>
         </button>
@@ -1060,8 +988,7 @@
           <button class="sub-item" id="sub-bloeddruk-lijst" onclick="openModule('bloeddruk_lijst')">Lijst (laatste bovenaan)</button>
           <button class="sub-item" id="sub-bloeddruk-grafiek" onclick="openModule('bloeddruk_grafiek')">Grafiek</button>
         </div>
-
-        <button class="nav-item" id="nav-medicatie" onclick="openMedicatieModule()">
+<button class="nav-item" onclick="openPlaceholderModule('Medicatieinname lijst')">
           <span>💊 Medicatieinname lijst</span>
           <span>›</span>
         </button>
@@ -1360,6 +1287,7 @@
             </div>
 
             <div class="card">
+              <!-- 3 Zelflerende dropdowns -->
               <div class="form-grid">
                 <div class="field">
                   <label>1. Vervoerstype (zelflerend)</label>
@@ -1412,6 +1340,7 @@
                 </div>
               </div>
 
+              <!-- Afspraak tijd, Start tijd, Stop tijd -->
               <div class="form-grid" style="margin-top:14px;">
                 <div class="field">
                   <label>Afspraak tijd</label>
@@ -1438,6 +1367,7 @@
                 </div>
               </div>
 
+              <!-- Herhalingsopties + Einddatum herhaling -->
               <div class="form-grid" style="margin-top:14px;">
                 <div class="field">
                   <label>Herhaling</label>
@@ -1555,6 +1485,7 @@
             </div>
           </div>
         </section>
+
 
         <!-- MODULE 4: VOEDING -->
         <section id="view-voeding" class="module-view" style="display:none;">
@@ -1682,6 +1613,7 @@
           </div>
         </section>
 
+
         <!-- MODULE 5: DIALYSE BEHEER -->
         <section id="view-dialyse" class="module-view" style="display:none;">
           <div class="dl-tabs">
@@ -1692,10 +1624,6 @@
           </div>
 
           <div id="dialyse-sub-sessie">
-            <div id="dlVensterBanner" class="dl-window-banner">
-              Invoervenster: vanaf afspraakdatum/tijd - 4 uur tot stopdatum/tijd + 2 uur
-            </div>
-
             <div class="dl-led-panel">
               <div class="dl-led-header">
                 <span>• SESSIE LED-BALK (GEEL → GROEN)</span>
@@ -1891,7 +1819,6 @@
                     <th>Status</th>
                     <th>Start - Stop</th>
                     <th>Duur</th>
-                    <th>Invoervenster</th>
                     <th>Pre / Post</th>
                     <th>UF Werkelijk</th>
                     <th>Verpleging</th>
@@ -1961,7 +1888,7 @@
           </div>
         </section>
 
-        <!-- MODULE 6: BLOEDDRUK -->
+        <!-- MODULE 6: BLOEDDRUK (EIGEN MENU) -->
         <section id="view-bloeddruk" class="module-view" style="display:none;">
           <div id="bloeddruk-sub-invoer">
             <div class="card">
@@ -2121,111 +2048,6 @@
           </div>
         </section>
 
-        <!-- MODULE 7: MEDICIJNEN & INNAME (L. WAGT) -->
-        <section id="view-medicatie" class="module-view" style="display:none;">
-          <div class="card">
-            <div class="pos-top">
-              <div>
-                <h2 style="margin:0;">💊 Medicatie Inname — L. Wagt</h2>
-                <div style="font-size:12px;color:var(--muted);font-weight:600;margin-top:2px;">
-                  Volledige Medicijnenlijst (Gegenereerd op: zondag 13 december 2026)
-                </div>
-              </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                <input type="date" id="medDatum" style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-weight:700;" />
-                <input type="time" id="medTijd" style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-weight:700;" />
-              </div>
-            </div>
-
-            <div class="med-blok-bar" id="medBlokBar">
-              <button type="button" class="med-blok-btn active" onclick="setMedBlok('Ontbijt', this)">Ontbijt</button>
-              <button type="button" class="med-blok-btn" onclick="setMedBlok('Lunch', this)">Lunch</button>
-              <button type="button" class="med-blok-btn" onclick="setMedBlok('Avondeten', this)">Avondeten</button>
-              <button type="button" class="med-blok-btn" onclick="setMedBlok('Op bed', this)">Op bed</button>
-              <button type="button" class="med-blok-btn" onclick="setMedBlok('Specifiek tijdstip', this)">Specifiek tijdstip</button>
-              <button type="button" class="med-blok-btn" onclick="setMedBlok('Alle actieve', this)">Alle actieve</button>
-            </div>
-
-            <div class="pos-top" style="margin-bottom:12px;">
-              <span id="medSelectieInfo" style="font-size:13px;font-weight:700;color:var(--muted);">0 geselecteerd voor Ontbijt</span>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                <button type="button" class="btn-secondary" onclick="medVinkAllesAan()">Alles in blok aanvinken</button>
-                <button type="button" class="btn-primary" style="background:var(--green);" onclick="medSlaInnameOp()">✓ Inname opslaan</button>
-                <span id="medMelding" style="font-size:13px;font-weight:700;color:var(--green);"></span>
-              </div>
-            </div>
-
-            <div id="medBlokLijst"></div>
-          </div>
-
-          <div class="card">
-            <div class="pos-top">
-              <h3 style="margin:0;">Inname-historie (laatste bovenaan)</h3>
-              <span id="medHistAantal" style="font-size:12px;color:var(--muted);font-weight:700;">0 regels</span>
-            </div>
-            <div style="overflow-x:auto;">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Datum</th>
-                    <th>Tijd</th>
-                    <th>Blok</th>
-                    <th>Medicijn</th>
-                    <th>Sterkte</th>
-                    <th>Inname</th>
-                    <th>Actie</th>
-                  </tr>
-                </thead>
-                <tbody id="medHistBody"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="pos-top">
-              <h3 style="margin:0;">Volledige Medicijnenlijst (Actief &amp; Niet actief)</h3>
-              <button type="button" class="btn-primary" onclick="toggleNieuwMedicijnForm()">+ Medicijn toevoegen</button>
-            </div>
-
-            <div id="medNieuwForm" style="display:none;margin-bottom:14px;padding:12px;border:1px solid var(--border);border-radius:10px;background:#f8fafc;">
-              <div class="form-grid">
-                <div class="field">
-                  <label>Medicijnnaam</label>
-                  <input type="text" id="medNewNaam" placeholder="Bijv. Pantoprazol tablet msr" />
-                </div>
-                <div class="field">
-                  <label>Sterkte</label>
-                  <input type="text" id="medNewSterkte" placeholder="Bijv. 40 mg" />
-                </div>
-                <div class="field">
-                  <label>Inname</label>
-                  <input type="text" id="medNewInname" value="1 stuk" />
-                </div>
-                <div class="field">
-                  <label>Status</label>
-                  <select id="medNewStatus">
-                    <option value="Actief">Actief</option>
-                    <option value="Niet actief">Niet actief</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label>Blok(ken)</label>
-                  <input type="text" id="medNewBlokken" value="Ontbijt" placeholder="Bijv. Ontbijt + Avondeten" />
-                </div>
-                <div class="field">
-                  <label>Opmerkingen</label>
-                  <input type="text" id="medNewOpm" placeholder="Optioneel" />
-                </div>
-              </div>
-              <div style="margin-top:12px;display:flex;gap:8px;">
-                <button type="button" class="btn-primary" onclick="medVoegNieuwToe()">Opslaan in lijst</button>
-                <button type="button" class="btn-secondary" onclick="toggleNieuwMedicijnForm()">Annuleren</button>
-              </div>
-            </div>
-
-            <div id="medAlleLijst"></div>
-          </div>
-        </section>
 
         <!-- OVERIGE MODULES -->
         <section id="view-overig" class="module-view" style="display:none;">
@@ -2239,7 +2061,7 @@
     </div>
   </div>
 
-  <!-- Stap 1: Keuze tussen Agenda of Module -->
+  <!-- Stap 1: Keuze tussen Agenda of Module (Vocht / Vervoer) -->
   <div id="eventChoiceModal" class="modal-backdrop" onclick="if(event.target===this)closeEventModal()">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -2637,7 +2459,6 @@
   <script>
     const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbwGbCEY3fEEIA-v4VpF-D3hjdhRsiTdYx2C5du7mTb8se1ON3Vw8MmrW5LK9hZfSr8grw/exec";
     const STORAGE_KEY_API = "lw_apps_script_api_url";
-    const STORAGE_KEY_MED = "lw_medicatie_state_v1";
 
     const CATEGORIES = [
       { name: 'Agenda / Algemeen', color: '#2563eb' },
@@ -2660,27 +2481,6 @@
       ]
     };
 
-    const DEFAULT_MEDICATIE = [
-      { id: 'MED-01', status: 'Actief', medicijn: 'Pantoprazol tablet msr', sterkte: '40 mg', inname: '1 stuk', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: '1 x daags bij ontbijt' },
-      { id: 'MED-02', status: 'Actief', medicijn: 'Bisoprolol tablet', sterkte: '2,5 mg', inname: '1 stuk', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: '1 x daags' },
-      { id: 'MED-03', status: 'Actief', medicijn: 'Amiodaron tablet', sterkte: '200 mg', inname: '1 stuk', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: '1 x daags' },
-      { id: 'MED-04', status: 'Actief', medicijn: 'FLUoxetine capsule', sterkte: '20 mg', inname: '1 stuk', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: '1 x daags' },
-      { id: 'MED-05', status: 'Actief', medicijn: 'Alfacalcidol capsule', sterkte: '0,25 ug', inname: '2 stuks', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: '1 x daags 2 stuk (dosisreductie naar 2 tabl/dag)' },
-      { id: 'MED-06', status: 'Actief', medicijn: 'Sacubitril/valsartan tablet', sterkte: '24/26 mg', inname: '1 stuk', blokken: 'Ontbijt + Avondeten', blokkenLijst: ['Ontbijt', 'Avondeten'], opmerkingen: '2 x daags 1 stuk (ochtend en avond)' },
-      { id: 'MED-07', status: 'Actief', medicijn: 'Beclometason/formoterol inhpr 120d next', sterkte: '200/6 ug/do', inname: '2 dosis', blokken: 'Ontbijt + Op bed', blokkenLijst: ['Ontbijt', 'Op bed'], opmerkingen: '2 x daags 2 dosis (ochtend en avond)' },
-      { id: 'MED-08', status: 'Actief', medicijn: 'Sevelameer tablet (carbonaat)', sterkte: '800 mg', inname: '2 stuks', blokken: 'Ontbijt + Lunch + Avondeten', blokkenLijst: ['Ontbijt', 'Lunch', 'Avondeten'], opmerkingen: 'Bij maaltijden (zo nodig extra 1 à 2 tabl bij tussendoortjes)' },
-      { id: 'MED-09', status: 'Niet actief', medicijn: 'Acenocoumarol tablet', sterkte: '1 mg', inname: 'Volgens schema', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: '1 x daags volgens schema trombosedienst' },
-      { id: 'MED-10', status: 'Actief', medicijn: 'Pramipexol tablet (0,088 mg base)', sterkte: '0,125 mg', inname: '1 stuk', blokken: 'Specifiek tijdstip', blokkenLijst: ['Specifiek tijdstip'], opmerkingen: '1 x daags voor het slapen' },
-      { id: 'MED-11', status: 'Actief', medicijn: 'Vitamine C (Dialyse medicatie)', sterkte: '500 mg', inname: '1 tablet', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: 'Dialyse medicatie — 3x/week' },
-      { id: 'MED-12', status: 'Actief', medicijn: 'Multivit HD (Dialyse medicatie)', sterkte: 'Standaard', inname: '1 capsule', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: 'Dialyse medicatie — 3x/week' },
-      { id: 'MED-13', status: 'Actief', medicijn: 'Aranesp (Dialyse medicatie)', sterkte: '30 mcg', inname: '1 injectie', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: 'Dialyse medicatie — wekelijks (gewijzigd 19/08/26)' },
-      { id: 'MED-14', status: 'Actief', medicijn: 'Venofer (Dialyse medicatie)', sterkte: '100 mg', inname: '1 toediening', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: 'Dialyse medicatie — elke twee weken' },
-      { id: 'MED-15', status: 'Niet actief', medicijn: 'Macrogol/elektrolyten poeder voor drank', sterkte: '13,7 g', inname: '1 sachet', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: 'Zo nodig (dosering null in overzicht)' },
-      { id: 'MED-16', status: 'Actief', medicijn: 'Diclofinac', sterkte: '50 mg', inname: '1 stuk', blokken: 'Ontbijt + Specifiek tijdstip', blokkenLijst: ['Ontbijt', 'Specifiek tijdstip'], opmerkingen: '' },
-      { id: 'MED-17', status: 'Actief', medicijn: 'Paracetemol', sterkte: '500 mg', inname: '2 stuk', blokken: 'Ontbijt + Specifiek tijdstip', blokkenLijst: ['Ontbijt', 'Specifiek tijdstip'], opmerkingen: '' },
-      { id: 'MED-18', status: 'Actief', medicijn: 'Eliquise', sterkte: '2,5 mg', inname: '1 stuk', blokken: 'Ontbijt + Avondeten', blokkenLijst: ['Ontbijt', 'Avondeten'], opmerkingen: '' }
-    ];
-
     const vandaagInit = toLocalIso(new Date());
 
     let state = {
@@ -2699,6 +2499,10 @@
       voedingOpties: [],
       voedingSelectedDag: vandaagInit,
       voedingGrafiekPeriode: 'week',
+      voedingEntries: [],
+      voedingOpties: [],
+      voedingSelectedDag: vandaagInit,
+      voedingGrafiekPeriode: 'week',
       dialyseSessies: [],
       verplegingOpties: [],
       dialyseGrafiekPeriode: 'week',
@@ -2708,40 +2512,13 @@
       bloeddrukSelectedDag: vandaagInit,
       bloeddrukGrafiekPeriode: 'week',
       vervoerSelectedDag: vandaagInit,
-      vervoerGrafiekPeriode: 'week',
-      medicijnen: DEFAULT_MEDICATIE.slice(),
-      medicatieInnames: []
+      vervoerGrafiekPeriode: 'week'
     };
 
     let selectedApptForModal = null;
     let vposDrank = 'Koffie';
     let vposBezig = false;
     let vvBezig = false;
-    let medActiefBlok = 'Ontbijt';
-    let medGeselecteerdIds = new Set();
-
-    function laadMedicatieLokaal() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY_MED);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.medicijnen) && parsed.medicijnen.length) {
-          state.medicijnen = parsed.medicijnen;
-        }
-        if (Array.isArray(parsed.medicatieInnames)) {
-          state.medicatieInnames = parsed.medicatieInnames;
-        }
-      } catch (_) {}
-    }
-
-    function bewaarMedicatieLokaal() {
-      try {
-        localStorage.setItem(STORAGE_KEY_MED, JSON.stringify({
-          medicijnen: state.medicijnen,
-          medicatieInnames: state.medicatieInnames
-        }));
-      } catch (_) {}
-    }
 
     function getApiUrl() {
       const saved = localStorage.getItem(STORAGE_KEY_API);
@@ -2778,13 +2555,11 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      laadMedicatieLokaal();
       setDeviceMode('tablet');
       renderCategoryFilters();
       renderCalendar();
       renderVochtModule();
       renderVervoerModule();
-      renderMedicatieModule();
       refreshAllData();
 
       document.addEventListener('click', (e) => {
@@ -2834,22 +2609,6 @@
       else if (navId === 'bloeddruk') openModule('bloeddruk_invoer');
       else if (navId === 'vervoer') openModule('vervoer_invoer');
       else if (navId === 'agenda') openModule('agenda_maand');
-    }
-
-    function openMedicatieModule() {
-      document.querySelectorAll('.module-view').forEach(v => v.style.display = 'none');
-      document.querySelectorAll('.sub-item').forEach(b => b.classList.remove('active'));
-      setActiveNav('nav-medicatie');
-      document.getElementById('view-medicatie').style.display = 'block';
-      document.getElementById('pageHeading').textContent = 'Medicatieinname lijst — L. Wagt';
-      const dEl = document.getElementById('medDatum');
-      const tEl = document.getElementById('medTijd');
-      if (dEl && !dEl.value) dEl.value = state.vandaag || toLocalIso(new Date());
-      if (tEl && !tEl.value) {
-        const nu = new Date();
-        tEl.value = String(nu.getHours()).padStart(2, '0') + ':' + String(nu.getMinutes()).padStart(2, '0');
-      }
-      renderMedicatieModule();
     }
 
     function openModule(modKey) {
@@ -3050,14 +2809,6 @@
         state.ritten = data.ritten || [];
         state.daglimietVochtMl = data.daglimietVochtMl || 1000;
 
-        if (Array.isArray(data.medicijnen) && data.medicijnen.length) {
-          state.medicijnen = data.medicijnen;
-        }
-        if (Array.isArray(data.medicatieInnames) && data.medicatieInnames.length) {
-          state.medicatieInnames = data.medicatieInnames;
-        }
-        bewaarMedicatieLokaal();
-
         if (data.vervoerOpties) {
           state.vervoerOpties = {
             vervoerstypen: data.vervoerOpties.vervoerstypen || DEFAULT_VERVOER_OPTIES.vervoerstypen,
@@ -3097,7 +2848,6 @@
         renderDialyseModule();
         renderBloeddrukModule();
         renderVervoerModule();
-        renderMedicatieModule();
       } catch (err) {
         const msg = (err && err.message) ? err.message : 'Verbindingsfout';
         if (statusEl) {
@@ -3735,6 +3485,7 @@
       }
     }
 
+
     // ================= VOEDING MODULE =================
     const VD_MAALTIJDEN = ['Ontbijt', 'Lunch', 'Dinner', 'Tussendoortje'];
     let vdActiefMaaltijd = 'Ontbijt';
@@ -4160,55 +3911,12 @@
       }
     }
 
+
     // ================= DIALYSE & BLOEDDRUK MODULES =================
     let dlBezig = false;
     let bdBezig = false;
     let selectedDialyseForModal = null;
     let selectedBloeddrukForModal = null;
-
-    function parse veiligDatumTijd(val) {
-      if (!val) return null;
-      const s = String(val).trim();
-      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{1,2}):(\d{2})(?::(\d{2}))?/);
-      if (m) {
-        return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6] || 0));
-      }
-      const d = new Date(s);
-      return isNaN(d.getTime()) ? null : d;
-    }
-
-    function formatLocalDtInput(d) {
-      if (!d || isNaN(d.getTime())) return '';
-      const pad = n => String(n).padStart(2, '0');
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    }
-
-    function formatDisplayDt(dtStr) {
-      const d = parseveiligDatumTijd(dtStr);
-      if (!d) return '';
-      const pad = n => String(n).padStart(2, '0');
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    }
-
-    function berekenDialyseVenster(sessieObj) {
-      const datum = sessieObj.datum || toLocalIso(new Date());
-      const afsRaw = sessieObj.afspraakDatumTijd || sessieObj.startDatumTijd || `${datum}T08:00`;
-      const afsDate = parseveiligDatumTijd(afsRaw) || parseveiligDatumTijd(`${datum}T08:00`);
-      const vanafDate = afsDate ? new Date(afsDate.getTime() - 4 * 3600000) : null;
-
-      const stopRaw = sessieObj.stopDatumTijd || sessieObj.startDatumTijd || '';
-      const stopDate = parseveiligDatumTijd(stopRaw) || (afsDate ? new Date(afsDate.getTime() + 4 * 3600000) : null);
-      const totDate = stopDate ? new Date(stopDate.getTime() + 2 * 3600000) : null;
-
-      const nowMs = Date.now();
-      const actief = Boolean(vanafDate && totDate && nowMs >= vanafDate.getTime() && nowMs <= totDate.getTime());
-
-      return {
-        vanafStr: vanafDate ? formatDisplayDt(vanafDate.toISOString()) : '-',
-        totStr: totDate ? formatDisplayDt(totDate.toISOString()) : '-',
-        actief
-      };
-    }
 
     function dlInitLedBalk() {
       const row = document.getElementById('dlLedRow');
@@ -4240,17 +3948,26 @@
     function dlSetNuDatetime(inputId) {
       const el = document.getElementById(inputId);
       if (!el) return;
-      el.value = formatLocalDtInput(new Date());
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      el.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
       dlRecalcDuurEnLed();
     }
 
     let dlGeselecteerdeVerpleging = [];
 
     function addHoursToDatetimeLocal(dtStr, hours) {
-      const dt = parseveiligDatumTijd(dtStr);
-      if (!dt) return '';
+      if (!dtStr) return '';
+      const parts = dtStr.split('T');
+      if (parts.length !== 2) return '';
+      const dParts = parts[0].split('-').map(Number);
+      const tParts = parts[1].split(':').map(Number);
+      if (dParts.length !== 3 || tParts.length < 2) return '';
+      const dt = new Date(dParts[0], dParts[1] - 1, dParts[2], tParts[0], tParts[1] || 0, 0);
+      if (isNaN(dt.getTime())) return '';
       dt.setHours(dt.getHours() + Number(hours || 0));
-      return formatLocalDtInput(dt);
+      const pad = n => String(n).padStart(2, '0');
+      return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
     }
 
     function dlOnAfspraakChange() {
@@ -4297,34 +4014,8 @@
       }
     }
 
-    function dlUpdateVensterBanner() {
-      const banner = document.getElementById('dlVensterBanner');
-      if (!banner) return;
-      const afsVal = document.getElementById('dlAfspraakDt')?.value || '';
-      const startVal = document.getElementById('dlStartDt')?.value || '';
-      const stopVal = document.getElementById('dlStopDt')?.value || '';
-
-      if (!afsVal && !startVal && !stopVal) {
-        banner.className = 'dl-window-banner';
-        banner.textContent = 'Invoervenster: vanaf afspraakdatum/tijd - 4 uur tot stopdatum/tijd + 2 uur';
-        return;
-      }
-
-      const w = berekenDialyseVenster({
-        datum: state.vandaag,
-        afspraakDatumTijd: afsVal,
-        startDatumTijd: startVal,
-        stopDatumTijd: stopVal
-      });
-
-      banner.className = 'dl-window-banner' + (w.actief ? ' active-win' : '');
-      banner.textContent = (w.actief ? '✓ Invoervenster ACTIEF: ' : 'Invoervenster: ') +
-        `${w.vanafStr} tot ${w.totStr} (afspraak - 4u tot stop + 2u)`;
-    }
-
     function dlRecalcDuurEnLed() {
       dlInitLedBalk();
-      dlUpdateVensterBanner();
       const startVal = document.getElementById('dlStartDt')?.value || '';
       const stopVal = document.getElementById('dlStopDt')?.value || '';
       const duurEl = document.getElementById('dlDuur');
@@ -4340,10 +4031,8 @@
         return;
       }
 
-      const sObj = parseveiligDatumTijd(startVal);
-      const eObj = parseveiligDatumTijd(stopVal);
-      const sMs = sObj ? sObj.getTime() : NaN;
-      const eMs = eObj ? eObj.getTime() : NaN;
+      const sMs = new Date(startVal).getTime();
+      const eMs = new Date(stopVal).getTime();
       if (isNaN(sMs) || isNaN(eMs) || eMs <= sMs) {
         if (duurEl) duurEl.value = '00:00';
         if (statusEl) statusEl.textContent = 'Stop ligt vóór Start';
@@ -4421,7 +4110,7 @@
       dlGeselecteerdeVerpleging.forEach(naam => {
         const chip = document.createElement('span');
         chip.style.cssText = 'display:inline-flex;align-items:center;gap:6px;background:var(--primary-soft);color:var(--primary);border:1px solid #93c5fd;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;';
-        chip.innerHTML = `${escapeHtml(naam)} <button type="button" style="border:none;background:none;color:inherit;font-weight:800;cursor:pointer;padding:0 2px;" onclick="dlVerwijderGeselecteerdeVerpleging('${escapeHtml(naam.replace(/'/g, "\\'"))}')">✕</button>`;
+        chip.innerHTML = `${escapeHtml(naam)} <button type="button" style="border:none;background:none;color:inherit;font-weight:800;cursor:pointer;padding:0 2px;" onclick="dlVerwijderGeselecteerdeVerpleging('${escapeHtml(naam.replace(/'/g, "\'"))}')">✕</button>`;
         wrap.appendChild(chip);
       });
       if (selInput) {
@@ -4644,8 +4333,8 @@
       document.getElementById('editDialyseIdInfo').textContent = 'Sessie-ID: ' + s.id + (s.serieId ? (' • Reeks: ' + s.serieId) : '');
       document.getElementById('editDlDatum').value = s.datum || state.vandaag;
       document.getElementById('editDlStatus').value = s.status || 'Open';
-      document.getElementById('editDlStartDt').value = formatLocalDtInput(parseveiligDatumTijd(s.startDatumTijd)) || '';
-      document.getElementById('editDlStopDt').value = formatLocalDtInput(parseveiligDatumTijd(s.stopDatumTijd)) || '';
+      document.getElementById('editDlStartDt').value = s.startDatumTijd || '';
+      document.getElementById('editDlStopDt').value = s.stopDatumTijd || '';
       document.getElementById('editDlPreGewicht').value = s.preGewichtKg === '' ? '' : s.preGewichtKg;
       document.getElementById('editDlDroogGewicht').value = s.droogGewichtKg === '' ? '' : s.droogGewichtKg;
       document.getElementById('editDlPostGewicht').value = s.postGewichtKg === '' ? '' : s.postGewichtKg;
@@ -4773,22 +4462,17 @@
       if (body) {
         body.innerHTML = '';
         if (!sessies.length) {
-          body.innerHTML = '<tr><td colspan="9" style="color:#6b7280;">Nog geen dialysesessies opgeslagen.</td></tr>';
+          body.innerHTML = '<tr><td colspan="8" style="color:#6b7280;">Nog geen dialysesessies opgeslagen.</td></tr>';
         } else {
           sessies.slice().reverse().forEach(s => {
-            const stObj = parseveiligDatumTijd(s.startDatumTijd);
-            const spObj = parseveiligDatumTijd(s.stopDatumTijd);
-            const pad = n => String(n).padStart(2, '0');
-            const stStr = stObj ? `${pad(stObj.getHours())}:${pad(stObj.getMinutes())}` : '-';
-            const spStr = spObj ? `${pad(spObj.getHours())}:${pad(spObj.getMinutes())}` : '-';
-            const win = berekenDialyseVenster(s);
+            const stStr = (s.startDatumTijd || '').replace('T', ' ').slice(11, 16) || '-';
+            const spStr = (s.stopDatumTijd || '').replace('T', ' ').slice(11, 16) || '-';
             const tr = document.createElement('tr');
             tr.innerHTML = `
               <td>${escapeHtml(s.datum)}</td>
               <td><strong>${escapeHtml(s.status || 'Open')}</strong></td>
               <td>${escapeHtml(stStr)} - ${escapeHtml(spStr)}</td>
               <td>${escapeHtml(s.duurUurMin || '00:00')}</td>
-              <td><span class="pos-badge" style="${win.actief ? 'background:#dcfce7;color:#166534;' : 'background:#f3f4f6;color:#4b5563;'}font-size:11px;">${win.actief ? 'Actief' : 'Venster'}</span></td>
               <td>${s.preGewichtKg !== '' ? s.preGewichtKg : '-'} / ${s.postGewichtKg !== '' ? s.postGewichtKg : '-'} kg</td>
               <td>${s.ufWerkelijkL !== '' ? (s.ufWerkelijkL + ' L') : '-'}</td>
               <td>${escapeHtml(s.verpleging || '-')}</td>
@@ -5202,236 +4886,110 @@
       }
     }
 
-    // ================= MEDICIJNEN & INNAME MODULE =================
-    function setMedBlok(blok, btnEl) {
-      medActiefBlok = blok;
-      document.querySelectorAll('#medBlokBar .med-blok-btn').forEach(b => b.classList.remove('active'));
-      if (btnEl) btnEl.classList.add('active');
-      medGeselecteerdIds.clear();
-      renderMedicatieModule();
+
+    // ================= ZELFLERENDE DROPDOWNS & VERVOER MODULE =================
+    function toggleVervoerHerhalingEindDatum() {
+      const h = document.getElementById('vvHerhaling').value;
+      const wrap = document.getElementById('vvEindDatumWrap');
+      if (wrap) wrap.style.display = (h === 'Geen') ? 'none' : 'block';
     }
 
-    function medPastInBlok(med, blok) {
-      if (String(med.status || '').toLowerCase() !== 'actief') return false;
-      if (blok === 'Alle actieve') return true;
-      const lijst = Array.isArray(med.blokkenLijst)
-        ? med.blokkenLijst
-        : String(med.blokken || '').split('+').map(s => s.trim()).filter(Boolean);
-      return lijst.some(b => b.toLowerCase() === String(blok).toLowerCase());
+    function getComboOptions(category) {
+      if (category === 'bedrijf') return state.vervoerOpties.vervoerstypen || [];
+      if (category === 'vervoerder') return state.vervoerOpties.vervoerders || [];
+      if (category === 'route') return state.vervoerOpties.routes || [];
+      return [];
     }
 
-    function medToggleSelectie(id) {
-      if (medGeselecteerdIds.has(id)) medGeselecteerdIds.delete(id);
-      else medGeselecteerdIds.add(id);
-      renderMedicatieBlokLijst();
+    function closeAllComboMenus() {
+      document.querySelectorAll('.combo-menu').forEach(m => m.classList.remove('open'));
     }
 
-    function medVinkAllesAan() {
-      const lijst = (state.medicijnen || []).filter(m => medPastInBlok(m, medActiefBlok));
-      lijst.forEach(m => medGeselecteerdIds.add(m.id));
-      renderMedicatieBlokLijst();
+    function toggleComboMenu(menuId, category) {
+      const menu = document.getElementById(menuId);
+      if (!menu) return;
+      const wasOpen = menu.classList.contains('open');
+      closeAllComboMenus();
+      if (!wasOpen) {
+        renderComboMenuItems(menuId, category, '');
+        menu.classList.add('open');
+      }
     }
 
-    async function medSlaInnameOp() {
-      const msgEl = document.getElementById('medMelding');
-      if (!medGeselecteerdIds.size) {
-        if (msgEl) {
-          msgEl.style.color = 'var(--red)';
-          msgEl.textContent = 'Vink eerst één of meer medicijnen aan.';
-        }
+    function openComboMenu(menuId, category) {
+      closeAllComboMenus();
+      renderComboMenuItems(menuId, category, '');
+      const menu = document.getElementById(menuId);
+      if (menu) menu.classList.add('open');
+    }
+
+    function onVervoerComboInput(category, filterText) {
+      const menuId = category === 'bedrijf' ? 'menuBedrijf' : (category === 'vervoerder' ? 'menuVervoerder' : 'menuRoute');
+      renderComboMenuItems(menuId, category, filterText);
+      const menu = document.getElementById(menuId);
+      if (menu) menu.classList.add('open');
+      updateVervoerBadge();
+    }
+
+    function renderComboMenuItems(menuId, category, filterText) {
+      const menu = document.getElementById(menuId);
+      if (!menu) return;
+      const items = getComboOptions(category);
+      const q = String(filterText || '').trim().toLowerCase();
+      const filtered = q ? items.filter(x => x.toLowerCase().includes(q)) : items;
+
+      menu.innerHTML = '';
+      if (!filtered.length) {
+        const info = document.createElement('div');
+        info.className = 'combo-item';
+        info.style.color = '#6b7280';
+        info.textContent = 'Nieuwe waarde — wordt automatisch opgeslagen bij rit boeken';
+        menu.appendChild(info);
         return;
       }
 
-      const datum = document.getElementById('medDatum')?.value || state.vandaag || toLocalIso(new Date());
-      const nu = new Date();
-      const tijd = document.getElementById('medTijd')?.value ||
-        (String(nu.getHours()).padStart(2, '0') + ':' + String(nu.getMinutes()).padStart(2, '0'));
-
-      const gekozenMeds = (state.medicijnen || []).filter(m => medGeselecteerdIds.has(m.id));
-      const nieuweRegels = gekozenMeds.map((m, idx) => ({
-        id: 'IN-' + Date.now() + '-' + idx,
-        datum,
-        tijd,
-        blok: medActiefBlok,
-        medicijnId: m.id,
-        medicijn: m.medicijn,
-        sterkte: m.sterkte,
-        inname: m.inname
-      }));
-
-      state.medicatieInnames = state.medicatieInnames.concat(nieuweRegels);
-      bewaarMedicatieLokaal();
-      medGeselecteerdIds.clear();
-      renderMedicatieModule();
-
-      if (msgEl) {
-        msgEl.style.color = 'var(--green)';
-        msgEl.textContent = `${nieuweRegels.length} inname(s) opgeslagen (${datum} ${tijd}).`;
-      }
-
-      try {
-        await apiCall('slaMedicatieInnameOp', {
-          datum,
-          tijd,
-          blok: medActiefBlok,
-          items: nieuweRegels
-        });
-      } catch (_) {}
-    }
-
-    function medWisHistorieRegel(id) {
-      state.medicatieInnames = (state.medicatieInnames || []).filter(r => r.id !== id);
-      bewaarMedicatieLokaal();
-      renderMedicatieModule();
-    }
-
-    function medToggleActiefStatus(id) {
-      state.medicijnen = (state.medicijnen || []).map(m => {
-        if (m.id !== id) return m;
-        const nieuwStatus = String(m.status || '').toLowerCase() === 'actief' ? 'Niet actief' : 'Actief';
-        return Object.assign({}, m, { status: nieuwStatus });
-      });
-      bewaarMedicatieLokaal();
-      renderMedicatieModule();
-    }
-
-    function toggleNieuwMedicijnForm() {
-      const form = document.getElementById('medNieuwForm');
-      if (!form) return;
-      form.style.display = (form.style.display === 'none') ? 'block' : 'none';
-    }
-
-    function medVoegNieuwToe() {
-      const naam = (document.getElementById('medNewNaam')?.value || '').trim();
-      if (!naam) return;
-      const sterkte = (document.getElementById('medNewSterkte')?.value || '').trim() || '-';
-      const inname = (document.getElementById('medNewInname')?.value || '').trim() || '1 stuk';
-      const status = document.getElementById('medNewStatus')?.value || 'Actief';
-      const blokken = (document.getElementById('medNewBlokken')?.value || '').trim() || 'Ontbijt';
-      const opmerkingen = (document.getElementById('medNewOpm')?.value || '').trim();
-      const blokkenLijst = blokken.split('+').map(s => s.trim()).filter(Boolean);
-
-      const nieuw = {
-        id: 'MED-' + (state.medicijnen.length + 1) + '-' + String(Date.now()).slice(-4),
-        status,
-        medicijn: naam,
-        sterkte,
-        inname,
-        blokken,
-        blokkenLijst: blokkenLijst.length ? blokkenLijst : ['Ontbijt'],
-        opmerkingen
-      };
-
-      state.medicijnen.push(nieuw);
-      bewaarMedicatieLokaal();
-      document.getElementById('medNewNaam').value = '';
-      document.getElementById('medNewSterkte').value = '';
-      document.getElementById('medNewOpm').value = '';
-      document.getElementById('medNieuwForm').style.display = 'none';
-      renderMedicatieModule();
-    }
-
-    function renderMedicatieBlokLijst() {
-      const lijstWrap = document.getElementById('medBlokLijst');
-      const infoEl = document.getElementById('medSelectieInfo');
-      if (!lijstWrap) return;
-
-      const dag = document.getElementById('medDatum')?.value || state.vandaag || toLocalIso(new Date());
-      const items = (state.medicijnen || []).filter(m => medPastInBlok(m, medActiefBlok));
-
-      if (infoEl) {
-        infoEl.textContent = `${medGeselecteerdIds.size} geselecteerd voor ${medActiefBlok} (${items.length} actief in dit blok)`;
-      }
-
-      if (!items.length) {
-        lijstWrap.innerHTML = `<div style="color:var(--muted);padding:12px;">Geen actieve medicijnen in het blok "${escapeHtml(medActiefBlok)}".</div>`;
-        return;
-      }
-
-      lijstWrap.innerHTML = '';
-      items.forEach(m => {
-        const isChecked = medGeselecteerdIds.has(m.id);
-        const reedsIngenomenVandaag = (state.medicatieInnames || []).some(
-          r => r.datum === dag && (r.medicijnId === m.id || r.medicijn === m.medicijn) && (medActiefBlok === 'Alle actieve' || r.blok === medActiefBlok)
-        );
-        const card = document.createElement('div');
-        card.className = 'med-item-card' + (reedsIngenomenVandaag ? ' taken' : '');
-        card.innerHTML = `
-          <label class="med-check-label">
-            <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="medToggleSelectie('${escapeHtml(m.id)}')" />
-            <div>
-              <div><strong>${escapeHtml(m.medicijn)}</strong> <span style="color:var(--primary);font-weight:700;">${escapeHtml(m.sterkte)}</span></div>
-              <div style="font-size:12px;color:var(--muted);">
-                Inname: <strong>${escapeHtml(m.inname)}</strong> • Blokken: ${escapeHtml(m.blokken)}
-                ${m.opmerkingen ? (' • ' + escapeHtml(m.opmerkingen)) : ''}
-              </div>
-            </div>
-          </label>
-          <span class="pos-badge" style="${reedsIngenomenVandaag ? 'background:#16a34a;color:#fff;' : 'background:#e5e7eb;color:#374151;'}font-size:12px;">
-            ${reedsIngenomenVandaag ? '✓ Ingenomen' : 'Open'}
-          </span>
-        `;
-        lijstWrap.appendChild(card);
+      filtered.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'combo-item';
+        btn.textContent = opt;
+        btn.onclick = () => {
+          selectComboOption(category, opt);
+          closeAllComboMenus();
+        };
+        menu.appendChild(btn);
       });
     }
 
-    function renderMedicatieModule() {
-      renderMedicatieBlokLijst();
-
-      const histBody = document.getElementById('medHistBody');
-      const histAantal = document.getElementById('medHistAantal');
-      const hist = state.medicatieInnames || [];
-      if (histAantal) histAantal.textContent = `${hist.length} regel(s)`;
-      if (histBody) {
-        histBody.innerHTML = '';
-        if (!hist.length) {
-          histBody.innerHTML = '<tr><td colspan="7" style="color:#6b7280;">Nog geen medicatie-innames geregistreerd.</td></tr>';
-        } else {
-          hist.slice().reverse().forEach(r => {
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-              <td>${escapeHtml(r.datum)}</td>
-              <td>${escapeHtml(r.tijd || '-')}</td>
-              <td>${escapeHtml(r.blok || '-')}</td>
-              <td><strong>${escapeHtml(r.medicijn)}</strong></td>
-              <td>${escapeHtml(r.sterkte || '-')}</td>
-              <td>${escapeHtml(r.inname || '-')}</td>
-              <td><button type="button" class="btn-danger" onclick="medWisHistorieRegel('${escapeHtml(r.id)}')">Wis</button></td>
-            `;
-            histBody.appendChild(tr);
-          });
-        }
+    function selectComboOption(category, value) {
+      if (category === 'bedrijf') {
+        document.getElementById('vvBedrijfInput').value = value;
+        const vInput = document.getElementById('vvVervoerderInput');
+        if (value.toLowerCase() === 'prive' && vInput.value === 'Taxi Chauffeur') vInput.value = 'Luuk';
+        if (value.toLowerCase() !== 'prive' && (vInput.value === 'Luuk' || vInput.value === 'Jenny')) vInput.value = 'Taxi Chauffeur';
+      } else if (category === 'vervoerder') {
+        document.getElementById('vvVervoerderInput').value = value;
+        const bInput = document.getElementById('vvBedrijfInput');
+        if (value === 'Luuk' || value === 'Jenny') bInput.value = 'Prive';
+        else if (bInput.value.toLowerCase() === 'prive') bInput.value = 'Comtax';
+      } else if (category === 'route') {
+        document.getElementById('vvRouteInput').value = value;
       }
+      updateVervoerBadge();
+    }
 
-      const alleWrap = document.getElementById('medAlleLijst');
-      if (alleWrap) {
-        alleWrap.innerHTML = '';
-        (state.medicijnen || []).forEach(m => {
-          const isActief = String(m.status || '').toLowerCase() === 'actief';
-          const row = document.createElement('div');
-          row.className = 'med-item-card' + (!isActief ? ' inactive-med' : '');
-          row.innerHTML = `
-            <div style="flex:1 1 280px;">
-              <div>
-                <strong>${escapeHtml(m.medicijn)}</strong>
-                <span style="color:var(--primary);font-weight:700;">${escapeHtml(m.sterkte)}</span>
-                <span class="pos-badge" style="margin-left:6px;font-size:11px;${isActief ? 'background:#dcfce7;color:#166534;' : 'background:#fee2e2;color:#991b1b;'}">${escapeHtml(m.status)}</span>
-              </div>
-              <div style="font-size:12px;color:var(--muted);margin-top:2px;">
-                Inname: <strong>${escapeHtml(m.inname)}</strong> • Blokken: ${escapeHtml(m.blokken)}
-                ${m.opmerkingen ? (' • ' + escapeHtml(m.opmerkingen)) : ''}
-              </div>
-            </div>
-            <button type="button" class="btn-secondary" onclick="medToggleActiefStatus('${escapeHtml(m.id)}')">
-              ${isActief ? 'Zet op Niet actief' : 'Zet op Actief'}
-            </button>
-          `;
-          alleWrap.appendChild(row);
-        });
+    function updateVervoerBadge() {
+      const bedrijf = (document.getElementById('vvBedrijfInput')?.value || 'Prive').trim();
+      const vervoerder = (document.getElementById('vvVervoerderInput')?.value || 'Luuk').trim();
+      const isPrive = (bedrijf.toLowerCase() === 'prive' || vervoerder === 'Luuk' || vervoerder === 'Jenny');
+      const badge = document.getElementById('vvActiefBadge');
+      if (badge) {
+        badge.textContent = `${bedrijf || '-'} • ${vervoerder || '-'}`;
+        badge.style.background = isPrive ? '#fef08a' : '#dbeafe';
+        badge.style.color = isPrive ? '#854d0e' : '#1e40af';
       }
     }
 
-    // ================= VERVOER MODULE =================
     function setVervoerDag(iso) {
       if (!iso) return;
       state.vervoerSelectedDag = iso;
@@ -5455,143 +5013,39 @@
       renderVervoerGrafiek();
     }
 
+    function formatKentekenString(raw) {
+      const clean = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (clean.length !== 6) return String(raw || '').toUpperCase().replace(/\s+/g, '-');
+      const patterns = [
+        /^([A-Z]{2})(\d{2})(\d{2})$/,
+        /^(\d{2})(\d{2})([A-Z]{2})$/,
+        /^(\d{2})([A-Z]{2})(\d{2})$/,
+        /^([A-Z]{2})(\d{2})([A-Z]{2})$/,
+        /^([A-Z]{2})([A-Z]{2})(\d{2})$/,
+        /^(\d{2})([A-Z]{2})([A-Z]{2})$/,
+        /^(\d{2})([A-Z]{3})(\d{1})$/,
+        /^(\d{1})([A-Z]{3})(\d{2})$/,
+        /^([A-Z]{2})(\d{3})([A-Z]{1})$/,
+        /^([A-Z]{1})(\d{3})([A-Z]{2})$/,
+        /^([A-Z]{3})(\d{2})([A-Z]{1})$/,
+        /^([A-Z]{1})(\d{2})([A-Z]{3})$/
+      ];
+      for (const re of patterns) {
+        const m = clean.match(re);
+        if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+      }
+      return clean;
+    }
+
+    function formatKentekenInput(el) {
+      if (el) el.value = formatKentekenString(el.value);
+    }
+
     function setNuTijd(inputId) {
       const el = document.getElementById(inputId);
       if (!el) return;
       const nu = new Date();
       el.value = String(nu.getHours()).padStart(2, '0') + ':' + String(nu.getMinutes()).padStart(2, '0');
-    }
-
-    function toggleVervoerHerhalingEindDatum() {
-      const h = document.getElementById('vvHerhaling').value;
-      const wrap = document.getElementById('vvEindDatumWrap');
-      if (wrap) wrap.style.display = (h === 'Geen') ? 'none' : 'block';
-    }
-
-    function formatKentekenInput(inputEl) {
-      if (!inputEl) return;
-      let raw = String(inputEl.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-      if (!raw) {
-        inputEl.value = '';
-        return;
-      }
-      const pairs = raw.match(/.{1,2}/g) || [raw];
-      inputEl.value = pairs.join('-');
-    }
-
-    function isPriveKentekenOrDriver(bedrijf, vervoerder, kenteken) {
-      const b = String(bedrijf || '').toLowerCase();
-      const v = String(vervoerder || '').toLowerCase();
-      const k = String(kenteken || '').toUpperCase();
-      if (b.includes('prive') || b.includes('privé')) return true;
-      if (v.includes('luuk') || v.includes('jenny')) return true;
-      if (k.includes('LUUK') || k.includes('JENNY')) return true;
-      return false;
-    }
-
-    function renderKentekenBadge(kenteken, bedrijf, vervoerder) {
-      if (!kenteken) return '-';
-      const isPrive = isPriveKentekenOrDriver(bedrijf, vervoerder, kenteken);
-      const cls = isPrive ? 'plate-badge plate-prive' : 'plate-badge plate-taxi';
-      return `<span class="${cls}">${escapeHtml(kenteken)}</span>`;
-    }
-
-    function closeAllComboMenus() {
-      document.querySelectorAll('.combo-menu').forEach(m => m.classList.remove('open'));
-    }
-
-    function getComboItemsForKind(kind, filterText) {
-      const q = String(filterText || '').trim().toLowerCase();
-      let source = [];
-      if (kind === 'bedrijf') source = state.vervoerOpties.vervoerstypen || [];
-      else if (kind === 'vervoerder') source = state.vervoerOpties.vervoerders || [];
-      else if (kind === 'route') source = state.vervoerOpties.routes || [];
-
-      if (!q) return source;
-      return source.filter(item => String(item).toLowerCase().includes(q));
-    }
-
-    function populateComboMenu(menuId, kind, filterText) {
-      const menu = document.getElementById(menuId);
-      if (!menu) return;
-      const items = getComboItemsForKind(kind, filterText);
-      menu.innerHTML = '';
-
-      if (!items.length) {
-        const empty = document.createElement('div');
-        empty.className = 'combo-item';
-        empty.style.color = '#6b7280';
-        empty.textContent = 'Geen match — wordt bij opslaan automatisch toegevoegd';
-        menu.appendChild(empty);
-        return;
-      }
-
-      items.forEach(val => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'combo-item';
-        btn.textContent = val;
-        btn.onclick = (e) => {
-          e.stopPropagation();
-          if (kind === 'bedrijf') document.getElementById('vvBedrijfInput').value = val;
-          else if (kind === 'vervoerder') document.getElementById('vvVervoerderInput').value = val;
-          else if (kind === 'route') document.getElementById('vvRouteInput').value = val;
-          closeAllComboMenus();
-          updateVervoerHeaderBadge();
-        };
-        menu.appendChild(btn);
-      });
-    }
-
-    function openComboMenu(menuId, kind) {
-      closeAllComboMenus();
-      let currentVal = '';
-      if (kind === 'bedrijf') currentVal = document.getElementById('vvBedrijfInput').value;
-      else if (kind === 'vervoerder') currentVal = document.getElementById('vvVervoerderInput').value;
-      else if (kind === 'route') currentVal = document.getElementById('vvRouteInput').value;
-      populateComboMenu(menuId, kind, currentVal);
-      const menu = document.getElementById(menuId);
-      if (menu) menu.classList.add('open');
-    }
-
-    function toggleComboMenu(menuId, kind) {
-      const menu = document.getElementById(menuId);
-      if (!menu) return;
-      const wasOpen = menu.classList.contains('open');
-      closeAllComboMenus();
-      if (!wasOpen) {
-        populateComboMenu(menuId, kind, '');
-        menu.classList.add('open');
-      }
-    }
-
-    function onVervoerComboInput(kind, val) {
-      if (kind === 'bedrijf') {
-        populateComboMenu('menuBedrijf', 'bedrijf', val);
-        document.getElementById('menuBedrijf').classList.add('open');
-      } else if (kind === 'vervoerder') {
-        populateComboMenu('menuVervoerder', 'vervoerder', val);
-        document.getElementById('menuVervoerder').classList.add('open');
-      } else if (kind === 'route') {
-        populateComboMenu('menuRoute', 'route', val);
-        document.getElementById('menuRoute').classList.add('open');
-      }
-      updateVervoerHeaderBadge();
-    }
-
-    function updateVervoerHeaderBadge() {
-      const b = document.getElementById('vvBedrijfInput')?.value.trim() || 'Prive';
-      const v = document.getElementById('vvVervoerderInput')?.value.trim() || 'Luuk';
-      const badge = document.getElementById('vvActiefBadge');
-      if (!badge) return;
-      badge.textContent = `${b} • ${v}`;
-      if (isPriveKentekenOrDriver(b, v, '')) {
-        badge.style.background = '#fef08a';
-        badge.style.color = '#854d0e';
-      } else {
-        badge.style.background = '#dbeafe';
-        badge.style.color = '#1e40af';
-      }
     }
 
     function renderVervoerModule() {
@@ -5601,11 +5055,11 @@
       const dagTekst = document.getElementById('vvDatumTekst');
       if (dagTekst) dagTekst.textContent = formatNlDagLabel(dag, state.vandaag);
 
-      updateVervoerHeaderBadge();
+      updateVervoerBadge();
 
-      const dagRitten = (state.ritten || []).filter(r => r.datum === dag);
+      const rittenOpDag = (state.ritten || []).filter(r => r.datum === dag);
       const countEl = document.getElementById('vvDagCount');
-      if (countEl) countEl.textContent = `Ritten op ${dag}: ${dagRitten.length}`;
+      if (countEl) countEl.textContent = `Ritten op ${dag}: ${rittenOpDag.length}`;
 
       const dagTitel = document.getElementById('vvDagLijstTitel');
       if (dagTitel) dagTitel.textContent = 'Ritten op ' + dag + ' (laatste bovenaan)';
@@ -5613,24 +5067,27 @@
       const dagBody = document.getElementById('vvDagTableBody');
       if (dagBody) {
         dagBody.innerHTML = '';
-        if (!dagRitten.length) {
+        if (!rittenOpDag.length) {
           dagBody.innerHTML = '<tr><td colspan="9" style="color:#6b7280;">Nog geen ritten op deze dag.</td></tr>';
         } else {
-          dagRitten.slice().reverse().forEach(r => {
+          rittenOpDag.slice().reverse().forEach(rit => {
+            const isPriveRit = (rit.bedrijf.toLowerCase() === 'prive' || rit.vervoerder === 'Luuk' || rit.vervoerder === 'Jenny');
+            const plateCls = isPriveRit ? 'plate-badge plate-prive' : 'plate-badge plate-taxi';
+            const heeftReeks = Boolean(rit.serieId) && state.ritten.filter(x => x.serieId === rit.serieId).length > 1;
+            const serieKnop = heeftReeks
+              ? ` <button type="button" class="btn-danger" style="background:#7f1d1d;" onclick="vvDeleteRitReeks('${rit.id}', '${rit.serieId}', '${rit.datum}')">Wis reeks</button>`
+              : '';
             const tr = document.createElement('tr');
             tr.innerHTML = `
-              <td><strong>${escapeHtml(r.bedrijf || '-')}</strong></td>
-              <td>${escapeHtml(r.vervoerder || '-')}</td>
-              <td>${escapeHtml(r.route || '-')}</td>
-              <td>${escapeHtml(r.afspraakTijd || '-')}</td>
-              <td>${escapeHtml(r.startTijd || '-')}</td>
-              <td>${escapeHtml(r.stopTijd || '-')}</td>
-              <td>${escapeHtml(r.herhaling || 'Geen')}</td>
-              <td>${renderKentekenBadge(r.kenteken, r.bedrijf, r.vervoerder)}</td>
-              <td style="white-space:nowrap;">
-                <button type="button" class="btn-secondary" style="padding:6px 10px;" onclick="openEditRitById('${r.id}')">Bewerk</button>
-                <button type="button" class="btn-danger" onclick="vvDeleteRit('${r.id}')">Wis</button>
-              </td>
+              <td><span class="${plateCls}">${escapeHtml(rit.bedrijf)}</span></td>
+              <td><strong>${escapeHtml(rit.vervoerder)}</strong></td>
+              <td>${escapeHtml(rit.vanNaar || '-')}</td>
+              <td>${escapeHtml(rit.afspraakTijd || '-')}</td>
+              <td>${escapeHtml(rit.startTijd || '-')}</td>
+              <td>${escapeHtml(rit.stopTijd || '-')}</td>
+              <td>${escapeHtml(rit.herhaling || 'Geen')}</td>
+              <td>${rit.kenteken ? `<span class="${plateCls}">${escapeHtml(rit.kenteken)}</span>` : '-'}</td>
+              <td style="white-space:nowrap;"><button type="button" class="btn-secondary" style="padding:6px 10px;" onclick="openEditRitById('${rit.id}')">Bewerk</button> <button type="button" class="btn-danger" onclick="vvDeleteRit('${rit.id}')">Wis</button>${serieKnop}</td>
             `;
             dagBody.appendChild(tr);
           });
@@ -5641,25 +5098,28 @@
       if (volBody) {
         volBody.innerHTML = '';
         if (!state.ritten || !state.ritten.length) {
-          volBody.innerHTML = '<tr><td colspan="11" style="color:#6b7280;">Nog geen ritten opgeslagen.</td></tr>';
+          volBody.innerHTML = '<tr><td colspan="11" style="color:#6b7280;">Nog geen ritten geregistreerd.</td></tr>';
         } else {
-          state.ritten.slice().reverse().forEach(r => {
+          state.ritten.slice().reverse().forEach(rit => {
+            const isPriveRit = (rit.bedrijf.toLowerCase() === 'prive' || rit.vervoerder === 'Luuk' || rit.vervoerder === 'Jenny');
+            const plateCls = isPriveRit ? 'plate-badge plate-prive' : 'plate-badge plate-taxi';
+            const heeftReeks = Boolean(rit.serieId) && state.ritten.filter(x => x.serieId === rit.serieId).length > 1;
+            const serieKnop = heeftReeks
+              ? ` <button type="button" class="btn-danger" style="background:#7f1d1d;" onclick="vvDeleteRitReeks('${rit.id}', '${rit.serieId}', '${rit.datum}')">Wis reeks</button>`
+              : '';
             const tr = document.createElement('tr');
             tr.innerHTML = `
-              <td>${escapeHtml(r.datum)}</td>
-              <td><strong>${escapeHtml(r.bedrijf || '-')}</strong></td>
-              <td>${escapeHtml(r.vervoerder || '-')}</td>
-              <td>${escapeHtml(r.route || '-')}</td>
-              <td>${escapeHtml(r.afspraakTijd || '-')}</td>
-              <td>${escapeHtml(r.startTijd || '-')}</td>
-              <td>${escapeHtml(r.stopTijd || '-')}</td>
-              <td>${escapeHtml(r.herhaling || 'Geen')}</td>
-              <td>${escapeHtml(r.eindDatumHerhaling || '-')}</td>
-              <td>${renderKentekenBadge(r.kenteken, r.bedrijf, r.vervoerder)}</td>
-              <td style="white-space:nowrap;">
-                <button type="button" class="btn-secondary" style="padding:6px 10px;" onclick="openEditRitById('${r.id}')">Bewerk</button>
-                <button type="button" class="btn-danger" onclick="vvDeleteRit('${r.id}')">Wis</button>
-              </td>
+              <td>${escapeHtml(rit.datum)}</td>
+              <td><span class="${plateCls}">${escapeHtml(rit.bedrijf)}</span></td>
+              <td><strong>${escapeHtml(rit.vervoerder)}</strong></td>
+              <td>${escapeHtml(rit.vanNaar || '-')}</td>
+              <td>${escapeHtml(rit.afspraakTijd || '-')}</td>
+              <td>${escapeHtml(rit.startTijd || '-')}</td>
+              <td>${escapeHtml(rit.stopTijd || '-')}</td>
+              <td>${escapeHtml(rit.herhaling || 'Geen')}</td>
+              <td>${escapeHtml(rit.eindDatumHerhaling || '-')}</td>
+              <td>${rit.kenteken ? `<span class="${plateCls}">${escapeHtml(rit.kenteken)}</span>` : '-'}</td>
+              <td style="white-space:nowrap;"><button type="button" class="btn-secondary" style="padding:6px 10px;" onclick="openEditRitById('${rit.id}')">Bewerk</button> <button type="button" class="btn-danger" onclick="vvDeleteRit('${rit.id}')">Wis</button>${serieKnop}</td>
             `;
             volBody.appendChild(tr);
           });
@@ -5671,14 +5131,16 @@
 
     function renderVervoerGrafiek() {
       const vandaag = state.vandaag;
-      const vandaagRitten = (state.ritten || []).filter(r => r.datum === vandaag).length;
+      const rittenVandaag = (state.ritten || []).filter(r => r.datum === vandaag);
+      const taxiCount = rittenVandaag.filter(r => r.bedrijf.toLowerCase() !== 'prive').length;
+      const priveCount = rittenVandaag.filter(r => r.bedrijf.toLowerCase() === 'prive').length;
 
       const tDateEl = document.getElementById('vvChartTodayDate');
       const tValEl = document.getElementById('vvChartTodayVal');
       const tSubEl = document.getElementById('vvChartTodaySub');
       if (tDateEl) tDateEl.textContent = formatNlDagLabel(vandaag, vandaag);
-      if (tValEl) tValEl.textContent = `${vandaagRitten} ${vandaagRitten === 1 ? 'rit' : 'ritten'}`;
-      if (tSubEl) tSubEl.textContent = `Totaal geregistreerde ritten: ${(state.ritten || []).length}`;
+      if (tValEl) tValEl.textContent = `${rittenVandaag.length} ${rittenVandaag.length === 1 ? 'rit' : 'ritten'}`;
+      if (tSubEl) tSubEl.textContent = `Taxi: ${taxiCount} • Privé: ${priveCount}`;
 
       const barsWrap = document.getElementById('vvChartBars');
       const titleEl = document.getElementById('vvChartTitle');
@@ -5730,54 +5192,55 @@
 
     async function vvSaveRit() {
       if (vvBezig) return;
-      const kentekenEl = document.getElementById('vvKenteken');
-      formatKentekenInput(kentekenEl);
-
-      const bedrijf = (document.getElementById('vvBedrijfInput')?.value || '').trim() || 'Prive';
-      const vervoerder = (document.getElementById('vvVervoerderInput')?.value || '').trim() || 'Luuk';
-      const route = (document.getElementById('vvRouteInput')?.value || '').trim();
-      const afspraakTijd = document.getElementById('vvAfspraakTijd')?.value || '';
-      const startTijd = document.getElementById('vvStartTijd')?.value || '';
-      const stopTijd = document.getElementById('vvStopTijd')?.value || '';
-      const herhaling = document.getElementById('vvHerhaling')?.value || 'Geen';
-      const eindDatumHerhaling = document.getElementById('vvEindDatumHerhaling')?.value || '';
-      const kenteken = kentekenEl?.value.trim() || '';
-      const tussenstops = (document.getElementById('vvTussenstops')?.value || '').trim();
-      const dag = state.vervoerSelectedDag || state.vandaag;
-
-      const msgEl = document.getElementById('vvMelding');
-      if (!route && !bedrijf && !vervoerder) {
-        if (msgEl) {
-          msgEl.style.color = 'var(--red)';
-          msgEl.textContent = 'Vul minimaal een route, type of vervoerder in.';
-        }
-        return;
-      }
-
       vvBezig = true;
+      const dag = state.vervoerSelectedDag || state.vandaag;
+      const msgEl = document.getElementById('vvMelding');
       if (msgEl) {
         msgEl.style.color = 'var(--primary)';
-        msgEl.textContent = `Rit opslaan op ${dag} en in Agenda zetten...`;
+        msgEl.textContent = 'Rit opslaan & in Agenda zetten...';
       }
 
+      const bedrijf = document.getElementById('vvBedrijfInput').value.trim() || 'Prive';
+      const vervoerder = document.getElementById('vvVervoerderInput').value.trim() || 'Luuk';
+      const vanNaar = document.getElementById('vvRouteInput').value.trim();
+      const herhaling = document.getElementById('vvHerhaling').value || 'Geen';
+      const eindDatumHerhaling = (herhaling === 'Geen') ? '' : document.getElementById('vvEindDatumHerhaling').value;
+
+      if (bedrijf && !state.vervoerOpties.vervoerstypen.includes(bedrijf)) {
+        state.vervoerOpties.vervoerstypen.push(bedrijf);
+      }
+      if (vervoerder && !state.vervoerOpties.vervoerders.includes(vervoerder)) {
+        state.vervoerOpties.vervoerders.push(vervoerder);
+      }
+      if (vanNaar && !state.vervoerOpties.routes.includes(vanNaar)) {
+        state.vervoerOpties.routes.push(vanNaar);
+      }
+
+      const kentekenEl = document.getElementById('vvKenteken');
+      const kentekenFormatted = formatKentekenString(kentekenEl ? kentekenEl.value : '');
+      if (kentekenEl) kentekenEl.value = kentekenFormatted;
+
+      const payload = {
+        datum: dag,
+        bedrijf: bedrijf,
+        vervoerder: vervoerder,
+        vanNaar: vanNaar,
+        afspraakTijd: document.getElementById('vvAfspraakTijd').value,
+        startTijd: document.getElementById('vvStartTijd').value,
+        stopTijd: document.getElementById('vvStopTijd').value,
+        herhaling: herhaling,
+        eindDatumHerhaling: eindDatumHerhaling,
+        tussenstops: document.getElementById('vvTussenstops').value.trim(),
+        kenteken: kentekenFormatted
+      };
+
       try {
-        await apiCall('slaRitOp', {
-          datum: dag,
-          bedrijf,
-          vervoerder,
-          route,
-          afspraakTijd,
-          startTijd,
-          stopTijd,
-          herhaling,
-          eindDatumHerhaling,
-          kenteken,
-          tussenstops
-        });
+        const res = await apiCall('slaRitOp', payload);
         vvBezig = false;
+        const aantal = (res && res.aantalRegels) ? res.aantalRegels : 1;
         if (msgEl) {
           msgEl.style.color = 'var(--green)';
-          msgEl.textContent = `Rit opgeslagen op ${dag} en in Agenda gezet.`;
+          msgEl.textContent = `${aantal} rit(ten) opgeslagen & in Agenda gezet (${bedrijf} • ${vervoerder})`;
         }
         document.getElementById('vvRouteInput').value = '';
         document.getElementById('vvTussenstops').value = '';
@@ -5791,20 +5254,21 @@
       }
     }
 
+
     let selectedRitForModal = null;
 
     function openEditRitById(id) {
-      const rit = (state.ritten || []).find(r => r.id === id);
-      if (rit) openEditRitModal(rit);
+      const found = (state.ritten || []).find(r => r.id === id);
+      if (found) openEditRitModal(found);
     }
 
     function openEditRitModal(rit) {
       selectedRitForModal = rit;
       document.getElementById('editRitIdInfo').textContent = 'Rit-ID: ' + rit.id + (rit.serieId ? (' • Reeks: ' + rit.serieId) : '');
       document.getElementById('editRitDatum').value = rit.datum || state.vandaag;
-      document.getElementById('editRitBedrijf').value = rit.bedrijf || '';
-      document.getElementById('editRitVervoerder').value = rit.vervoerder || '';
-      document.getElementById('editRitRoute').value = rit.route || '';
+      document.getElementById('editRitBedrijf').value = rit.bedrijf || 'Prive';
+      document.getElementById('editRitVervoerder').value = rit.vervoerder || 'Luuk';
+      document.getElementById('editRitRoute').value = rit.vanNaar || '';
       document.getElementById('editRitAfspraakTijd').value = rit.afspraakTijd || '';
       document.getElementById('editRitStartTijd').value = rit.startTijd || '';
       document.getElementById('editRitStopTijd').value = rit.stopTijd || '';
@@ -5823,25 +5287,25 @@
 
     async function submitEditRit() {
       if (!selectedRitForModal || !selectedRitForModal.id) return;
-      const kentekenEl = document.getElementById('editRitKenteken');
-      formatKentekenInput(kentekenEl);
-
       const statusEl = document.getElementById('editRitStatus');
       statusEl.style.color = 'var(--primary)';
       statusEl.textContent = 'Opslaan in dezelfde regel...';
+
+      const kentekenVal = formatKentekenString(document.getElementById('editRitKenteken').value);
+      document.getElementById('editRitKenteken').value = kentekenVal;
 
       const payload = {
         id: selectedRitForModal.id,
         serieId: selectedRitForModal.serieId || '',
         datum: document.getElementById('editRitDatum').value,
-        bedrijf: document.getElementById('editRitBedrijf').value.trim(),
-        vervoerder: document.getElementById('editRitVervoerder').value.trim(),
-        route: document.getElementById('editRitRoute').value.trim(),
+        bedrijf: document.getElementById('editRitBedrijf').value.trim() || 'Prive',
+        vervoerder: document.getElementById('editRitVervoerder').value.trim() || 'Luuk',
+        vanNaar: document.getElementById('editRitRoute').value.trim(),
         afspraakTijd: document.getElementById('editRitAfspraakTijd').value,
         startTijd: document.getElementById('editRitStartTijd').value,
         stopTijd: document.getElementById('editRitStopTijd').value,
-        kenteken: kentekenEl.value.trim(),
-        herhaling: document.getElementById('editRitHerhaling').value,
+        kenteken: kentekenVal,
+        herhaling: document.getElementById('editRitHerhaling').value || 'Geen',
         eindDatumHerhaling: document.getElementById('editRitEindDatum').value,
         tussenstops: document.getElementById('editRitTussenstops').value.trim()
       };
@@ -5868,43 +5332,59 @@
       }
     }
 
-    function toLocalIso(d) {
-      return (
-        d.getFullYear() + '-' +
-        String(d.getMonth() + 1).padStart(2, '0') + '-' +
-        String(d.getDate()).padStart(2, '0')
-      );
+    async function vvDeleteRitReeks(id, serieId, datum) {
+      if ((!id && !serieId) || vvBezig) return;
+      const aantal = serieId ? state.ritten.filter(x => x.serieId === serieId).length : 1;
+      const bevestigd = confirm(`Alle ${aantal} ritten in deze herhalende reeks verwijderen (ook uit Agenda)?`);
+      if (!bevestigd) return;
+
+      vvBezig = true;
+      try {
+        await apiCall('verwijderRitReeks', {
+          id: id || '',
+          serieId: serieId || '',
+          datum: datum || '',
+          bereik: 'alle'
+        });
+        vvBezig = false;
+        refreshAllData();
+      } catch (err) {
+        vvBezig = false;
+      }
     }
 
+    // ================= DATUM HELPERS =================
     function parseIsoLocal(iso) {
       const p = String(iso || '').split('-');
       if (p.length !== 3) return new Date();
-      return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+      return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), 12, 0, 0);
     }
 
-    function addDaysIso(iso, deltaDays) {
-      const dt = parseIsoLocal(iso);
-      dt.setDate(dt.getDate() + Number(deltaDays || 0));
-      return toLocalIso(dt);
+    function addDaysIso(iso, delta) {
+      const d = parseIsoLocal(iso);
+      d.setDate(d.getDate() + delta);
+      return toLocalIso(d);
     }
 
     function formatNlDagLabel(iso, vandaagIso) {
-      const dt = parseIsoLocal(iso);
-      const dagen = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
-      const maanden = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
-      const basis = `${dagen[dt.getDay()]} ${dt.getDate()} ${maanden[dt.getMonth()]} ${dt.getFullYear()}`;
-      if (iso === vandaagIso) return `Vandaag (${basis})`;
-      if (iso === addDaysIso(vandaagIso, -1)) return `Gisteren (${basis})`;
-      if (iso === addDaysIso(vandaagIso, 1)) return `Morgen (${basis})`;
-      return basis;
+      const d = parseIsoLocal(iso);
+      const dagen = ['Zondag', 'Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'];
+      const maanden = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+      const prefix = (iso === vandaagIso) ? 'Vandaag • ' : '';
+      return `${prefix}${dagen[d.getDay()]} ${d.getDate()} ${maanden[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    function toLocalIso(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
     }
 
     function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
     }
   </script>
 </body>
