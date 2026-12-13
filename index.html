@@ -1026,7 +1026,7 @@
             <h4 style="margin:0;">Overzicht ritten (<span id="vervListDateLabel"></span>)</h4>
             <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
               <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
-                <input type="checkbox" id="vervShowAll" style="width:auto;" onchange="renderVervoer()" checked /> Alle recente ritten tonen
+                <input type="checkbox" id="vervShowAll" style="width:auto;" onchange="renderVervoer()" /> Alle recente ritten tonen
               </label>
               <button class="btn btn-tonal btn-sm" onclick="exportPdfOverview('vervoer')">📄 PDF</button>
             </div>
@@ -1524,7 +1524,10 @@
 
       db.ref('lw_data/Agenda').on('value', snap => {
         const raw = snap.val() || {};
-        DB.Agenda = Object.values(raw).sort((a, b) => val(b.Datum).localeCompare(val(a.Datum)));
+        DB.Agenda = Object.values(raw).sort((a, b) => {
+          const cmpD = val(b.Datum).localeCompare(val(a.Datum));
+          return cmpD !== 0 ? cmpD : val(a.StartTijd).localeCompare(val(b.StartTijd));
+        });
         setStatus('Live • lwsysteen', false);
         renderAgenda();
         syncAfspraakTijdFromAgenda(document.getElementById('vervDate').value || todayStr(), false);
@@ -1556,7 +1559,10 @@
         const raw = snap.val() || {};
         DB.Vervoer = Object.values(raw).sort((a, b) => {
           const cmpD = val(b.Datum).localeCompare(val(a.Datum));
-          return cmpD !== 0 ? cmpD : val(b.Vertrek || b.Tijd).localeCompare(val(a.Vertrek || a.Tijd));
+          if (cmpD !== 0) return cmpD;
+          const tA = val(a.Vertrek || a.Tijd || a.AfspraakTijd);
+          const tB = val(b.Vertrek || b.Tijd || b.AfspraakTijd);
+          return tA.localeCompare(tB);
         });
         refreshVervoerDropdowns();
         renderVervoer();
@@ -2581,7 +2587,9 @@
         matchSel.innerHTML = '';
       }
 
-      hintEl.textContent = `Agenda: ${val(chosen.StartTijd)} (${val(chosen.Titel)})`;
+      hintEl.textContent = items.length > 1
+        ? `${items.length} agendapunten op deze dag — kies hierboven`
+        : `Agenda: ${val(chosen.StartTijd)} (${val(chosen.Titel)})`;
     }
 
     function onVervDateChange() {
@@ -2828,3 +2836,4 @@
   </script>
 </body>
 </html>
+
