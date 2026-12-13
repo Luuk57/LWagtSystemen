@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
 
-  <!-- Firebase Compat SDKs (direct te gebruiken op GitHub Pages zonder build-stap) -->
+  <!-- Firebase Compat SDKs -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
@@ -170,7 +170,7 @@
       position: relative;
     }
 
-    /* Vast Zijmenu (Tablet = altijd vast, Telefoon = schuiflade) */
+    /* Vast Zijmenu */
     .g-nav {
       width: 256px;
       background: var(--g-surface);
@@ -291,7 +291,8 @@
     }
 
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; }
 
     label { display: block; font-size: 0.84rem; color: var(--g-muted); font-weight: 500; margin-bottom: 6px; }
     input, select, textarea {
@@ -353,7 +354,7 @@
       border-radius: 12px;
       padding: 10px 12px;
       cursor: pointer;
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      transition: box-shadow 0.12s ease;
       min-width: 210px;
     }
     .agenda-vocht-bar:hover {
@@ -380,6 +381,89 @@
       border-radius: 999px;
       transition: width 0.25s ease;
     }
+
+    /* Vocht Grafiek */
+    .chart-wrap {
+      width: 100%;
+      overflow-x: auto;
+      padding-top: 8px;
+    }
+    .chart-canvas {
+      position: relative;
+      height: 220px;
+      min-width: 100%;
+      border-bottom: 2px solid var(--g-border);
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      padding: 0 8px;
+    }
+    .chart-limit-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-top: 2px dashed var(--g-red);
+      z-index: 5;
+      pointer-events: none;
+    }
+    .chart-limit-tag {
+      position: absolute;
+      right: 6px;
+      top: -22px;
+      background: var(--g-red-soft);
+      color: var(--g-red);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .chart-col {
+      flex: 1;
+      min-width: 28px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      position: relative;
+      z-index: 2;
+    }
+    .chart-val {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--g-muted);
+      margin-bottom: 4px;
+      white-space: nowrap;
+    }
+    .chart-bar {
+      width: 72%;
+      max-width: 34px;
+      border-radius: 8px 8px 0 0;
+      transition: height 0.25s ease;
+      cursor: pointer;
+    }
+    .chart-labels-row {
+      display: flex;
+      gap: 6px;
+      padding: 6px 8px 0;
+    }
+    .chart-lbl {
+      flex: 1;
+      min-width: 28px;
+      text-align: center;
+      font-size: 0.74rem;
+      color: var(--g-muted);
+    }
+
+    /* KPI Tegels */
+    .kpi-tile {
+      background: var(--g-surface-2);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .kpi-tile-lbl { font-size: 0.78rem; color: var(--g-muted); }
+    .kpi-tile-val { font-size: 1.2rem; font-weight: 700; margin-top: 3px; }
 
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; margin-top: 8px; }
@@ -441,7 +525,6 @@
     </div>
 
     <div class="g-header-right">
-      <!-- Apparaatkeuze: Telefoon of Tablet -->
       <div class="device-switch" role="group" aria-label="Apparaatmodus">
         <button class="device-btn" id="btnModePhone" onclick="setDeviceMode('phone')">📱 Telefoon</button>
         <button class="device-btn active" id="btnModeTablet" onclick="setDeviceMode('tablet')">📟 Tablet</button>
@@ -461,6 +544,8 @@
       <div class="g-nav-section-label">Menu</div>
       <button class="g-nav-item active" data-sec="agenda" onclick="switchSection('agenda', this)">📅 Agenda</button>
       <button class="g-nav-item" data-sec="vocht" onclick="switchSection('vocht', this)">💧 Vocht</button>
+      <button class="g-nav-item" data-sec="voeding" onclick="switchSection('voeding', this)">🍽️ Voeding</button>
+      <button class="g-nav-item" data-sec="vervoer" onclick="switchSection('vervoer', this)">🚕 Vervoer</button>
       <button class="g-nav-item" data-sec="instellingen" onclick="switchSection('instellingen', this)">⚙️ Schil & Weergave</button>
     </nav>
 
@@ -581,7 +666,7 @@
         </div>
       </section>
 
-      <!-- ================= VOCHT (ZELFLERENDE SELECT DROPDOWNS + DATUM & TIJD) ================= -->
+      <!-- ================= VOCHT ================= -->
       <section id="sec-vocht" class="section">
         <!-- Dagtotaal balk -->
         <div class="g-card">
@@ -640,6 +725,24 @@
           </div>
         </div>
 
+        <!-- Grafiek met totalen en keuze uit Week / Maand en Limietlijn -->
+        <div class="g-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
+            <div>
+              <h4 style="margin:0;">📊 Grafiek vochttotalen & limiet (1000 ml)</h4>
+              <div id="vochtChartSubtitle" style="font-size:0.84rem;color:var(--g-muted);margin-top:2px;"></div>
+            </div>
+            <div class="device-switch" role="group" aria-label="Grafiekperiode">
+              <button type="button" class="device-btn active" id="btnChartWeek" onclick="setVochtChartMode('week')">Week</button>
+              <button type="button" class="device-btn" id="btnChartMonth" onclick="setVochtChartMode('month')">Maand</button>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <div id="vochtChartCanvas" class="chart-canvas"></div>
+            <div id="vochtChartLabels" class="chart-labels-row"></div>
+          </div>
+        </div>
+
         <!-- Invoerlijst van geselecteerde dag -->
         <div class="g-card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
@@ -650,6 +753,196 @@
             <table>
               <thead><tr><th>Tijd</th><th>Drank</th><th>Hoeveelheid</th><th>Actie</th></tr></thead>
               <tbody id="vochtDayBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VOEDING ================= -->
+      <section id="sec-voeding" class="section">
+        <!-- Dagtotalen Voeding -->
+        <div class="g-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <h3 style="margin:0;">🍽️ Dagtotalen Voeding (<span id="voedingHeaderDate"></span>)</h3>
+            <span id="voedingCountBadge" class="badge bg-blue">0 maaltijden</span>
+          </div>
+          <div class="grid-4">
+            <div class="kpi-tile">
+              <div class="kpi-tile-lbl">Kalium</div>
+              <div class="kpi-tile-val" id="totKalium">0 mg</div>
+            </div>
+            <div class="kpi-tile">
+              <div class="kpi-tile-lbl">Fosfaat</div>
+              <div class="kpi-tile-val" id="totFosfaat">0 mg</div>
+            </div>
+            <div class="kpi-tile">
+              <div class="kpi-tile-lbl">Natrium</div>
+              <div class="kpi-tile-val" id="totNatrium">0 mg</div>
+            </div>
+            <div class="kpi-tile">
+              <div class="kpi-tile-lbl">Eiwit</div>
+              <div class="kpi-tile-val" id="totEiwit">0 g</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Invoer Voeding -->
+        <div class="g-card">
+          <h3>➕ Invoer Voeding</h3>
+          <div class="grid-3">
+            <div>
+              <label for="voedMaaltijd">Maaltijd</label>
+              <select id="voedMaaltijd">
+                <option>Ontbijt</option>
+                <option>Lunch</option>
+                <option>Diner</option>
+                <option>Tussendoortje</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="voedProductSelect">Product / Gerecht (zelflerend)</label>
+              <select id="voedProductSelect" onchange="onVoedProductChange()"></select>
+              <div id="voedProductNieuwWrap" style="display:none;margin-top:8px;">
+                <input id="voedProductNieuw" placeholder="Typ nieuw product of gerecht..." />
+              </div>
+            </div>
+
+            <div>
+              <label for="voedPortieSelect">Portie / Hoeveelheid (zelflerend)</label>
+              <select id="voedPortieSelect" onchange="onVoedPortieChange()"></select>
+              <div id="voedPortieNieuwWrap" style="display:none;margin-top:8px;">
+                <input id="voedPortieNieuw" placeholder="Bijv. 150 gram of 2 sneden..." />
+              </div>
+            </div>
+
+            <div>
+              <label for="voedKalium">Kalium (mg)</label>
+              <input id="voedKalium" type="number" inputmode="numeric" placeholder="0" />
+            </div>
+
+            <div>
+              <label for="voedFosfaat">Fosfaat (mg)</label>
+              <input id="voedFosfaat" type="number" inputmode="numeric" placeholder="0" />
+            </div>
+
+            <div>
+              <label for="voedNatrium">Natrium (mg)</label>
+              <input id="voedNatrium" type="number" inputmode="numeric" placeholder="0" />
+            </div>
+
+            <div>
+              <label for="voedEiwit">Eiwit (g)</label>
+              <input id="voedEiwit" type="number" step="0.1" inputmode="decimal" placeholder="0" />
+            </div>
+
+            <div>
+              <label for="voedDate">Datum</label>
+              <input type="date" id="voedDate" onchange="renderVoeding()" />
+            </div>
+
+            <div>
+              <label for="voedTime">Tijd</label>
+              <div style="display:flex;gap:8px;">
+                <input type="time" id="voedTime" />
+                <button type="button" class="btn btn-outlined btn-sm" onclick="setVoedNow()">Nu</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-green" onclick="saveVoeding()">💾 Voeding opslaan</button>
+            <button class="btn btn-tonal btn-sm" onclick="switchSection('agenda')">Terug naar Agenda</button>
+          </div>
+        </div>
+
+        <!-- Dagtabel Voeding -->
+        <div class="g-card">
+          <h4>Maaltijden op <span id="voedListDateLabel"></span></h4>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Tijd</th><th>Maaltijd</th><th>Product</th><th>Portie</th><th>K / P / Na / Eiwit</th><th>Actie</th></tr></thead>
+              <tbody id="voedDayBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VERVOER ================= -->
+      <section id="sec-vervoer" class="section">
+        <div class="g-card">
+          <h3>🚕 Invoer Vervoer</h3>
+          <div class="grid-3">
+            <div>
+              <label for="vervType">Type vervoer</label>
+              <select id="vervType">
+                <option value="Comtax">Comtax</option>
+                <option value="Bluecab">Bluecab</option>
+                <option value="Prive">Prive</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="vervChauffeurSelect">Chauffeur (zelflerend)</label>
+              <select id="vervChauffeurSelect" onchange="onVervChauffeurChange()"></select>
+              <div id="vervChauffeurNieuwWrap" style="display:none;margin-top:8px;">
+                <input id="vervChauffeurNieuw" placeholder="Naam chauffeur..." />
+              </div>
+            </div>
+
+            <div>
+              <label for="vervRouteSelect">Route / Bestemming (zelflerend)</label>
+              <select id="vervRouteSelect" onchange="onVervRouteChange()"></select>
+              <div id="vervRouteNieuwWrap" style="display:none;margin-top:8px;">
+                <input id="vervRouteNieuw" placeholder="Bijv. Stadskanaal - Emmen..." />
+              </div>
+            </div>
+
+            <div>
+              <label for="vervKentekenSelect">Kenteken (zelflerend)</label>
+              <select id="vervKentekenSelect" onchange="onVervKentekenChange()"></select>
+              <div id="vervKentekenNieuwWrap" style="display:none;margin-top:8px;">
+                <input id="vervKentekenNieuw" placeholder="Bijv. AB-123-C" oninput="this.value=formatKenteken(this.value)" />
+              </div>
+            </div>
+
+            <div>
+              <label for="vervDate">Datum</label>
+              <input type="date" id="vervDate" onchange="renderVervoer()" />
+            </div>
+
+            <div>
+              <label for="vervTime">Tijd</label>
+              <div style="display:flex;gap:8px;">
+                <input type="time" id="vervTime" />
+                <button type="button" class="btn btn-outlined btn-sm" onclick="setVervNow()">Nu</button>
+              </div>
+            </div>
+
+            <div style="grid-column: 1 / -1;">
+              <label for="vervNotitie">Opmerking (optioneel)</label>
+              <input id="vervNotitie" placeholder="Bijv. Heenrit / Terugrit / Bijzonderheden" />
+            </div>
+          </div>
+
+          <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-green" onclick="saveVervoer()">💾 Rit opslaan</button>
+            <button class="btn btn-tonal btn-sm" onclick="switchSection('agenda')">Terug naar Agenda</button>
+          </div>
+        </div>
+
+        <!-- Rittenoverzicht -->
+        <div class="g-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <h4 style="margin:0;">Ritten op <span id="vervListDateLabel"></span> (en recente ritten)</h4>
+            <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
+              <input type="checkbox" id="vervShowAll" style="width:auto;" onchange="renderVervoer()" checked /> Alle recente ritten tonen
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Datum & Tijd</th><th>Vervoerder</th><th>Chauffeur</th><th>Route</th><th>Kenteken</th><th>Actie</th></tr></thead>
+              <tbody id="vervBody"></tbody>
             </table>
           </div>
         </div>
@@ -669,15 +962,15 @@
     </main>
   </div>
 
-  <!-- KEUZEVENSTER BIJ KLIKKEN OP VOCHT IN AGENDA -->
-  <div id="vochtChoiceModal" class="modal-backdrop" onclick="if(event.target===this)closeVochtChoiceModal()">
+  <!-- KEUZEVENSTER BIJ KLIKKEN OP AGENDA-ITEM (VOCHT / VOEDING / VERVOER) -->
+  <div id="agendaChoiceModal" class="modal-backdrop" onclick="if(event.target===this)closeAgendaChoiceModal()">
     <div class="modal-box">
-      <h3 style="margin-top:0;">💧 Vocht in Agenda</h3>
-      <p id="vochtChoiceInfo" style="color:var(--g-muted);"></p>
+      <h3 style="margin-top:0;" id="agendaChoiceTitle">Agenda-item</h3>
+      <p id="agendaChoiceInfo" style="color:var(--g-muted);"></p>
       <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px;">
-        <button class="btn" onclick="openChosenAgendaAfspraak()">📅 Afspraak</button>
-        <button class="btn btn-green" onclick="openChosenVochtDayList()">📋 Invoerlijst van die dag</button>
-        <button class="btn btn-outlined" onclick="closeVochtChoiceModal()">Annuleren</button>
+        <button class="btn" onclick="openChosenAgendaAfspraak()">📅 Afspraak bekijken</button>
+        <button class="btn btn-green" id="btnOpenDayModule" onclick="openChosenModuleDayList()">📋 Invoerlijst van die dag</button>
+        <button class="btn btn-outlined" onclick="closeAgendaChoiceModal()">Annuleren</button>
       </div>
     </div>
   </div>
@@ -697,12 +990,13 @@
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
 
-    let DB = { Agenda: [], Vocht: [] };
+    let DB = { Agenda: [], Vocht: [], Voeding: [], Vervoer: [] };
     let activeAgendaSub = 'maand';
     let agViewYear = new Date().getFullYear();
     let agViewMonth = new Date().getMonth();
     let agSelectedDate = '';
-    let pendingAgendaVochtItem = null;
+    let pendingAgendaItem = null;
+    let vochtChartMode = 'week';
 
     const DEFAULT_DRANKEN = [
       'Koffie', 'Thee', 'Water', 'Ranja', 'Frisdrank',
@@ -710,6 +1004,17 @@
     ];
     const DEFAULT_HOEVEELHEDEN = [100, 125, 150, 200, 250, 300, 330, 500];
     const VOCHT_DAY_LIMIT = 1000;
+
+    const DEFAULT_PRODUCTEN = [
+      'Bruin brood met kaas', 'Bruin brood met vleeswaren', 'Beschuit',
+      'Aardappelen, groente en vlees', 'Pasta', 'Rijst met kip',
+      'Banaan', 'Appel', 'Yoghurt', 'Koekje'
+    ];
+    const DEFAULT_PORTIES = ['1 stuk', '2 stuks', '1 snee', '2 sneden', '100 gram', '150 gram', '200 gram', '1 schaaltje', '1 bord'];
+
+    const DEFAULT_CHAUFFEURS = ['Luuk', 'Jenny', 'Vaste chauffeur'];
+    const DEFAULT_ROUTES = ['Stadskanaal - Emmen', 'Emmen - Stadskanaal', 'Stadskanaal lokaal'];
+    const DEFAULT_KENTEKENS = ['Prive auto'];
 
     const val = (v, fb = '') => (v === undefined || v === null || String(v) === 'undefined') ? fb : String(v);
 
@@ -731,6 +1036,13 @@
       const el = document.getElementById('syncStatus');
       el.textContent = msg;
       el.className = 'g-chip-status' + (isBusy ? ' busy' : '');
+    }
+
+    function formatKenteken(raw) {
+      const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (clean.length <= 2) return clean;
+      if (clean.length <= 5) return clean.slice(0, 2) + '-' + clean.slice(2);
+      return clean.slice(0, 2) + '-' + clean.slice(2, 5) + '-' + clean.slice(5, 6);
     }
 
     function getVochtDaySummary(dateStr) {
@@ -775,28 +1087,33 @@
       }
     }
 
-    function togglePhoneNav() {
-      document.body.classList.toggle('nav-open');
-    }
-
-    function closePhoneNav() {
-      document.body.classList.remove('nav-open');
-    }
+    function togglePhoneNav() { document.body.classList.toggle('nav-open'); }
+    function closePhoneNav() { document.body.classList.remove('nav-open'); }
 
     /* ---------------- INITIALISATIE & FIREBASE SYNC ---------------- */
     window.onload = () => {
       const savedMode = localStorage.getItem('lw_device_mode') || (window.innerWidth < 768 ? 'phone' : 'tablet');
       setDeviceMode(savedMode);
 
-      agSelectedDate = todayStr();
-      document.getElementById('agDatum').value = agSelectedDate;
-      document.getElementById('vochtDate').value = agSelectedDate;
-      document.getElementById('vochtTime').value = nowTimeStr();
+      const today = todayStr();
+      const nowT = nowTimeStr();
+      agSelectedDate = today;
+
+      document.getElementById('agDatum').value = today;
+      document.getElementById('vochtDate').value = today;
+      document.getElementById('vochtTime').value = nowT;
+      document.getElementById('voedDate').value = today;
+      document.getElementById('voedTime').value = nowT;
+      document.getElementById('vervDate').value = today;
+      document.getElementById('vervTime').value = nowT;
+
       document.getElementById('todayLabel').textContent = new Date().toLocaleDateString('nl-NL', {
         weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
       });
 
       refreshVochtDropdowns();
+      refreshVoedingDropdowns();
+      refreshVervoerDropdowns();
       setStatus('Verbinden met Firebase...', true);
 
       db.ref('lw_data/Agenda').on('value', snap => {
@@ -818,6 +1135,26 @@
         renderVocht();
         renderAgenda();
       });
+
+      db.ref('lw_data/Voeding').on('value', snap => {
+        const raw = snap.val() || {};
+        DB.Voeding = Object.values(raw).sort((a, b) => {
+          const cmpD = val(b.Datum).localeCompare(val(a.Datum));
+          return cmpD !== 0 ? cmpD : val(b.Tijd).localeCompare(val(a.Tijd));
+        });
+        refreshVoedingDropdowns();
+        renderVoeding();
+      });
+
+      db.ref('lw_data/Vervoer').on('value', snap => {
+        const raw = snap.val() || {};
+        DB.Vervoer = Object.values(raw).sort((a, b) => {
+          const cmpD = val(b.Datum).localeCompare(val(a.Datum));
+          return cmpD !== 0 ? cmpD : val(b.Tijd).localeCompare(val(a.Tijd));
+        });
+        refreshVervoerDropdowns();
+        renderVervoer();
+      });
     };
 
     function switchSection(sec, btn) {
@@ -827,11 +1164,22 @@
       const activeBtn = btn || document.querySelector(`.g-nav-item[data-sec="${sec}"]`);
       if (activeBtn) activeBtn.classList.add('active');
       document.getElementById('pageTitle').textContent = activeBtn ? activeBtn.textContent : sec;
+
       if (sec === 'vocht') {
         if (!document.getElementById('vochtDate').value) document.getElementById('vochtDate').value = todayStr();
         if (!document.getElementById('vochtTime').value) setVochtNow();
         refreshVochtDropdowns();
         renderVocht();
+      } else if (sec === 'voeding') {
+        if (!document.getElementById('voedDate').value) document.getElementById('voedDate').value = todayStr();
+        if (!document.getElementById('voedTime').value) setVoedNow();
+        refreshVoedingDropdowns();
+        renderVoeding();
+      } else if (sec === 'vervoer') {
+        if (!document.getElementById('vervDate').value) document.getElementById('vervDate').value = todayStr();
+        if (!document.getElementById('vervTime').value) setVervNow();
+        refreshVervoerDropdowns();
+        renderVervoer();
       }
       closePhoneNav();
     }
@@ -887,36 +1235,54 @@
     function handleAgendaItemClick(id) {
       const item = (DB.Agenda || []).find(r => val(r.ID) === id);
       if (!item) return;
-      if (val(item.Categorie) === 'Vocht') {
-        pendingAgendaVochtItem = item;
-        const stats = getVochtDaySummary(val(item.Datum));
-        document.getElementById('vochtChoiceInfo').textContent =
-          `${val(item.Datum)} • ${val(item.Titel)} (${stats.totalMl} / ${VOCHT_DAY_LIMIT} ml)`;
-        document.getElementById('vochtChoiceModal').classList.add('open');
+      const cat = val(item.Categorie);
+      if (['Vocht', 'Voeding', 'Vervoer'].includes(cat)) {
+        pendingAgendaItem = item;
+        document.getElementById('agendaChoiceTitle').textContent = `${cat} in Agenda`;
+        let extra = `${val(item.Datum)} • ${val(item.Titel)} (${val(item.StartTijd)})`;
+        if (cat === 'Vocht') {
+          const stats = getVochtDaySummary(val(item.Datum));
+          extra += ` • ${stats.totalMl} / ${VOCHT_DAY_LIMIT} ml`;
+        }
+        document.getElementById('agendaChoiceInfo').textContent = extra;
+        document.getElementById('btnOpenDayModule').textContent = `📋 ${cat} van die dag openen`;
+        document.getElementById('agendaChoiceModal').classList.add('open');
       } else {
-        alert(`Afspraak: ${val(item.Titel)}\nDatum: ${val(item.Datum)} (${val(item.StartTijd)} - ${val(item.EindTijd)})\nCategorie: ${val(item.Categorie)}${val(item.Notitie) ? '\nNotitie: ' + val(item.Notitie) : ''}`);
+        alert(`Afspraak: ${val(item.Titel)}\nDatum: ${val(item.Datum)} (${val(item.StartTijd)} - ${val(item.EindTijd)})\nCategorie: ${cat}${val(item.Notitie) ? '\nNotitie: ' + val(item.Notitie) : ''}`);
       }
     }
 
-    function closeVochtChoiceModal() {
-      document.getElementById('vochtChoiceModal').classList.remove('open');
+    function closeAgendaChoiceModal() {
+      document.getElementById('agendaChoiceModal').classList.remove('open');
     }
 
     function openChosenAgendaAfspraak() {
-      const item = pendingAgendaVochtItem;
-      closeVochtChoiceModal();
+      const item = pendingAgendaItem;
+      closeAgendaChoiceModal();
       if (!item) return;
       alert(`Afspraak: ${val(item.Titel)}\nDatum: ${val(item.Datum)}\nTijd: ${val(item.StartTijd)} - ${val(item.EindTijd)}\nCategorie: ${val(item.Categorie)}${val(item.Notitie) ? '\nNotitie: ' + val(item.Notitie) : ''}`);
     }
 
-    function openChosenVochtDayList() {
-      const item = pendingAgendaVochtItem;
-      closeVochtChoiceModal();
-      const targetDate = (item && val(item.Datum)) ? val(item.Datum) : (agSelectedDate || todayStr());
-      document.getElementById('vochtDate').value = targetDate;
-      setVochtNow();
-      switchSection('vocht');
-      renderVocht();
+    function openChosenModuleDayList() {
+      const item = pendingAgendaItem;
+      closeAgendaChoiceModal();
+      if (!item) return;
+      const targetDate = val(item.Datum) || agSelectedDate || todayStr();
+      const cat = val(item.Categorie);
+      if (cat === 'Vocht') {
+        document.getElementById('vochtDate').value = targetDate;
+        setVochtNow();
+        switchSection('vocht');
+      } else if (cat === 'Voeding') {
+        document.getElementById('voedDate').value = targetDate;
+        setVoedNow();
+        switchSection('voeding');
+      } else if (cat === 'Vervoer') {
+        document.getElementById('vervDate').value = targetDate;
+        document.getElementById('vervShowAll').checked = false;
+        setVervNow();
+        switchSection('vervoer');
+      }
     }
 
     function saveAgenda() {
@@ -1085,27 +1451,28 @@
       }).join('');
     }
 
-    /* ---------------- VOCHT: ZELFLERENDE SELECT DROPDOWNS & INVOER ---------------- */
-    function setVochtNow() {
-      document.getElementById('vochtTime').value = nowTimeStr();
+    /* ---------------- VOCHT: ZELFLERENDE DROPDOWNS, GRAFIEK & INVOER ---------------- */
+    function setVochtNow() { document.getElementById('vochtTime').value = nowTimeStr(); }
+
+    function setVochtChartMode(mode) {
+      vochtChartMode = mode;
+      document.getElementById('btnChartWeek').className = 'device-btn' + (mode === 'week' ? ' active' : '');
+      document.getElementById('btnChartMonth').className = 'device-btn' + (mode === 'month' ? ' active' : '');
+      renderVochtChart();
     }
 
     function onDrankSelectChange() {
       const sel = document.getElementById('vochtDrankSelect');
       const wrap = document.getElementById('vochtDrankNieuwWrap');
       wrap.style.display = sel.value === '__NIEUW__' ? 'block' : 'none';
-      if (sel.value === '__NIEUW__') {
-        document.getElementById('vochtDrankNieuw').focus();
-      }
+      if (sel.value === '__NIEUW__') document.getElementById('vochtDrankNieuw').focus();
     }
 
     function onHoeveelheidSelectChange() {
       const sel = document.getElementById('vochtHoeveelheidSelect');
       const wrap = document.getElementById('vochtHoeveelheidNieuwWrap');
       wrap.style.display = sel.value === '__NIEUW__' ? 'block' : 'none';
-      if (sel.value === '__NIEUW__') {
-        document.getElementById('vochtHoeveelheidNieuw').focus();
-      }
+      if (sel.value === '__NIEUW__') document.getElementById('vochtHoeveelheidNieuw').focus();
     }
 
     function refreshVochtDropdowns() {
@@ -1124,15 +1491,11 @@
         if (!isNaN(h) && h > 0) hoevSet.add(String(h));
       });
 
-      const drankList = Array.from(drankSet);
       drankSel.innerHTML =
         `<option value="">-- Kies een drank --</option>` +
-        drankList.map(d => `<option value="${d.replace(/"/g, '&quot;')}">${d}</option>`).join('') +
+        Array.from(drankSet).map(d => `<option value="${d.replace(/"/g, '&quot;')}">${d}</option>`).join('') +
         `<option value="__NIEUW__">+ Nieuwe drank toevoegen...</option>`;
-
-      if (prevDrank && Array.from(drankSel.options).some(o => o.value === prevDrank)) {
-        drankSel.value = prevDrank;
-      }
+      if (prevDrank && Array.from(drankSel.options).some(o => o.value === prevDrank)) drankSel.value = prevDrank;
       onDrankSelectChange();
 
       const hoevList = Array.from(hoevSet).map(Number).sort((a, b) => a - b);
@@ -1140,10 +1503,7 @@
         `<option value="">-- Kies ml --</option>` +
         hoevList.map(h => `<option value="${h}">${h} ml</option>`).join('') +
         `<option value="__NIEUW__">+ Nieuwe hoeveelheid (ml)...</option>`;
-
-      if (prevHoev && Array.from(hoevSel.options).some(o => o.value === prevHoev)) {
-        hoevSel.value = prevHoev;
-      }
+      if (prevHoev && Array.from(hoevSel.options).some(o => o.value === prevHoev)) hoevSel.value = prevHoev;
       onHoeveelheidSelectChange();
     }
 
@@ -1151,15 +1511,8 @@
       const drankSel = document.getElementById('vochtDrankSelect');
       const hoevSel = document.getElementById('vochtHoeveelheidSelect');
 
-      let rawDrank = drankSel.value;
-      if (rawDrank === '__NIEUW__') {
-        rawDrank = document.getElementById('vochtDrankNieuw').value.trim();
-      }
-
-      let rawHoev = hoevSel.value;
-      if (rawHoev === '__NIEUW__') {
-        rawHoev = document.getElementById('vochtHoeveelheidNieuw').value.trim();
-      }
+      let rawDrank = drankSel.value === '__NIEUW__' ? document.getElementById('vochtDrankNieuw').value.trim() : drankSel.value;
+      let rawHoev = hoevSel.value === '__NIEUW__' ? document.getElementById('vochtHoeveelheidNieuw').value.trim() : hoevSel.value;
 
       const hoeveelheid = Number(rawHoev);
       const datum = document.getElementById('vochtDate').value || todayStr();
@@ -1195,6 +1548,72 @@
     function deleteVochtItem(id) {
       if (!confirm('Deze vochtregistratie verwijderen?')) return;
       db.ref('lw_data/Vocht/' + id).remove();
+    }
+
+    function renderVochtChart() {
+      const selDateStr = document.getElementById('vochtDate').value || todayStr();
+      const [y, m, d] = selDateStr.split('-').map(Number);
+      const baseDate = new Date(y, m - 1, d);
+      const days = [];
+
+      if (vochtChartMode === 'week') {
+        // 7 dagen eindigend op geselecteerde datum
+        for (let i = 6; i >= 0; i--) {
+          const dt = new Date(baseDate);
+          dt.setDate(baseDate.getDate() - i);
+          const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+          const lbl = dt.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric' });
+          days.push({ iso, lbl });
+        }
+        document.getElementById('vochtChartSubtitle').textContent = `7 dagen t/m ${selDateStr} (klik op een staaf om die dag te kiezen)`;
+      } else {
+        // Alle dagen van de maand van de geselecteerde datum
+        const daysInMonth = new Date(y, m, 0).getDate();
+        for (let day = 1; day <= daysInMonth; day++) {
+          const iso = `${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          days.push({ iso, lbl: String(day) });
+        }
+        const monthName = baseDate.toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' });
+        document.getElementById('vochtChartSubtitle').textContent = `${monthName} (klik op een dag voor details)`;
+      }
+
+      const totals = days.map(item => {
+        const stats = getVochtDaySummary(item.iso);
+        return { ...item, total: stats.totalMl, color: stats.color };
+      });
+
+      const maxData = Math.max(...totals.map(t => t.total), 0);
+      const chartMax = Math.max(1300, maxData + 150);
+      const limitBottomPct = Math.round((VOCHT_DAY_LIMIT / chartMax) * 100);
+
+      const canvas = document.getElementById('vochtChartCanvas');
+      const labelsRow = document.getElementById('vochtChartLabels');
+
+      if (vochtChartMode === 'month') {
+        canvas.style.minWidth = '760px';
+        labelsRow.style.minWidth = '760px';
+      } else {
+        canvas.style.minWidth = '100%';
+        labelsRow.style.minWidth = '100%';
+      }
+
+      canvas.innerHTML =
+        `<div class="chart-limit-line" style="bottom:${limitBottomPct}%;"><span class="chart-limit-tag">Limiet 1000 ml</span></div>` +
+        totals.map(t => {
+          const barPct = Math.min(100, Math.round((t.total / chartMax) * 100));
+          const isSel = t.iso === selDateStr;
+          return `
+            <div class="chart-col" onclick="document.getElementById('vochtDate').value='${t.iso}';renderVocht();" title="${t.iso}: ${t.total} ml">
+              <div class="chart-val">${t.total > 0 ? t.total : ''}</div>
+              <div class="chart-bar" style="height:${Math.max(t.total > 0 ? 4 : 0, barPct)}%;background:${t.color};outline:${isSel ? '2px solid var(--g-blue)' : 'none'};"></div>
+            </div>
+          `;
+        }).join('');
+
+      labelsRow.innerHTML = totals.map(t => {
+        const isSel = t.iso === selDateStr;
+        return `<div class="chart-lbl" style="font-weight:${isSel ? '700' : '400'};color:${isSel ? 'var(--g-blue)' : 'var(--g-muted)'};">${t.lbl}</div>`;
+      }).join('');
     }
 
     function renderVocht() {
@@ -1239,6 +1658,285 @@
           <td><button class="btn btn-red btn-sm" onclick="deleteVochtItem('${val(r.ID)}')">🗑️</button></td>
         </tr>
       `).join('') || '<tr><td colspan="4" style="color:var(--g-muted);">Nog geen vochtinnames geregistreerd op deze dag.</td></tr>';
+
+      renderVochtChart();
+    }
+
+    /* ---------------- VOEDING ---------------- */
+    function setVoedNow() { document.getElementById('voedTime').value = nowTimeStr(); }
+
+    function onVoedProductChange() {
+      const sel = document.getElementById('voedProductSelect');
+      const wrap = document.getElementById('voedProductNieuwWrap');
+      wrap.style.display = sel.value === '__NIEUW__' ? 'block' : 'none';
+      if (sel.value === '__NIEUW__') document.getElementById('voedProductNieuw').focus();
+    }
+
+    function onVoedPortieChange() {
+      const sel = document.getElementById('voedPortieSelect');
+      const wrap = document.getElementById('voedPortieNieuwWrap');
+      wrap.style.display = sel.value === '__NIEUW__' ? 'block' : 'none';
+      if (sel.value === '__NIEUW__') document.getElementById('voedPortieNieuw').focus();
+    }
+
+    function refreshVoedingDropdowns() {
+      const prodSel = document.getElementById('voedProductSelect');
+      const portSel = document.getElementById('voedPortieSelect');
+      const prevProd = prodSel.value;
+      const prevPort = portSel.value;
+
+      const prodSet = new Set(DEFAULT_PRODUCTEN);
+      const portSet = new Set(DEFAULT_PORTIES);
+
+      (DB.Voeding || []).forEach(r => {
+        const p = val(r.Product).trim();
+        if (p) prodSet.add(p);
+        const po = val(r.Portie).trim();
+        if (po) portSet.add(po);
+      });
+
+      prodSel.innerHTML =
+        `<option value="">-- Kies product / gerecht --</option>` +
+        Array.from(prodSet).map(p => `<option value="${p.replace(/"/g, '&quot;')}">${p}</option>`).join('') +
+        `<option value="__NIEUW__">+ Nieuw product toevoegen...</option>`;
+      if (prevProd && Array.from(prodSel.options).some(o => o.value === prevProd)) prodSel.value = prevProd;
+      onVoedProductChange();
+
+      portSel.innerHTML =
+        `<option value="">-- Kies portie --</option>` +
+        Array.from(portSet).map(p => `<option value="${p.replace(/"/g, '&quot;')}">${p}</option>`).join('') +
+        `<option value="__NIEUW__">+ Nieuwe portie toevoegen...</option>`;
+      if (prevPort && Array.from(portSel.options).some(o => o.value === prevPort)) portSel.value = prevPort;
+      onVoedPortieChange();
+    }
+
+    function saveVoeding() {
+      const prodSel = document.getElementById('voedProductSelect');
+      const portSel = document.getElementById('voedPortieSelect');
+
+      let rawProd = prodSel.value === '__NIEUW__' ? document.getElementById('voedProductNieuw').value.trim() : prodSel.value;
+      let rawPort = portSel.value === '__NIEUW__' ? document.getElementById('voedPortieNieuw').value.trim() : portSel.value;
+
+      if (!rawProd) return alert('Kies een product of voeg een nieuw product toe.');
+
+      const product = rawProd.charAt(0).toUpperCase() + rawProd.slice(1);
+      const portie = rawPort || '1 portie';
+      const maaltijd = document.getElementById('voedMaaltijd').value;
+      const kalium = Number(document.getElementById('voedKalium').value) || 0;
+      const fosfaat = Number(document.getElementById('voedFosfaat').value) || 0;
+      const natrium = Number(document.getElementById('voedNatrium').value) || 0;
+      const eiwit = Number(document.getElementById('voedEiwit').value) || 0;
+      const datum = document.getElementById('voedDate').value || todayStr();
+      const tijd = document.getElementById('voedTime').value || nowTimeStr();
+      const id = uid('VD');
+
+      setStatus('Opslaan in Firebase...', true);
+      db.ref('lw_data/Voeding/' + id).set({
+        ID: id,
+        Datum: datum,
+        Tijd: tijd,
+        Maaltijd: maaltijd,
+        Product: product,
+        Portie: portie,
+        Kalium: kalium,
+        Fosfaat: fosfaat,
+        Natrium: natrium,
+        Eiwit: eiwit
+      }).then(() => {
+        document.getElementById('voedProductNieuw').value = '';
+        document.getElementById('voedPortieNieuw').value = '';
+        document.getElementById('voedKalium').value = '';
+        document.getElementById('voedFosfaat').value = '';
+        document.getElementById('voedNatrium').value = '';
+        document.getElementById('voedEiwit').value = '';
+        prodSel.value = '';
+        portSel.value = '';
+        onVoedProductChange();
+        onVoedPortieChange();
+        setVoedNow();
+        setStatus('Live • lwsysteen', false);
+      }).catch(err => {
+        setStatus('Fout bij opslaan: ' + err.message, true);
+      });
+    }
+
+    function deleteVoedingItem(id) {
+      if (!confirm('Deze maaltijdregistratie verwijderen?')) return;
+      db.ref('lw_data/Voeding/' + id).remove();
+    }
+
+    function renderVoeding() {
+      const selDate = document.getElementById('voedDate').value || todayStr();
+      const rows = (DB.Voeding || []).filter(r => val(r.Datum) === selDate);
+
+      let sumK = 0, sumP = 0, sumNa = 0, sumE = 0;
+      rows.forEach(r => {
+        sumK += Number(r.Kalium) || 0;
+        sumP += Number(r.Fosfaat) || 0;
+        sumNa += Number(r.Natrium) || 0;
+        sumE += Number(r.Eiwit) || 0;
+      });
+
+      document.getElementById('voedingHeaderDate').textContent = selDate;
+      document.getElementById('voedListDateLabel').textContent = selDate;
+      document.getElementById('voedingCountBadge').textContent = `${rows.length} maaltijden`;
+      document.getElementById('totKalium').textContent = `${sumK} mg`;
+      document.getElementById('totFosfaat').textContent = `${sumP} mg`;
+      document.getElementById('totNatrium').textContent = `${sumNa} mg`;
+      document.getElementById('totEiwit').textContent = `${Math.round(sumE * 10) / 10} g`;
+
+      document.getElementById('voedDayBody').innerHTML = rows.map(r => `
+        <tr>
+          <td>${val(r.Tijd, '-')}</td>
+          <td><span class="badge bg-blue">${val(r.Maaltijd, '-')}</span></td>
+          <td><strong>${val(r.Product, '-')}</strong></td>
+          <td>${val(r.Portie, '-')}</td>
+          <td>K: ${val(r.Kalium, '0')} • P: ${val(r.Fosfaat, '0')} • Na: ${val(r.Natrium, '0')} • E: ${val(r.Eiwit, '0')}g</td>
+          <td><button class="btn btn-red btn-sm" onclick="deleteVoedingItem('${val(r.ID)}')">🗑️</button></td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" style="color:var(--g-muted);">Nog geen voeding geregistreerd op deze dag.</td></tr>';
+    }
+
+    /* ---------------- VERVOER ---------------- */
+    function setVervNow() { document.getElementById('vervTime').value = nowTimeStr(); }
+
+    function onVervChauffeurChange() {
+      const sel = document.getElementById('vervChauffeurSelect');
+      const wrap = document.getElementById('vervChauffeurNieuwWrap');
+      wrap.style.display = sel.value === '__NIEUW__' ? 'block' : 'none';
+      if (sel.value === '__NIEUW__') document.getElementById('vervChauffeurNieuw').focus();
+    }
+
+    function onVervRouteChange() {
+      const sel = document.getElementById('vervRouteSelect');
+      const wrap = document.getElementById('vervRouteNieuwWrap');
+      wrap.style.display = sel.value === '__NIEUW__' ? 'block' : 'none';
+      if (sel.value === '__NIEUW__') document.getElementById('vervRouteNieuw').focus();
+    }
+
+    function onVervKentekenChange() {
+      const sel = document.getElementById('vervKentekenSelect');
+      const wrap = document.getElementById('vervKentekenNieuwWrap');
+      wrap.style.display = sel.value === '__NIEUW__' ? 'block' : 'none';
+      if (sel.value === '__NIEUW__') document.getElementById('vervKentekenNieuw').focus();
+    }
+
+    function refreshVervoerDropdowns() {
+      const chSel = document.getElementById('vervChauffeurSelect');
+      const rtSel = document.getElementById('vervRouteSelect');
+      const ktSel = document.getElementById('vervKentekenSelect');
+
+      const prevCh = chSel.value;
+      const prevRt = rtSel.value;
+      const prevKt = ktSel.value;
+
+      const chSet = new Set(DEFAULT_CHAUFFEURS);
+      const rtSet = new Set(DEFAULT_ROUTES);
+      const ktSet = new Set(DEFAULT_KENTEKENS);
+
+      (DB.Vervoer || []).forEach(r => {
+        if (val(r.Chauffeur).trim()) chSet.add(val(r.Chauffeur).trim());
+        if (val(r.Route).trim()) rtSet.add(val(r.Route).trim());
+        if (val(r.Kenteken).trim()) ktSet.add(val(r.Kenteken).trim());
+      });
+
+      chSel.innerHTML =
+        `<option value="">-- Kies chauffeur --</option>` +
+        Array.from(chSet).map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('') +
+        `<option value="__NIEUW__">+ Nieuwe chauffeur...</option>`;
+      if (prevCh && Array.from(chSel.options).some(o => o.value === prevCh)) chSel.value = prevCh;
+      onVervChauffeurChange();
+
+      rtSel.innerHTML =
+        `<option value="">-- Kies route --</option>` +
+        Array.from(rtSet).map(r => `<option value="${r.replace(/"/g, '&quot;')}">${r}</option>`).join('') +
+        `<option value="__NIEUW__">+ Nieuwe route...</option>`;
+      if (prevRt && Array.from(rtSel.options).some(o => o.value === prevRt)) rtSel.value = prevRt;
+      onVervRouteChange();
+
+      ktSel.innerHTML =
+        `<option value="">-- Kies kenteken --</option>` +
+        Array.from(ktSet).map(k => `<option value="${k.replace(/"/g, '&quot;')}">${k}</option>`).join('') +
+        `<option value="__NIEUW__">+ Nieuw kenteken...</option>`;
+      if (prevKt && Array.from(ktSel.options).some(o => o.value === prevKt)) ktSel.value = prevKt;
+      onVervKentekenChange();
+    }
+
+    function saveVervoer() {
+      const type = document.getElementById('vervType').value;
+      const chSel = document.getElementById('vervChauffeurSelect');
+      const rtSel = document.getElementById('vervRouteSelect');
+      const ktSel = document.getElementById('vervKentekenSelect');
+
+      const chauffeur = (chSel.value === '__NIEUW__' ? document.getElementById('vervChauffeurNieuw').value.trim() : chSel.value) || '-';
+      const route = rtSel.value === '__NIEUW__' ? document.getElementById('vervRouteNieuw').value.trim() : rtSel.value;
+      let kenteken = ktSel.value === '__NIEUW__' ? formatKenteken(document.getElementById('vervKentekenNieuw').value.trim()) : ktSel.value;
+      if (!kenteken) kenteken = '-';
+
+      if (!route) return alert('Kies een route of voeg een nieuwe route toe.');
+
+      const datum = document.getElementById('vervDate').value || todayStr();
+      const tijd = document.getElementById('vervTime').value || nowTimeStr();
+      const notitie = document.getElementById('vervNotitie').value.trim();
+      const id = uid('VR');
+
+      setStatus('Opslaan in Firebase...', true);
+      db.ref('lw_data/Vervoer/' + id).set({
+        ID: id,
+        Datum: datum,
+        Tijd: tijd,
+        Type: type,
+        Chauffeur: chauffeur,
+        Route: route,
+        Kenteken: kenteken,
+        Notitie: notitie
+      }).then(() => {
+        document.getElementById('vervChauffeurNieuw').value = '';
+        document.getElementById('vervRouteNieuw').value = '';
+        document.getElementById('vervKentekenNieuw').value = '';
+        document.getElementById('vervNotitie').value = '';
+        chSel.value = '';
+        rtSel.value = '';
+        ktSel.value = '';
+        onVervChauffeurChange();
+        onVervRouteChange();
+        onVervKentekenChange();
+        setVervNow();
+        setStatus('Live • lwsysteen', false);
+      }).catch(err => {
+        setStatus('Fout bij opslaan: ' + err.message, true);
+      });
+    }
+
+    function deleteVervoerItem(id) {
+      if (!confirm('Deze rit verwijderen?')) return;
+      db.ref('lw_data/Vervoer/' + id).remove();
+    }
+
+    function renderVervoer() {
+      const selDate = document.getElementById('vervDate').value || todayStr();
+      const showAll = document.getElementById('vervShowAll').checked;
+      document.getElementById('vervListDateLabel').textContent = selDate;
+
+      const rows = showAll
+        ? (DB.Vervoer || []).slice(0, 50)
+        : (DB.Vervoer || []).filter(r => val(r.Datum) === selDate);
+
+      document.getElementById('vervBody').innerHTML = rows.map(r => {
+        const ch = val(r.Chauffeur);
+        const isPrive = val(r.Type) === 'Prive' || ['Luuk', 'Jenny'].includes(ch);
+        const badgeCls = isPrive ? 'bg-orange' : (val(r.Type) === 'Bluecab' ? 'bg-blue' : 'bg-green');
+        return `
+          <tr>
+            <td><strong>${val(r.Datum, '-')}</strong> • ${val(r.Tijd, '-')}</td>
+            <td><span class="badge ${badgeCls}">${val(r.Type, '-')}</span></td>
+            <td>${ch || '-'}</td>
+            <td>${val(r.Route, '-')}${val(r.Notitie) ? `<div style="font-size:0.78rem;color:var(--g-muted);">${val(r.Notitie)}</div>` : ''}</td>
+            <td><strong>${val(r.Kenteken, '-')}</strong></td>
+            <td><button class="btn btn-red btn-sm" onclick="deleteVervoerItem('${val(r.ID)}')">🗑️</button></td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="6" style="color:var(--g-muted);">Geen ritten gevonden.</td></tr>';
     }
   </script>
 </body>
