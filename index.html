@@ -304,7 +304,12 @@
       color: var(--g-text);
       font-size: 1rem;
     }
-    input:focus, select:focus { outline: none; border-color: var(--g-blue); }
+    textarea.voeding-omschrijving {
+      min-height: 110px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g-blue); }
 
     .btn {
       padding: 10px 18px;
@@ -668,7 +673,6 @@
 
       <!-- ================= VOCHT ================= -->
       <section id="sec-vocht" class="section">
-        <!-- Dagtotaal balk -->
         <div class="g-card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
             <div>
@@ -685,7 +689,6 @@
           <div style="font-size:0.84rem;color:var(--g-muted);" id="vochtRemainingLabel">Nog 1000 ml over</div>
         </div>
 
-        <!-- Invoerkaart met zelflerende select-dropdowns voor Drank en Hoeveelheid + Datum en Tijd -->
         <div class="g-card">
           <h3>💧 Invoer Vocht</h3>
           <div class="grid-2">
@@ -725,7 +728,6 @@
           </div>
         </div>
 
-        <!-- Grafiek met totalen en keuze uit Week / Maand en Limietlijn -->
         <div class="g-card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
             <div>
@@ -743,7 +745,6 @@
           </div>
         </div>
 
-        <!-- Invoerlijst van geselecteerde dag -->
         <div class="g-card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
             <h4 style="margin:0;">Invoerlijst van <span id="vochtListDateLabel"></span></h4>
@@ -791,29 +792,34 @@
           <h3>➕ Invoer Voeding</h3>
           <div class="grid-3">
             <div>
-              <label for="voedMaaltijd">Maaltijd</label>
+              <label for="voedMaaltijd">Moment / Maaltijd</label>
               <select id="voedMaaltijd">
-                <option>Ontbijt</option>
-                <option>Lunch</option>
-                <option>Diner</option>
-                <option>Tussendoortje</option>
+                <option value="Ontbijt">Ontbijt</option>
+                <option value="Lunch">Lunch</option>
+                <option value="Diner">Diner</option>
+                <option value="Tussendoortje">Tussendoortje</option>
               </select>
             </div>
 
             <div>
-              <label for="voedProductSelect">Product / Gerecht (zelflerend)</label>
+              <label for="voedProductSelect">Snelkeuze / Product (zelflerend)</label>
               <select id="voedProductSelect" onchange="onVoedProductChange()"></select>
               <div id="voedProductNieuwWrap" style="display:none;margin-top:8px;">
-                <input id="voedProductNieuw" placeholder="Typ nieuw product of gerecht..." />
+                <input id="voedProductNieuw" placeholder="Nieuwe snelkeuze / titel..." />
               </div>
             </div>
 
             <div>
-              <label for="voedPortieSelect">Portie / Hoeveelheid (zelflerend)</label>
+              <label for="voedPortieSelect">Portie (zelflerend)</label>
               <select id="voedPortieSelect" onchange="onVoedPortieChange()"></select>
               <div id="voedPortieNieuwWrap" style="display:none;margin-top:8px;">
-                <input id="voedPortieNieuw" placeholder="Bijv. 150 gram of 2 sneden..." />
+                <input id="voedPortieNieuw" placeholder="Bijv. 2 sneden of 1 bord..." />
               </div>
+            </div>
+
+            <div style="grid-column: 1 / -1;">
+              <label for="voedWatGegeten">Wat heb je gegeten? (ruim veld voor uitgebreide omschrijving)</label>
+              <textarea id="voedWatGegeten" class="voeding-omschrijving" rows="4" placeholder="Schrijf hier uitgebreid op wat je hebt gegeten, bijvoorbeeld: 2 bruine boterhammen met 30+ kaas, dun besmeerd met roomboter, een gekookt ei en een handje komkommer..."></textarea>
             </div>
 
             <div>
@@ -861,7 +867,7 @@
           <h4>Maaltijden op <span id="voedListDateLabel"></span></h4>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Tijd</th><th>Maaltijd</th><th>Product</th><th>Portie</th><th>K / P / Na / Eiwit</th><th>Actie</th></tr></thead>
+              <thead><tr><th>Tijd</th><th>Moment</th><th>Wat gegeten</th><th>Portie</th><th>K / P / Na / Eiwit</th><th>Actie</th></tr></thead>
               <tbody id="voedDayBody"></tbody>
             </table>
           </div>
@@ -931,7 +937,6 @@
           </div>
         </div>
 
-        <!-- Rittenoverzicht -->
         <div class="g-card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
             <h4 style="margin:0;">Ritten op <span id="vervListDateLabel"></span> (en recente ritten)</h4>
@@ -1557,7 +1562,6 @@
       const days = [];
 
       if (vochtChartMode === 'week') {
-        // 7 dagen eindigend op geselecteerde datum
         for (let i = 6; i >= 0; i--) {
           const dt = new Date(baseDate);
           dt.setDate(baseDate.getDate() - i);
@@ -1567,7 +1571,6 @@
         }
         document.getElementById('vochtChartSubtitle').textContent = `7 dagen t/m ${selDateStr} (klik op een staaf om die dag te kiezen)`;
       } else {
-        // Alle dagen van de maand van de geselecteerde datum
         const daysInMonth = new Date(y, m, 0).getDate();
         for (let day = 1; day <= daysInMonth; day++) {
           const iso = `${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
@@ -1696,9 +1699,9 @@
       });
 
       prodSel.innerHTML =
-        `<option value="">-- Kies product / gerecht --</option>` +
+        `<option value="">-- Kies snelkeuze / product --</option>` +
         Array.from(prodSet).map(p => `<option value="${p.replace(/"/g, '&quot;')}">${p}</option>`).join('') +
-        `<option value="__NIEUW__">+ Nieuw product toevoegen...</option>`;
+        `<option value="__NIEUW__">+ Nieuwe snelkeuze toevoegen...</option>`;
       if (prevProd && Array.from(prodSel.options).some(o => o.value === prevProd)) prodSel.value = prevProd;
       onVoedProductChange();
 
@@ -1713,13 +1716,20 @@
     function saveVoeding() {
       const prodSel = document.getElementById('voedProductSelect');
       const portSel = document.getElementById('voedPortieSelect');
+      const watGegeten = document.getElementById('voedWatGegeten').value.trim();
 
       let rawProd = prodSel.value === '__NIEUW__' ? document.getElementById('voedProductNieuw').value.trim() : prodSel.value;
       let rawPort = portSel.value === '__NIEUW__' ? document.getElementById('voedPortieNieuw').value.trim() : portSel.value;
 
-      if (!rawProd) return alert('Kies een product of voeg een nieuw product toe.');
+      if (!watGegeten && !rawProd) {
+        return alert('Geef aan wat je hebt gegeten of kies een product uit de lijst.');
+      }
 
-      const product = rawProd.charAt(0).toUpperCase() + rawProd.slice(1);
+      const gekozenProduct = rawProd
+        ? (rawProd.charAt(0).toUpperCase() + rawProd.slice(1))
+        : (watGegeten.split('\n')[0].slice(0, 60));
+
+      const omschrijving = watGegeten || gekozenProduct;
       const portie = rawPort || '1 portie';
       const maaltijd = document.getElementById('voedMaaltijd').value;
       const kalium = Number(document.getElementById('voedKalium').value) || 0;
@@ -1736,13 +1746,15 @@
         Datum: datum,
         Tijd: tijd,
         Maaltijd: maaltijd,
-        Product: product,
+        Product: gekozenProduct,
+        WatGegeten: omschrijving,
         Portie: portie,
         Kalium: kalium,
         Fosfaat: fosfaat,
         Natrium: natrium,
         Eiwit: eiwit
       }).then(() => {
+        document.getElementById('voedWatGegeten').value = '';
         document.getElementById('voedProductNieuw').value = '';
         document.getElementById('voedPortieNieuw').value = '';
         document.getElementById('voedKalium').value = '';
@@ -1785,16 +1797,19 @@
       document.getElementById('totNatrium').textContent = `${sumNa} mg`;
       document.getElementById('totEiwit').textContent = `${Math.round(sumE * 10) / 10} g`;
 
-      document.getElementById('voedDayBody').innerHTML = rows.map(r => `
-        <tr>
-          <td>${val(r.Tijd, '-')}</td>
-          <td><span class="badge bg-blue">${val(r.Maaltijd, '-')}</span></td>
-          <td><strong>${val(r.Product, '-')}</strong></td>
-          <td>${val(r.Portie, '-')}</td>
-          <td>K: ${val(r.Kalium, '0')} • P: ${val(r.Fosfaat, '0')} • Na: ${val(r.Natrium, '0')} • E: ${val(r.Eiwit, '0')}g</td>
-          <td><button class="btn btn-red btn-sm" onclick="deleteVoedingItem('${val(r.ID)}')">🗑️</button></td>
-        </tr>
-      `).join('') || '<tr><td colspan="6" style="color:var(--g-muted);">Nog geen voeding geregistreerd op deze dag.</td></tr>';
+      document.getElementById('voedDayBody').innerHTML = rows.map(r => {
+        const omschrijving = val(r.WatGegeten) || val(r.Product, '-');
+        return `
+          <tr>
+            <td>${val(r.Tijd, '-')}</td>
+            <td><span class="badge bg-blue">${val(r.Maaltijd, '-')}</span></td>
+            <td style="white-space:pre-line;max-width:340px;"><strong>${omschrijving}</strong></td>
+            <td>${val(r.Portie, '-')}</td>
+            <td>K: ${val(r.Kalium, '0')} • P: ${val(r.Fosfaat, '0')} • Na: ${val(r.Natrium, '0')} • E: ${val(r.Eiwit, '0')}g</td>
+            <td><button class="btn btn-red btn-sm" onclick="deleteVoedingItem('${val(r.ID)}')">🗑️</button></td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="6" style="color:var(--g-muted);">Nog geen voeding geregistreerd op deze dag.</td></tr>';
     }
 
     /* ---------------- VERVOER ---------------- */
