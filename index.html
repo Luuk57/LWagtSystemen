@@ -292,6 +292,97 @@
 
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+
+    /* Sessie LED-balk (Geel -> Groen) */
+    .led-banner {
+      background: #0f2942;
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--g-shadow-sm);
+    }
+    .led-banner-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .led-row {
+      display: grid;
+      grid-template-columns: repeat(24, 1fr);
+      gap: 5px;
+      align-items: center;
+      padding: 4px 0;
+    }
+    .led-bulb {
+      height: 14px;
+      border-radius: 999px;
+      background: #fbbc05;
+      box-shadow: 0 0 8px rgba(251, 188, 5, 0.65);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .led-bulb.done {
+      background: #34a853;
+      box-shadow: 0 0 8px rgba(52, 168, 83, 0.75);
+    }
+    .led-banner-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: #d2e3fc;
+      margin-top: 10px;
+    }
+
+    .dial-meta-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .dial-meta-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .dial-check-row {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--g-surface-2);
+    }
+    .dial-check-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin: 0;
+      cursor: pointer;
+      font-size: 0.92rem;
+      color: var(--g-text);
+    }
+    .dial-check-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      cursor: pointer;
+    }
 
     /* Klikbaar Weekoverzicht */
     .week-grid {
@@ -369,8 +460,8 @@
       color: var(--g-text);
       font-size: 0.98rem;
     }
-    textarea.voeding-omschrijving {
-      min-height: 115px;
+    textarea.voeding-omschrijving, textarea.dial-verslag {
+      min-height: 110px;
       resize: vertical;
       line-height: 1.45;
     }
@@ -1077,74 +1168,204 @@
         </div>
       </section>
 
-      <!-- ================= DIALYSE ================= -->
+      <!-- ================= DIALYSE BEHEER ================= -->
       <section id="sec-dialyse" class="section">
-        <div class="g-card">
-          <h3 id="dialFormHeading">🩺 Invoer Dialyse</h3>
+        <div id="dialActiveRecordBanner" class="edit-banner">
+          <span id="dialActiveRecordText">Bestaande dialysesessie geladen — opslaan werkt deze regel bij</span>
+          <button type="button" class="btn btn-outlined btn-sm" onclick="resetDialyseForm(true)">+ Nieuwe sessie</button>
+        </div>
 
-          <div id="dialActiveRecordBanner" class="edit-banner">
-            <span id="dialActiveRecordText">Bestaande dialyse-invoer geladen — opslaan werkt deze regel bij</span>
-            <button type="button" class="btn btn-outlined btn-sm" onclick="resetDialyseForm(true)">+ Nieuwe losse invoer starten</button>
+        <!-- SESSIE LED-BALK (GEEL -> GROEN) -->
+        <div class="led-banner">
+          <div class="led-banner-top">
+            <span>✦ SESSIE LED-BALK (GEEL → GROEN)</span>
+            <span id="dialLedStatusText">Geen geldige Start &amp; Stop</span>
+          </div>
+          <div class="led-row" id="dialLedRow"></div>
+          <div class="led-banner-bottom">
+            <span>● Geel: resterend / nog te gaan</span>
+            <strong id="dialLedSummary">24 geel · 0 groen (0%)</strong>
+            <span>● Groen: verstreken</span>
+          </div>
+        </div>
+
+        <!-- BLOK 1: STATUS, HERHALEN, TIJDEN & DUUR -->
+        <div class="g-card">
+          <div class="dial-meta-strip">
+            <div class="dial-meta-left">
+              <span class="badge bg-green" id="dialStatusPill">Open</span>
+              <span style="font-size:0.86rem;color:var(--g-muted);" id="dialRowIndicator">Nieuwe sessie</span>
+            </div>
+            <button type="button" class="btn btn-outlined btn-sm" onclick="loadTimesFromAgenda()">↻ Tijden uit Afspraak</button>
           </div>
 
-          <div class="grid-3">
+          <div class="grid-4">
             <div>
-              <label for="dialDate">Datum</label>
-              <input type="date" id="dialDate" onchange="onDialDateChange()" />
-            </div>
-
-            <div>
-              <label for="dialTime">Tijd</label>
-              <div style="display:flex;gap:8px;">
-                <input type="time" id="dialTime" />
-                <button type="button" class="btn btn-outlined btn-sm" onclick="setDialNow()">Nu</button>
-              </div>
-              <div id="dialAgendaMatchWrap" style="display:none;margin-top:6px;">
-                <select id="dialAgendaMatchSelect" onchange="onDialAgendaMatchChange()"></select>
-              </div>
-            </div>
-
-            <div>
-              <label for="dialSoort">Type / sessie</label>
-              <select id="dialSoort">
-                <option value="Nachtdialyse">Nachtdialyse</option>
-                <option value="Hemodialyse">Hemodialyse</option>
-                <option value="Thuisdialyse">Thuisdialyse</option>
+              <label for="dialStatus">Status</label>
+              <select id="dialStatus" onchange="updateDialStatusPill()">
+                <option value="Open">Open</option>
+                <option value="Bezig">Bezig</option>
+                <option value="Afgerond">Afgerond</option>
               </select>
             </div>
 
             <div>
-              <label for="dialStartGewicht">Startgewicht (kg)</label>
-              <input type="number" step="0.1" inputmode="decimal" id="dialStartGewicht" placeholder="Bijv. 112.4" oninput="updateDialUfPreview()" />
+              <label for="dialHerhalen">Herhalen</label>
+              <select id="dialHerhalen">
+                <option value="Geen">Geen</option>
+                <option value="Om de dag" selected>Om de dag</option>
+                <option value="Elke dag">Elke dag</option>
+                <option value="Ma-Wo-Vrij">Ma-Wo-Vrij</option>
+                <option value="Di-Do-Za">Di-Do-Za</option>
+                <option value="Wekelijks">Wekelijks</option>
+              </select>
             </div>
 
             <div>
-              <label for="dialDroogGewicht">Drooggewicht (kg)</label>
-              <input type="number" step="0.1" inputmode="decimal" id="dialDroogGewicht" value="109" oninput="updateDialUfPreview()" />
+              <label for="dialAfspraakDt">Afspraak datum/tijd</label>
+              <input type="datetime-local" id="dialAfspraakDt" onchange="onDialAnyTimeChange()" />
             </div>
 
             <div>
-              <label for="dialEindGewicht">Eindgewicht (kg)</label>
-              <input type="number" step="0.1" inputmode="decimal" id="dialEindGewicht" placeholder="Optioneel" />
+              <label for="dialStartDt">Start datum/tijd</label>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <input type="datetime-local" id="dialStartDt" onchange="onDialStartStopChange()" />
+                <button type="button" class="btn btn-outlined btn-sm" onclick="setDialStartNow()">Nu</button>
+              </div>
             </div>
 
-            <div style="grid-column: 1 / -1;">
-              <label for="dialNotitie">Opmerking / notitie</label>
-              <input id="dialNotitie" placeholder="Bijv. twee datums nachtdialyse, klachten, bijzonderheden..." />
+            <div>
+              <label for="dialStopDt">Stop datum/tijd</label>
+              <input type="datetime-local" id="dialStopDt" onchange="onDialStartStopChange()" />
             </div>
-          </div>
 
-          <div style="margin-top:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px 14px;border-radius:12px;background:var(--g-surface-2);">
-            <span style="font-size:0.9rem;">UF-advies (startgewicht - drooggewicht + 0.3):</span>
-            <span id="dialUfBadge" class="badge bg-green">-</span>
-          </div>
-
-          <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
-            <button class="btn btn-green" id="btnSaveDialyse" onclick="saveDialyse()">💾 Dialyse opslaan</button>
-            <button class="btn btn-tonal btn-sm" onclick="switchSection('agenda')">Terug naar Agenda</button>
+            <div>
+              <label for="dialDuur">Duur (uu:mm)</label>
+              <input type="text" id="dialDuur" value="00:00" readonly />
+            </div>
           </div>
         </div>
 
+        <!-- BLOK 2: GEWICHTEN & UF -->
+        <div class="g-card">
+          <div class="grid-4">
+            <div>
+              <label for="dialPreGewicht">Pre gewicht (kg)</label>
+              <input type="number" step="0.1" inputmode="decimal" id="dialPreGewicht" placeholder="0.0" oninput="recalcDialyseMetrics()" />
+            </div>
+
+            <div>
+              <label for="dialDroogGewicht">Droog gewicht (kg)</label>
+              <input type="number" step="0.1" inputmode="decimal" id="dialDroogGewicht" value="118.0" placeholder="118.0" oninput="recalcDialyseMetrics()" />
+            </div>
+
+            <div>
+              <label for="dialPostGewicht">Post gewicht (kg)</label>
+              <input type="number" step="0.1" inputmode="decimal" id="dialPostGewicht" placeholder="0.0" oninput="recalcDialyseMetrics()" />
+            </div>
+
+            <div>
+              <label for="dialUfAdvies">Uf advies (L)</label>
+              <input type="text" id="dialUfAdvies" placeholder="0.0" readonly />
+              <div style="margin-top:6px;"><span id="dialUfBadge" class="badge bg-blue">-</span></div>
+            </div>
+
+            <div>
+              <label for="dialUfIngesteld">Uf ingesteld (L)</label>
+              <input type="number" step="0.1" inputmode="decimal" id="dialUfIngesteld" placeholder="0.0" />
+            </div>
+
+            <div>
+              <label for="dialUfWerkelijk">Uf werkelijk (L)</label>
+              <input type="number" step="0.1" inputmode="decimal" id="dialUfWerkelijk" placeholder="0.0" />
+            </div>
+
+            <div>
+              <label for="dialGeschatGewicht">Geschat gewicht (kg)</label>
+              <input type="number" step="0.1" inputmode="decimal" id="dialGeschatGewicht" placeholder="0.0" />
+            </div>
+          </div>
+        </div>
+
+        <!-- BLOK 3: KANT, BED, MACHINE & VERPLEGING -->
+        <div class="g-card">
+          <div class="grid-3">
+            <div>
+              <label for="dialKant">Kant</label>
+              <input id="dialKant" placeholder="Bijv. Links / Rechts" list="dialKantOpties" />
+              <datalist id="dialKantOpties">
+                <option value="Links"></option>
+                <option value="Rechts"></option>
+              </datalist>
+            </div>
+
+            <div>
+              <label for="dialBed">Bed</label>
+              <input id="dialBed" placeholder="Bednummer" />
+            </div>
+
+            <div>
+              <label for="dialMachine">Machine</label>
+              <input id="dialMachine" placeholder="Machinenummer" />
+            </div>
+          </div>
+
+          <div style="margin-top:12px;">
+            <label for="dialVerplegingSelect">Verpleging (Zelflerende dropdown - kies uit lijst of voeg nieuwe naam toe)</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <select id="dialVerplegingSelect" style="flex:1;min-width:180px;" onchange="onDialVerplegingSelectChange()"></select>
+              <input id="dialVerplegingNieuw" style="flex:1;min-width:180px;" placeholder="Nieuwe naam toevoegen..." />
+              <button type="button" class="btn btn-outlined btn-sm" onclick="addAndSelectVerpleging()">+ Opslaan &amp; Kies</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- BLOK 4: FRAGMIN, SHUNTFLOW, CHECKBOXES & VERSLAG -->
+        <div class="g-card">
+          <div class="grid-3">
+            <div>
+              <label for="dialFragmin2500">Fragmin 2500</label>
+              <input type="number" inputmode="numeric" id="dialFragmin2500" value="0" />
+            </div>
+
+            <div>
+              <label for="dialFragmin5000">Fragmin 5000</label>
+              <input type="number" inputmode="numeric" id="dialFragmin5000" value="0" />
+            </div>
+
+            <div>
+              <label for="dialShuntflowResultaat">Shuntflow resultaat</label>
+              <input id="dialShuntflowResultaat" placeholder="ml/min" />
+            </div>
+          </div>
+
+          <div class="dial-check-row">
+            <label class="dial-check-item">
+              <input type="checkbox" id="dialChkEpo" />
+              <span>Epo</span>
+            </label>
+            <label class="dial-check-item">
+              <input type="checkbox" id="dialChkVenofer" />
+              <span>Venofer</span>
+            </label>
+            <label class="dial-check-item">
+              <input type="checkbox" id="dialChkShuntflow" />
+              <span>Shuntflow meting</span>
+            </label>
+          </div>
+
+          <div style="margin-top:12px;">
+            <label for="dialVerslag">Verslag</label>
+            <textarea id="dialVerslag" class="dial-verslag" placeholder="Bijzonderheden tijdens de dialyse..."></textarea>
+          </div>
+
+          <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-green" id="btnSaveDialyse" onclick="saveDialyse()">💾 Sessie opslaan</button>
+            <button type="button" class="btn btn-tonal btn-sm" onclick="switchSection('agenda')">Terug naar Agenda</button>
+          </div>
+        </div>
+
+        <!-- OVERZICHT DIALYSESESSIES -->
         <div class="g-card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
             <h4 style="margin:0;">Overzicht dialyse (<span id="dialListDateLabel"></span>)</h4>
@@ -1160,11 +1381,11 @@
               <thead>
                 <tr>
                   <th>Datum</th>
-                  <th>Tijd</th>
-                  <th>Type</th>
-                  <th>Start / Droog / Eind</th>
-                  <th>UF-advies</th>
-                  <th>Notitie</th>
+                  <th>Start / Stop (Duur)</th>
+                  <th>Status</th>
+                  <th>Gewichten &amp; UF</th>
+                  <th>Bed / Machine / Verpleging</th>
+                  <th>Verslag</th>
                   <th>Actie</th>
                 </tr>
               </thead>
@@ -1410,7 +1631,7 @@
     ];
     const DEFAULT_HOEVEELHEDEN = [100, 125, 150, 200, 250, 300, 330, 500];
     const VOCHT_DAY_LIMIT = 1000;
-    const DEFAULT_DROOGGEWICHT = 109;
+    const DEFAULT_DROOGGEWICHT = 118.0;
 
     const DEFAULT_AFSPRAKEN = ['Dialyse', 'Ziekenhuis', 'Huisarts', 'Familie', 'Boodschappen'];
     const DEFAULT_CHAUFFEURS = ['Luuk', 'Jenny', 'Vaste chauffeur'];
@@ -1442,6 +1663,11 @@
     function nowTimeStr() {
       const d = new Date();
       return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function nowDateTimeLocalStr() {
+      const d = new Date();
+      return `${toIsoDate(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     }
 
     function uid(prefix) {
@@ -1613,24 +1839,24 @@
           </tr>
         `).join('');
       } else if (kind === 'dialyse') {
-        const d = document.getElementById('dialDate').value || todayStr();
+        const d = getDialyseActiveDate();
         const showAll = document.getElementById('dialShowAll').checked;
-        const list = showAll ? (DB.Dialyse || []).slice(0, 50) : (DB.Dialyse || []).filter(r => val(r.Datum) === d);
-        title = 'Dialyse — Overzicht';
+        const list = showAll ? (DB.Dialyse || []).slice(0, 50) : (DB.Dialyse || []).filter(r => getDialyseRecordDate(r) === d);
+        title = 'Dialyse Beheer — Overzicht';
         subtitle = showAll ? 'Recente dialysesessies' : `Datum: ${d}`;
-        headers = ['Datum', 'Tijd', 'Type', 'Startgewicht', 'Drooggewicht', 'Eindgewicht', 'UF-advies', 'Notitie'];
+        headers = ['Datum', 'Status', 'Start / Stop', 'Duur', 'Pre / Droog / Post (kg)', 'UF advies (L)', 'Bed / Machine / Verpleging', 'Verslag'];
         rowsHtml = list.map(r => {
-          const uf = calcDialyseUf(r.StartGewicht, r.DroogGewicht);
+          const uf = calcDialyseUf(r.PreGewicht, r.DroogGewicht);
           return `
             <tr>
-              <td>${esc(val(r.Datum))}</td>
-              <td>${esc(val(r.Tijd))}</td>
-              <td><strong>${esc(val(r.Soort))}</strong></td>
-              <td>${val(r.StartGewicht) ? esc(val(r.StartGewicht)) + ' kg' : '-'}</td>
-              <td>${val(r.DroogGewicht) ? esc(val(r.DroogGewicht)) + ' kg' : '-'}</td>
-              <td>${val(r.EindGewicht) ? esc(val(r.EindGewicht)) + ' kg' : '-'}</td>
+              <td>${esc(getDialyseRecordDate(r))}</td>
+              <td>${esc(val(r.Status, 'Open'))}</td>
+              <td>${esc(val(r.StartDt || r.Tijd))} — ${esc(val(r.StopDt))}</td>
+              <td>${esc(val(r.Duur, '00:00'))}</td>
+              <td>${esc(val(r.PreGewicht, '0.0'))} / ${esc(val(r.DroogGewicht, '118.0'))} / ${esc(val(r.PostGewicht, '0.0'))}</td>
               <td>${uf !== null ? uf.toFixed(1) + ' L' : '-'}</td>
-              <td>${esc(val(r.Notitie))}</td>
+              <td>Bed ${esc(val(r.Bed, '-'))} • Mach ${esc(val(r.Machine, '-'))} • ${esc(val(r.Verpleging, '-'))}</td>
+              <td style="white-space:pre-line;">${esc(val(r.Verslag || r.Notitie))}</td>
             </tr>
           `;
         }).join('');
@@ -1768,6 +1994,7 @@
     /* ---------------- INITIALISATIE & FIREBASE SYNC ---------------- */
     window.onload = () => {
       setDeviceMode('tablet', false);
+      buildDialyseLedBulbs();
 
       const today = todayStr();
       const nowT = nowTimeStr();
@@ -1780,9 +2007,7 @@
       document.getElementById('voedDate').value = today;
       document.getElementById('voedTime').value = nowT;
       document.getElementById('vervDate').value = today;
-      document.getElementById('dialDate').value = today;
-      document.getElementById('dialTime').value = nowT;
-      document.getElementById('dialDroogGewicht').value = String(DEFAULT_DROOGGEWICHT);
+      document.getElementById('dialDroogGewicht').value = DEFAULT_DROOGGEWICHT.toFixed(1);
       document.getElementById('bdDate').value = today;
       document.getElementById('bdTime').value = nowT;
 
@@ -1792,8 +2017,10 @@
 
       refreshVochtDropdowns();
       refreshVervoerDropdowns();
+      refreshDialyseVerplegingDropdown();
       syncAfspraakTijdFromAgenda(today, false);
-      updateDialUfPreview();
+      recalcDialyseMetrics();
+      updateDialLedBar();
       updateBdPreviewBadge();
       setStatus('Verbinden met Firebase...', true);
 
@@ -1814,9 +2041,6 @@
         renderAgenda();
         if (!activeVervoerId) {
           syncAfspraakTijdFromAgenda(document.getElementById('vervDate').value || todayStr(), false);
-        }
-        if (!activeDialyseId) {
-          syncDialyseAgendaMatch(document.getElementById('dialDate').value || todayStr(), false);
         }
         if (!activeBloeddrukId) {
           syncBloeddrukAgendaMatch(document.getElementById('bdDate').value || todayStr(), false);
@@ -1861,10 +2085,11 @@
       db.ref('lw_data/Dialyse').on('value', snap => {
         const raw = snap.val() || {};
         DB.Dialyse = Object.values(raw).sort((a, b) => {
-          const cmpD = val(b.Datum).localeCompare(val(a.Datum));
-          if (cmpD !== 0) return cmpD;
-          return val(b.Tijd).localeCompare(val(a.Tijd));
+          const dA = getDialyseRecordDate(a) + 'T' + val(a.StartDt || a.Tijd || '00:00');
+          const dB = getDialyseRecordDate(b) + 'T' + val(b.StartDt || b.Tijd || '00:00');
+          return dB.localeCompare(dA);
         });
+        refreshDialyseVerplegingDropdown();
         renderDialyse();
       });
 
@@ -1877,6 +2102,12 @@
         });
         renderBloeddruk();
       });
+
+      setInterval(() => {
+        if (document.getElementById('sec-dialyse').classList.contains('active')) {
+          updateDialLedBar();
+        }
+      }, 30000);
     };
 
     function switchSection(sec, btn) {
@@ -1905,13 +2136,12 @@
         }
         renderVervoer();
       } else if (sec === 'dialyse') {
-        if (!document.getElementById('dialDate').value) document.getElementById('dialDate').value = todayStr();
-        if (!document.getElementById('dialTime').value) setDialNow();
-        if (!document.getElementById('dialDroogGewicht').value) document.getElementById('dialDroogGewicht').value = String(DEFAULT_DROOGGEWICHT);
-        if (!activeDialyseId) {
-          syncDialyseAgendaMatch(document.getElementById('dialDate').value, false);
+        if (!document.getElementById('dialDroogGewicht').value) {
+          document.getElementById('dialDroogGewicht').value = DEFAULT_DROOGGEWICHT.toFixed(1);
         }
-        updateDialUfPreview();
+        refreshDialyseVerplegingDropdown();
+        recalcDialyseMetrics();
+        updateDialLedBar();
         renderDialyse();
       } else if (sec === 'bloeddruk') {
         if (!document.getElementById('bdDate').value) document.getElementById('bdDate').value = todayStr();
@@ -2011,7 +2241,7 @@
         } else if (cat === 'Dialyse') {
           const existingDial = findDialyseRecordForAgendaItem(item);
           if (existingDial) {
-            extra += ` • Dialyse aanwezig (${val(existingDial.Soort)}${val(existingDial.StartGewicht) ? ', start ' + val(existingDial.StartGewicht) + ' kg' : ''})`;
+            extra += ` • Sessie aanwezig (${val(existingDial.Status, 'Open')}${val(existingDial.PreGewicht) ? ', pre ' + val(existingDial.PreGewicht) + ' kg' : ''})`;
           }
         } else if (cat === 'Bloeddruk') {
           const existingBd = findBloeddrukRecordForAgendaItem(item);
@@ -2022,7 +2252,7 @@
         document.getElementById('agendaChoiceInfo').textContent = extra;
         const btnDay = document.getElementById('btnOpenDayModule');
         if (cat === 'Vervoer') btnDay.textContent = `🚕 Vervoer openen (${val(item.StartTijd)})`;
-        else if (cat === 'Dialyse') btnDay.textContent = `🩺 Dialyse openen (${val(item.StartTijd)})`;
+        else if (cat === 'Dialyse') btnDay.textContent = `🩺 Dialyse Beheer openen (${val(item.StartTijd)})`;
         else if (cat === 'Bloeddruk') btnDay.textContent = `❤️ Bloeddruk openen (${val(item.StartTijd)})`;
         else btnDay.textContent = `📋 ${cat} van die dag openen`;
         document.getElementById('agendaChoiceModal').classList.add('open');
@@ -3394,14 +3624,140 @@
       }).join('') || '<tr><td colspan="8" style="color:var(--g-muted);">Geen ritten gevonden.</td></tr>';
     }
 
-    /* ---------------- DIALYSE (+ AGENDA-KOPPELING + ZELFDE REGEL + INLINE BEWERKEN) ---------------- */
-    function setDialNow() { document.getElementById('dialTime').value = nowTimeStr(); }
+    /* ---------------- DIALYSE BEHEER (LED-BALK, TIJDEN, GEWICHTEN, VERPLEGING, VERSLAG) ---------------- */
+    const DEFAULT_VERPLEGING = ['Verpleegkundige 1', 'Verpleegkundige 2'];
+    const DIAL_LED_COUNT = 24;
 
-    function calcDialyseUf(startRaw, droogRaw) {
-      const s = parseFloat(String(startRaw || '').replace(',', '.'));
+    function buildDialyseLedBulbs() {
+      const row = document.getElementById('dialLedRow');
+      if (!row) return;
+      row.innerHTML = Array.from({ length: DIAL_LED_COUNT }, (_, idx) =>
+        `<span class="led-bulb" id="dialLedBulb_${idx}"></span>`
+      ).join('');
+    }
+
+    function updateDialStatusPill() {
+      const st = document.getElementById('dialStatus').value || 'Open';
+      const pill = document.getElementById('dialStatusPill');
+      pill.textContent = st;
+      if (st === 'Afgerond') pill.className = 'badge bg-blue';
+      else if (st === 'Bezig') pill.className = 'badge bg-orange';
+      else pill.className = 'badge bg-green';
+    }
+
+    function setDialStartNow() {
+      document.getElementById('dialStartDt').value = nowDateTimeLocalStr();
+      onDialStartStopChange();
+    }
+
+    function computeDurationString(startStr, stopStr) {
+      if (!startStr || !stopStr) return '00:00';
+      const sMs = new Date(startStr).getTime();
+      const eMs = new Date(stopStr).getTime();
+      if (isNaN(sMs) || isNaN(eMs) || eMs <= sMs) return '00:00';
+      const totalMins = Math.round((eMs - sMs) / 60000);
+      const hh = String(Math.floor(totalMins / 60)).padStart(2, '0');
+      const mm = String(totalMins % 60).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+
+    function updateDialLedBar() {
+      const startStr = document.getElementById('dialStartDt').value;
+      const stopStr = document.getElementById('dialStopDt').value;
+      const statusText = document.getElementById('dialLedStatusText');
+      const summaryText = document.getElementById('dialLedSummary');
+
+      let greenCount = 0;
+      let pct = 0;
+
+      if (!startStr || !stopStr) {
+        statusText.textContent = 'Geen geldige Start & Stop';
+      } else {
+        const sMs = new Date(startStr).getTime();
+        const eMs = new Date(stopStr).getTime();
+        if (isNaN(sMs) || isNaN(eMs) || eMs <= sMs) {
+          statusText.textContent = 'Stop ligt vóór of gelijk aan Start';
+        } else {
+          const nowMs = Date.now();
+          const ratio = Math.max(0, Math.min(1, (nowMs - sMs) / (eMs - sMs)));
+          pct = Math.round(ratio * 100);
+          greenCount = Math.round(ratio * DIAL_LED_COUNT);
+          if (nowMs >= eMs) {
+            greenCount = DIAL_LED_COUNT;
+            pct = 100;
+            statusText.textContent = 'Sessie voltooid';
+          } else if (nowMs <= sMs) {
+            greenCount = 0;
+            pct = 0;
+            statusText.textContent = 'Nog niet gestart';
+          } else {
+            statusText.textContent = `Sessie loopt (${pct}% verstreken)`;
+          }
+        }
+      }
+
+      const yellowCount = DIAL_LED_COUNT - greenCount;
+      for (let i = 0; i < DIAL_LED_COUNT; i++) {
+        const bulb = document.getElementById(`dialLedBulb_${i}`);
+        if (bulb) {
+          if (i < greenCount) bulb.classList.add('done');
+          else bulb.classList.remove('done');
+        }
+      }
+      if (summaryText) {
+        summaryText.textContent = `${yellowCount} geel · ${greenCount} groen (${pct}%)`;
+      }
+    }
+
+    function onDialStartStopChange() {
+      const startStr = document.getElementById('dialStartDt').value;
+      const stopStr = document.getElementById('dialStopDt').value;
+      document.getElementById('dialDuur').value = computeDurationString(startStr, stopStr);
+      updateDialLedBar();
+    }
+
+    function onDialAnyTimeChange() {
+      updateDialLedBar();
+      renderDialyse();
+    }
+
+    function loadTimesFromAgenda() {
+      const refDt = document.getElementById('dialAfspraakDt').value || document.getElementById('dialStartDt').value || nowDateTimeLocalStr();
+      const dStr = refDt.slice(0, 10) || agSelectedDate || todayStr();
+      const dayItems = getAgendaItemsForDate(dStr);
+      const dialMatch = dayItems.find(it => val(it.Categorie).toLowerCase().includes('dialyse')) || dayItems[0];
+
+      if (!dialMatch) {
+        alert(`Geen agenda-afspraak gevonden op ${dStr}.`);
+        return;
+      }
+
+      const startT = val(dialMatch.StartTijd, '08:00');
+      const endT = val(dialMatch.EindTijd, '12:00');
+      const afDt = `${dStr}T${startT}`;
+      const stDt = `${dStr}T${startT}`;
+
+      let stopDateStr = dStr;
+      if (endT <= startT) {
+        const nextD = parseIsoDate(dStr);
+        nextD.setDate(nextD.getDate() + 1);
+        stopDateStr = toIsoDate(nextD);
+      }
+      const spDt = `${stopDateStr}T${endT}`;
+
+      document.getElementById('dialAfspraakDt').value = afDt;
+      document.getElementById('dialStartDt').value = stDt;
+      document.getElementById('dialStopDt').value = spDt;
+      activeDialyseAgendaId = val(dialMatch.ID) || activeDialyseAgendaId;
+      onDialStartStopChange();
+      renderDialyse();
+    }
+
+    function calcDialyseUf(preRaw, droogRaw) {
+      const p = parseFloat(String(preRaw || '').replace(',', '.'));
       const d = parseFloat(String(droogRaw || '').replace(',', '.'));
-      if (isNaN(s) || isNaN(d)) return null;
-      return Math.max(0, Number((s - d + 0.3).toFixed(1)));
+      if (isNaN(p) || isNaN(d) || p <= 0) return null;
+      return Math.max(0, Number((p - d + 0.3).toFixed(1)));
     }
 
     function getUfBadgeClass(uf) {
@@ -3411,18 +3767,83 @@
       return 'bg-green';
     }
 
-    function updateDialUfPreview() {
-      const s = document.getElementById('dialStartGewicht').value;
-      const d = document.getElementById('dialDroogGewicht').value;
-      const uf = calcDialyseUf(s, d);
+    function recalcDialyseMetrics() {
+      const pre = document.getElementById('dialPreGewicht').value;
+      const droog = document.getElementById('dialDroogGewicht').value;
+      const uf = calcDialyseUf(pre, droog);
+      const ufInp = document.getElementById('dialUfAdvies');
       const badge = document.getElementById('dialUfBadge');
+
       if (uf === null) {
+        ufInp.value = '';
         badge.className = 'badge bg-blue';
-        badge.textContent = 'Vul start- en drooggewicht in';
+        badge.textContent = 'Geen UF-advies';
       } else {
+        ufInp.value = uf.toFixed(1);
         badge.className = 'badge ' + getUfBadgeClass(uf);
         badge.textContent = `UF-advies: ${uf.toFixed(1)} L`;
       }
+    }
+
+    function refreshDialyseVerplegingDropdown(preferredValue = '') {
+      const sel = document.getElementById('dialVerplegingSelect');
+      if (!sel) return;
+      const current = preferredValue || sel.value;
+      const names = new Set(DEFAULT_VERPLEGING);
+
+      (DB.Dialyse || []).forEach(r => {
+        const n = val(r.Verpleging).trim();
+        if (n) names.add(n);
+      });
+
+      sel.innerHTML =
+        `<option value="">-- Kies uit opgeslagen verpleging --</option>` +
+        Array.from(names).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+
+      if (current && Array.from(sel.options).some(o => o.value === current)) {
+        sel.value = current;
+      }
+    }
+
+    function onDialVerplegingSelectChange() {
+      const sel = document.getElementById('dialVerplegingSelect');
+      const inp = document.getElementById('dialVerplegingNieuw');
+      if (sel.value && inp) {
+        inp.value = '';
+      }
+    }
+
+    function addAndSelectVerpleging() {
+      const inp = document.getElementById('dialVerplegingNieuw');
+      const sel = document.getElementById('dialVerplegingSelect');
+      const name = inp.value.trim();
+      if (!name) {
+        inp.focus();
+        return;
+      }
+      refreshDialyseVerplegingDropdown(name);
+      sel.value = name;
+      inp.value = '';
+    }
+
+    function getSelectedVerplegingValue() {
+      const inpVal = document.getElementById('dialVerplegingNieuw').value.trim();
+      const selVal = document.getElementById('dialVerplegingSelect').value.trim();
+      return inpVal || selVal || '';
+    }
+
+    function getDialyseRecordDate(r) {
+      const dtStr = val(r.AfspraakDt || r.StartDt);
+      if (dtStr && dtStr.length >= 10) return dtStr.slice(0, 10);
+      return val(r.Datum) || todayStr();
+    }
+
+    function getDialyseActiveDate() {
+      const af = document.getElementById('dialAfspraakDt').value;
+      const st = document.getElementById('dialStartDt').value;
+      if (af && af.length >= 10) return af.slice(0, 10);
+      if (st && st.length >= 10) return st.slice(0, 10);
+      return agSelectedDate || todayStr();
     }
 
     function findDialyseRecordForAgendaItem(agItem) {
@@ -3435,12 +3856,13 @@
       if (byId) return byId;
 
       if (dStr && startT) {
-        const byTime = (DB.Dialyse || []).find(r => val(r.Datum) === dStr && val(r.Tijd) === startT);
-        if (byTime) return byTime;
+        const slot = `${dStr}T${startT}`;
+        const bySlot = (DB.Dialyse || []).find(r => val(r.AfspraakDt) === slot || val(r.StartDt) === slot);
+        if (bySlot) return bySlot;
       }
 
       if (dStr) {
-        const sameDay = (DB.Dialyse || []).filter(r => val(r.Datum) === dStr);
+        const sameDay = (DB.Dialyse || []).filter(r => getDialyseRecordDate(r) === dStr);
         if (sameDay.length === 1) return sameDay[0];
       }
       return null;
@@ -3449,55 +3871,75 @@
     function updateDialyseActiveBanner(labelText = '') {
       const banner = document.getElementById('dialActiveRecordBanner');
       const bannerText = document.getElementById('dialActiveRecordText');
-      const heading = document.getElementById('dialFormHeading');
-      const saveBtn = document.getElementById('btnSaveDialyse');
+      const rowInd = document.getElementById('dialRowIndicator');
 
       if (activeDialyseId) {
         banner.classList.add('open');
-        bannerText.textContent = labelText || 'Bestaande dialyse-invoer geladen — opslaan werkt deze zelfde regel bij';
-        heading.textContent = '🩺 Dialyse bewerken / aanvullen (zelfde regel)';
-        saveBtn.textContent = '💾 Wijzigingen opslaan in deze regel';
+        bannerText.textContent = labelText || 'Bestaande dialysesessie geladen — opslaan werkt deze zelfde regel bij';
+        rowInd.textContent = `Bestaande sessie (${activeDialyseId})`;
       } else if (activeDialyseAgendaId) {
         banner.classList.add('open');
         bannerText.textContent = labelText || 'Gekoppeld aan agenda-afspraak — na opslaan blijft dit steeds dezelfde regel';
-        heading.textContent = '🩺 Invoer Dialyse (gekoppeld aan afspraak)';
-        saveBtn.textContent = '💾 Dialyse opslaan (koppelen aan afspraak)';
+        rowInd.textContent = 'Gekoppeld aan Agenda';
       } else {
         banner.classList.remove('open');
-        heading.textContent = '🩺 Invoer Dialyse';
-        saveBtn.textContent = '💾 Dialyse opslaan';
+        rowInd.textContent = 'Nieuwe sessie';
       }
     }
 
     function loadDialyseRecordIntoForm(record, agendaItem = null) {
-      const dStr = val(record.Datum) || (agendaItem ? val(agendaItem.Datum) : '') || todayStr();
-      const tStr = val(record.Tijd) || (agendaItem ? val(agendaItem.StartTijd) : '') || nowTimeStr();
-
       activeDialyseId = val(record.ID) || null;
       activeDialyseAgendaId = val(record.AgendaID) || (agendaItem ? val(agendaItem.ID) : null);
 
-      document.getElementById('dialDate').value = dStr;
-      document.getElementById('dialTime').value = tStr;
       document.getElementById('dialShowAll').checked = false;
+      document.getElementById('dialStatus').value = val(record.Status, 'Open');
+      updateDialStatusPill();
 
-      const soortSel = document.getElementById('dialSoort');
-      const sVal = val(record.Soort, 'Nachtdialyse');
-      soortSel.value = Array.from(soortSel.options).some(o => o.value === sVal) ? sVal : 'Nachtdialyse';
+      document.getElementById('dialHerhalen').value = val(record.Herhalen, 'Om de dag');
+      const dStr = getDialyseRecordDate(record);
+      const tStr = val(record.Tijd) || (agendaItem ? val(agendaItem.StartTijd) : '08:00');
+      document.getElementById('dialAfspraakDt').value = val(record.AfspraakDt) || (dStr ? `${dStr}T${tStr}` : '');
+      document.getElementById('dialStartDt').value = val(record.StartDt) || '';
+      document.getElementById('dialStopDt').value = val(record.StopDt) || '';
+      document.getElementById('dialDuur').value = val(record.Duur) || computeDurationString(
+        document.getElementById('dialStartDt').value,
+        document.getElementById('dialStopDt').value
+      );
 
-      document.getElementById('dialStartGewicht').value = val(record.StartGewicht);
-      document.getElementById('dialDroogGewicht').value = val(record.DroogGewicht, String(DEFAULT_DROOGGEWICHT));
-      document.getElementById('dialEindGewicht').value = val(record.EindGewicht);
-      document.getElementById('dialNotitie').value = val(record.Notitie);
+      document.getElementById('dialPreGewicht').value = val(record.PreGewicht || record.StartGewicht);
+      document.getElementById('dialDroogGewicht').value = val(record.DroogGewicht, DEFAULT_DROOGGEWICHT.toFixed(1));
+      document.getElementById('dialPostGewicht').value = val(record.PostGewicht || record.EindGewicht);
+      document.getElementById('dialUfIngesteld').value = val(record.UfIngesteld);
+      document.getElementById('dialUfWerkelijk').value = val(record.UfWerkelijk);
+      document.getElementById('dialGeschatGewicht').value = val(record.GeschatGewicht);
 
-      updateDialUfPreview();
-      syncDialyseAgendaMatch(dStr, false, agendaItem ? val(agendaItem.ID) : null, tStr);
-      updateDialyseActiveBanner(`Dialyse van ${dStr} (${tStr}) geladen — opslaan werkt altijd deze regel bij`);
+      document.getElementById('dialKant').value = val(record.Kant);
+      document.getElementById('dialBed').value = val(record.Bed);
+      document.getElementById('dialMachine').value = val(record.Machine);
+
+      const vName = val(record.Verpleging);
+      refreshDialyseVerplegingDropdown(vName);
+      document.getElementById('dialVerplegingSelect').value = vName;
+      document.getElementById('dialVerplegingNieuw').value = '';
+
+      document.getElementById('dialFragmin2500').value = val(record.Fragmin2500, '0');
+      document.getElementById('dialFragmin5000').value = val(record.Fragmin5000, '0');
+      document.getElementById('dialShuntflowResultaat').value = val(record.ShuntflowResultaat);
+
+      document.getElementById('dialChkEpo').checked = !!record.Epo;
+      document.getElementById('dialChkVenofer').checked = !!record.Venofer;
+      document.getElementById('dialChkShuntflow').checked = !!record.ShuntflowMeting;
+
+      document.getElementById('dialVerslag').value = val(record.Verslag || record.Notitie);
+
+      recalcDialyseMetrics();
+      updateDialLedBar();
+      updateDialyseActiveBanner(`Dialysesessie (${dStr}) geladen — opslaan werkt altijd deze regel bij`);
       renderDialyse();
     }
 
     function openDialyseForAgendaItem(agItem) {
       if (!agItem) return;
-      const dStr = val(agItem.Datum) || todayStr();
       const existing = findDialyseRecordForAgendaItem(agItem);
       if (existing) {
         loadDialyseRecordIntoForm(existing, agItem);
@@ -3507,108 +3949,128 @@
       activeDialyseId = null;
       activeDialyseAgendaId = val(agItem.ID) || null;
 
-      document.getElementById('dialDate').value = dStr;
-      document.getElementById('dialTime').value = val(agItem.StartTijd) || nowTimeStr();
-      document.getElementById('dialShowAll').checked = false;
-      document.getElementById('dialSoort').value = 'Nachtdialyse';
-      document.getElementById('dialStartGewicht').value = '';
-      document.getElementById('dialDroogGewicht').value = String(DEFAULT_DROOGGEWICHT);
-      document.getElementById('dialEindGewicht').value = '';
-      document.getElementById('dialNotitie').value = val(agItem.Notitie);
+      const dStr = val(agItem.Datum) || todayStr();
+      const startT = val(agItem.StartTijd, '08:00');
+      const endT = val(agItem.EindTijd, '12:00');
 
-      updateDialUfPreview();
-      syncDialyseAgendaMatch(dStr, false, val(agItem.ID), val(agItem.StartTijd));
-      updateDialyseActiveBanner(`Afspraak "${val(agItem.Titel)}" (${val(agItem.StartTijd)}) geopend — opslaan bewaart steeds in dezelfde regel`);
+      let stopDateStr = dStr;
+      if (endT <= startT) {
+        const nextD = parseIsoDate(dStr);
+        nextD.setDate(nextD.getDate() + 1);
+        stopDateStr = toIsoDate(nextD);
+      }
+
+      document.getElementById('dialShowAll').checked = false;
+      document.getElementById('dialStatus').value = 'Open';
+      updateDialStatusPill();
+      document.getElementById('dialHerhalen').value = val(agItem.Herhaling, 'Om de dag');
+      document.getElementById('dialAfspraakDt').value = `${dStr}T${startT}`;
+      document.getElementById('dialStartDt').value = `${dStr}T${startT}`;
+      document.getElementById('dialStopDt').value = `${stopDateStr}T${endT}`;
+      document.getElementById('dialDuur').value = computeDurationString(`${dStr}T${startT}`, `${stopDateStr}T${endT}`);
+
+      document.getElementById('dialPreGewicht').value = '';
+      document.getElementById('dialDroogGewicht').value = DEFAULT_DROOGGEWICHT.toFixed(1);
+      document.getElementById('dialPostGewicht').value = '';
+      document.getElementById('dialUfIngesteld').value = '';
+      document.getElementById('dialUfWerkelijk').value = '';
+      document.getElementById('dialGeschatGewicht').value = '';
+      document.getElementById('dialKant').value = '';
+      document.getElementById('dialBed').value = '';
+      document.getElementById('dialMachine').value = '';
+      document.getElementById('dialVerplegingSelect').value = '';
+      document.getElementById('dialVerplegingNieuw').value = '';
+      document.getElementById('dialFragmin2500').value = '0';
+      document.getElementById('dialFragmin5000').value = '0';
+      document.getElementById('dialShuntflowResultaat').value = '';
+      document.getElementById('dialChkEpo').checked = false;
+      document.getElementById('dialChkVenofer').checked = false;
+      document.getElementById('dialChkShuntflow').checked = false;
+      document.getElementById('dialVerslag').value = val(agItem.Notitie);
+
+      recalcDialyseMetrics();
+      updateDialLedBar();
+      updateDialyseActiveBanner(`Afspraak "${val(agItem.Titel)}" (${dStr} ${startT}) geopend — opslaan bewaart steeds in dezelfde regel`);
       renderDialyse();
     }
 
     function resetDialyseForm(keepDate = true) {
-      const currentD = document.getElementById('dialDate').value || todayStr();
+      const currentDate = getDialyseActiveDate();
       activeDialyseId = null;
       activeDialyseAgendaId = null;
 
-      document.getElementById('dialStartGewicht').value = '';
-      document.getElementById('dialDroogGewicht').value = String(DEFAULT_DROOGGEWICHT);
-      document.getElementById('dialEindGewicht').value = '';
-      document.getElementById('dialNotitie').value = '';
-      setDialNow();
+      document.getElementById('dialStatus').value = 'Open';
+      updateDialStatusPill();
+      document.getElementById('dialHerhalen').value = 'Om de dag';
+      document.getElementById('dialAfspraakDt').value = keepDate ? `${currentDate}T08:00` : '';
+      document.getElementById('dialStartDt').value = '';
+      document.getElementById('dialStopDt').value = '';
+      document.getElementById('dialDuur').value = '00:00';
 
-      if (keepDate) {
-        document.getElementById('dialDate').value = currentD;
-        syncDialyseAgendaMatch(currentD, false);
-      }
-      updateDialUfPreview();
+      document.getElementById('dialPreGewicht').value = '';
+      document.getElementById('dialDroogGewicht').value = DEFAULT_DROOGGEWICHT.toFixed(1);
+      document.getElementById('dialPostGewicht').value = '';
+      document.getElementById('dialUfIngesteld').value = '';
+      document.getElementById('dialUfWerkelijk').value = '';
+      document.getElementById('dialGeschatGewicht').value = '';
+      document.getElementById('dialKant').value = '';
+      document.getElementById('dialBed').value = '';
+      document.getElementById('dialMachine').value = '';
+      document.getElementById('dialVerplegingSelect').value = '';
+      document.getElementById('dialVerplegingNieuw').value = '';
+      document.getElementById('dialFragmin2500').value = '0';
+      document.getElementById('dialFragmin5000').value = '0';
+      document.getElementById('dialShuntflowResultaat').value = '';
+      document.getElementById('dialChkEpo').checked = false;
+      document.getElementById('dialChkVenofer').checked = false;
+      document.getElementById('dialChkShuntflow').checked = false;
+      document.getElementById('dialVerslag').value = '';
+
+      recalcDialyseMetrics();
+      updateDialLedBar();
       updateDialyseActiveBanner();
-    }
-
-    function syncDialyseAgendaMatch(dStr, overwriteTime = false, preferredAgendaId = null, preferredTime = '') {
-      const wrap = document.getElementById('dialAgendaMatchWrap');
-      const sel = document.getElementById('dialAgendaMatchSelect');
-      const items = getAgendaItemsForDate(dStr).filter(it => val(it.Categorie) === 'Dialyse');
-      const allDayItems = items.length ? items : getAgendaItemsForDate(dStr);
-
-      if (!allDayItems.length) {
-        wrap.style.display = 'none';
-        sel.innerHTML = '';
-        return;
-      }
-
-      let chosen = preferredAgendaId ? allDayItems.find(it => val(it.ID) === preferredAgendaId) : null;
-      if (!chosen && preferredTime) chosen = allDayItems.find(it => val(it.StartTijd) === preferredTime);
-      if (!chosen) chosen = allDayItems[0];
-
-      if (overwriteTime && val(chosen.StartTijd)) {
-        document.getElementById('dialTime').value = val(chosen.StartTijd);
-      }
-
-      if (allDayItems.length > 1) {
-        wrap.style.display = 'block';
-        sel.innerHTML = allDayItems.map(it =>
-          `<option value="${esc(val(it.ID))}" ${it === chosen ? 'selected' : ''}>Agenda: ${esc(val(it.StartTijd, '--:--'))} — ${esc(val(it.Titel, 'Dialyse'))}</option>`
-        ).join('');
-      } else {
-        wrap.style.display = 'none';
-        sel.innerHTML = '';
-      }
-    }
-
-    function onDialDateChange() {
-      const dStr = document.getElementById('dialDate').value || todayStr();
-      activeDialyseId = null;
-      activeDialyseAgendaId = null;
-      updateDialyseActiveBanner();
-      syncDialyseAgendaMatch(dStr, false);
       renderDialyse();
     }
 
-    function onDialAgendaMatchChange() {
-      const sel = document.getElementById('dialAgendaMatchSelect');
-      if (!sel || !sel.value) return;
-      const agItem = (DB.Agenda || []).find(it => val(it.ID) === sel.value);
-      if (agItem) openDialyseForAgendaItem(agItem);
-    }
-
     function saveDialyse() {
-      const datum = document.getElementById('dialDate').value || todayStr();
-      const tijd = document.getElementById('dialTime').value || nowTimeStr();
-      const soort = document.getElementById('dialSoort').value;
-      const startGewicht = document.getElementById('dialStartGewicht').value.trim();
-      const droogGewicht = document.getElementById('dialDroogGewicht').value.trim() || String(DEFAULT_DROOGGEWICHT);
-      const eindGewicht = document.getElementById('dialEindGewicht').value.trim();
-      const notitie = document.getElementById('dialNotitie').value.trim();
+      const status = document.getElementById('dialStatus').value;
+      const herhalen = document.getElementById('dialHerhalen').value;
+      const afspraakDt = document.getElementById('dialAfspraakDt').value;
+      const startDt = document.getElementById('dialStartDt').value;
+      const stopDt = document.getElementById('dialStopDt').value;
+      const duur = computeDurationString(startDt, stopDt);
+      document.getElementById('dialDuur').value = duur;
 
-      if (!startGewicht && !eindGewicht && !notitie) {
-        return alert('Vul startgewicht, eindgewicht of een notitie in.');
-      }
+      const preGewicht = document.getElementById('dialPreGewicht').value.trim();
+      const droogGewicht = document.getElementById('dialDroogGewicht').value.trim() || DEFAULT_DROOGGEWICHT.toFixed(1);
+      const postGewicht = document.getElementById('dialPostGewicht').value.trim();
+      const uf = calcDialyseUf(preGewicht, droogGewicht);
+      const ufAdvies = uf !== null ? uf.toFixed(1) : '';
+      const ufIngesteld = document.getElementById('dialUfIngesteld').value.trim();
+      const ufWerkelijk = document.getElementById('dialUfWerkelijk').value.trim();
+      const geschatGewicht = document.getElementById('dialGeschatGewicht').value.trim();
+
+      const kant = document.getElementById('dialKant').value.trim();
+      const bed = document.getElementById('dialBed').value.trim();
+      const machine = document.getElementById('dialMachine').value.trim();
+      const verpleging = getSelectedVerplegingValue();
+
+      const fragmin2500 = document.getElementById('dialFragmin2500').value.trim() || '0';
+      const fragmin5000 = document.getElementById('dialFragmin5000').value.trim() || '0';
+      const shuntflowResultaat = document.getElementById('dialShuntflowResultaat').value.trim();
+
+      const epo = document.getElementById('dialChkEpo').checked;
+      const venofer = document.getElementById('dialChkVenofer').checked;
+      const shuntflowMeting = document.getElementById('dialChkShuntflow').checked;
+      const verslag = document.getElementById('dialVerslag').value.trim();
+
+      const datum = (afspraakDt && afspraakDt.slice(0, 10)) || (startDt && startDt.slice(0, 10)) || todayStr();
+      const tijd = (startDt && startDt.slice(11, 16)) || (afspraakDt && afspraakDt.slice(11, 16)) || nowTimeStr();
 
       let targetId = activeDialyseId;
       if (!targetId && activeDialyseAgendaId) {
         const byAg = (DB.Dialyse || []).find(r => val(r.AgendaID) === activeDialyseAgendaId);
         if (byAg) targetId = val(byAg.ID);
-      }
-      if (!targetId && datum && tijd) {
-        const bySlot = (DB.Dialyse || []).find(r => val(r.Datum) === datum && val(r.Tijd) === tijd);
-        if (bySlot) targetId = val(bySlot.ID);
       }
 
       const id = targetId || uid('DL');
@@ -3617,17 +4079,39 @@
         AgendaID: activeDialyseAgendaId || '',
         Datum: datum,
         Tijd: tijd,
-        Soort: soort,
-        StartGewicht: startGewicht,
+        Status: status,
+        Herhalen: herhalen,
+        AfspraakDt: afspraakDt,
+        StartDt: startDt,
+        StopDt: stopDt,
+        Duur: duur,
+        PreGewicht: preGewicht,
         DroogGewicht: droogGewicht,
-        EindGewicht: eindGewicht,
-        Notitie: notitie
+        PostGewicht: postGewicht,
+        UfAdvies: ufAdvies,
+        UfIngesteld: ufIngesteld,
+        UfWerkelijk: ufWerkelijk,
+        GeschatGewicht: geschatGewicht,
+        Kant: kant,
+        Bed: bed,
+        Machine: machine,
+        Verpleging: verpleging,
+        Fragmin2500: fragmin2500,
+        Fragmin5000: fragmin5000,
+        ShuntflowResultaat: shuntflowResultaat,
+        Epo: epo,
+        Venofer: venofer,
+        ShuntflowMeting: shuntflowMeting,
+        Verslag: verslag
       };
 
       setStatus('Opslaan in Firebase...', true);
       db.ref('lw_data/Dialyse/' + id).set(payload).then(() => {
         activeDialyseId = id;
-        updateDialyseActiveBanner(`Opgeslagen in regel ${datum} (${tijd}) — verdere wijzigingen blijven in deze zelfde regel`);
+        refreshDialyseVerplegingDropdown(verpleging);
+        document.getElementById('dialVerplegingSelect').value = verpleging;
+        document.getElementById('dialVerplegingNieuw').value = '';
+        updateDialyseActiveBanner(`Opgeslagen in sessie ${datum} — verdere wijzigingen blijven in deze zelfde regel`);
         setStatus('Live • lwsysteen', false);
       }).catch(err => {
         setStatus('Fout bij opslaan: ' + err.message, true);
@@ -3635,23 +4119,21 @@
     }
 
     function saveInlineDialyse(id) {
-      const datum = document.getElementById(`edDialDatum_${id}`).value;
-      const tijd = document.getElementById(`edDialTijd_${id}`).value;
-      const soort = document.getElementById(`edDialSoort_${id}`).value;
-      const startGewicht = document.getElementById(`edDialStart_${id}`).value.trim();
-      const droogGewicht = document.getElementById(`edDialDroog_${id}`).value.trim() || String(DEFAULT_DROOGGEWICHT);
-      const eindGewicht = document.getElementById(`edDialEind_${id}`).value.trim();
-      const notitie = document.getElementById(`edDialNot_${id}`).value.trim();
+      const status = document.getElementById(`edDialStatus_${id}`).value;
+      const preGewicht = document.getElementById(`edDialPre_${id}`).value.trim();
+      const droogGewicht = document.getElementById(`edDialDroog_${id}`).value.trim() || DEFAULT_DROOGGEWICHT.toFixed(1);
+      const postGewicht = document.getElementById(`edDialPost_${id}`).value.trim();
+      const uf = calcDialyseUf(preGewicht, droogGewicht);
+      const verslag = document.getElementById(`edDialVerslag_${id}`).value.trim();
 
       setStatus('Opslaan in Firebase...', true);
       db.ref('lw_data/Dialyse/' + id).update({
-        Datum: datum,
-        Tijd: tijd,
-        Soort: soort,
-        StartGewicht: startGewicht,
+        Status: status,
+        PreGewicht: preGewicht,
         DroogGewicht: droogGewicht,
-        EindGewicht: eindGewicht,
-        Notitie: notitie
+        PostGewicht: postGewicht,
+        UfAdvies: uf !== null ? uf.toFixed(1) : '',
+        Verslag: verslag
       }).then(() => {
         editingRow = { module: null, id: null };
         setStatus('Live • lwsysteen', false);
@@ -3659,7 +4141,7 @@
     }
 
     function deleteDialyseItem(id) {
-      if (!confirm('Deze dialyseregistratie verwijderen?')) return;
+      if (!confirm('Deze dialysesessie verwijderen?')) return;
       if (activeDialyseId === id) {
         activeDialyseId = null;
         activeDialyseAgendaId = null;
@@ -3669,17 +4151,20 @@
     }
 
     function renderDialyse() {
-      const selDate = document.getElementById('dialDate').value || todayStr();
+      const selDate = getDialyseActiveDate();
       const showAll = document.getElementById('dialShowAll').checked;
       document.getElementById('dialListDateLabel').textContent = showAll ? 'alle recente sessies' : selDate;
 
       const rows = showAll
         ? (DB.Dialyse || []).slice(0, 50)
-        : (DB.Dialyse || []).filter(r => val(r.Datum) === selDate);
+        : (DB.Dialyse || []).filter(r => getDialyseRecordDate(r) === selDate);
 
       document.getElementById('dialBody').innerHTML = rows.map(r => {
         const id = val(r.ID);
-        const uf = calcDialyseUf(r.StartGewicht, r.DroogGewicht);
+        const recDate = getDialyseRecordDate(r);
+        const stText = val(r.Status, 'Open');
+        const stCls = stText === 'Afgerond' ? 'bg-blue' : (stText === 'Bezig' ? 'bg-orange' : 'bg-green');
+        const uf = calcDialyseUf(r.PreGewicht || r.StartGewicht, r.DroogGewicht);
         const ufText = uf !== null ? `${uf.toFixed(1)} L` : '-';
         const ufCls = getUfBadgeClass(uf);
         const isActiveRow = activeDialyseId === id;
@@ -3687,24 +4172,24 @@
         if (editingRow.module === 'dialyse' && editingRow.id === id) {
           return `
             <tr>
-              <td><input type="date" class="inline-input" id="edDialDatum_${id}" value="${esc(val(r.Datum))}" /></td>
-              <td><input type="time" class="inline-input" id="edDialTijd_${id}" value="${esc(val(r.Tijd))}" /></td>
+              <td><strong>${esc(recDate)}</strong></td>
+              <td>${esc(val(r.StartDt || r.Tijd, '-'))}</td>
               <td>
-                <select class="inline-input" id="edDialSoort_${id}">
-                  ${['Nachtdialyse', 'Hemodialyse', 'Thuisdialyse'].map(s =>
-                    `<option value="${s}" ${val(r.Soort) === s ? 'selected' : ''}>${s}</option>`
+                <select class="inline-input" id="edDialStatus_${id}">
+                  ${['Open', 'Bezig', 'Afgerond'].map(s =>
+                    `<option value="${s}" ${stText === s ? 'selected' : ''}>${s}</option>`
                   ).join('')}
                 </select>
               </td>
               <td>
                 <div style="display:flex;gap:4px;align-items:center;">
-                  <input type="number" step="0.1" class="inline-input" id="edDialStart_${id}" value="${esc(val(r.StartGewicht))}" placeholder="Start" />
-                  <input type="number" step="0.1" class="inline-input" id="edDialDroog_${id}" value="${esc(val(r.DroogGewicht, String(DEFAULT_DROOGGEWICHT)))}" placeholder="Droog" />
-                  <input type="number" step="0.1" class="inline-input" id="edDialEind_${id}" value="${esc(val(r.EindGewicht))}" placeholder="Eind" />
+                  <input type="number" step="0.1" class="inline-input" id="edDialPre_${id}" value="${esc(val(r.PreGewicht || r.StartGewicht))}" placeholder="Pre" />
+                  <input type="number" step="0.1" class="inline-input" id="edDialDroog_${id}" value="${esc(val(r.DroogGewicht, DEFAULT_DROOGGEWICHT.toFixed(1)))}" placeholder="Droog" />
+                  <input type="number" step="0.1" class="inline-input" id="edDialPost_${id}" value="${esc(val(r.PostGewicht || r.EindGewicht))}" placeholder="Post" />
                 </div>
               </td>
-              <td><span class="badge ${ufCls}">${esc(ufText)}</span></td>
-              <td><input class="inline-input" id="edDialNot_${id}" value="${esc(val(r.Notitie))}" placeholder="Notitie" /></td>
+              <td>${esc(val(r.Bed, '-'))} / ${esc(val(r.Machine, '-'))} / ${esc(val(r.Verpleging, '-'))}</td>
+              <td><input class="inline-input" id="edDialVerslag_${id}" value="${esc(val(r.Verslag || r.Notitie))}" placeholder="Verslag" /></td>
               <td>
                 <div class="action-group">
                   <button class="btn btn-green btn-sm" onclick="saveInlineDialyse('${id}')">Opslaan</button>
@@ -3715,29 +4200,50 @@
           `;
         }
 
+        const startLbl = val(r.StartDt) ? val(r.StartDt).replace('T', ' ') : val(r.Tijd, '-');
+        const stopLbl = val(r.StopDt) ? val(r.StopDt).replace('T', ' ') : '-';
+        const duurLbl = val(r.Duur, '00:00');
+
         const gewSamenvatting = [
-          val(r.StartGewicht) ? `Start ${esc(val(r.StartGewicht))} kg` : '',
+          val(r.PreGewicht || r.StartGewicht) ? `Pre ${esc(val(r.PreGewicht || r.StartGewicht))} kg` : '',
           val(r.DroogGewicht) ? `Droog ${esc(val(r.DroogGewicht))} kg` : '',
-          val(r.EindGewicht) ? `Eind ${esc(val(r.EindGewicht))} kg` : ''
-        ].filter(Boolean).join(' • ') || '-';
+          val(r.PostGewicht || r.EindGewicht) ? `Post ${esc(val(r.PostGewicht || r.EindGewicht))} kg` : ''
+        ].filter(Boolean).join(' · ') || '-';
+
+        const checks = [
+          r.Epo ? 'Epo' : '',
+          r.Venofer ? 'Venofer' : '',
+          r.ShuntflowMeting ? 'Shuntflow' : ''
+        ].filter(Boolean).join(', ');
+
+        const verslagTekst = [val(r.Verslag || r.Notitie), checks ? `[${checks}]` : ''].filter(Boolean).join(' ') || '-';
 
         return `
           <tr style="${isActiveRow ? 'background:var(--g-blue-soft);' : ''}">
-            <td><strong>${esc(val(r.Datum, '-'))}</strong></td>
-            <td>${esc(val(r.Tijd, '-'))}</td>
-            <td><span class="badge bg-blue">${esc(val(r.Soort, '-'))}</span></td>
-            <td>${gewSamenvatting}</td>
-            <td><span class="badge ${ufCls}">${esc(ufText)}</span></td>
-            <td>${esc(val(r.Notitie, '-'))}</td>
+            <td><strong>${esc(recDate)}</strong></td>
+            <td>
+              <div><strong>${esc(startLbl)}</strong> → ${esc(stopLbl)}</div>
+              <div style="font-size:0.8rem;color:var(--g-muted);">Duur: ${esc(duurLbl)}</div>
+            </td>
+            <td><span class="badge ${stCls}">${esc(stText)}</span></td>
+            <td>
+              <div>${gewSamenvatting}</div>
+              <div style="margin-top:3px;"><span class="badge ${ufCls}">UF advies: ${esc(ufText)}</span></div>
+            </td>
+            <td>
+              <div>${esc(val(r.Verpleging, '-'))}</div>
+              <div style="font-size:0.8rem;color:var(--g-muted);">Bed ${esc(val(r.Bed, '-'))} · Mach ${esc(val(r.Machine, '-'))} ${val(r.Kant) ? '· ' + esc(val(r.Kant)) : ''}</div>
+            </td>
+            <td style="white-space:pre-line;">${esc(verslagTekst)}</td>
             <td>
               <div class="action-group">
-                <button class="btn btn-tonal btn-sm" onclick="startInlineEdit('dialyse', '${id}')">✏️ Bewerken</button>
+                <button class="btn btn-tonal btn-sm" onclick="loadDialyseRecordIntoForm(DB.Dialyse.find(x=>x.ID==='${id}'))">✏️ Laden</button>
                 <button class="btn btn-red btn-sm" onclick="deleteDialyseItem('${id}')">🗑️</button>
               </div>
             </td>
           </tr>
         `;
-      }).join('') || '<tr><td colspan="7" style="color:var(--g-muted);">Geen dialyseregistraties gevonden.</td></tr>';
+      }).join('') || '<tr><td colspan="7" style="color:var(--g-muted);">Geen dialysesessies gevonden.</td></tr>';
     }
 
     /* ---------------- BLOEDDRUK (+ AGENDA-KOPPELING + ZELFDE REGEL + INLINE BEWERKEN) ---------------- */
