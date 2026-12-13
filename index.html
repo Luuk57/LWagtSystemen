@@ -53,22 +53,54 @@
     }
 
     .status-bar {
-      height: 32px;
-      padding: 0 20px;
+      height: 40px;
+      padding: 0 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       font-size: 13px;
       font-weight: 500;
+      gap: 8px;
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
     }
 
     .status-icons {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .status-icons .material-icons-round {
+      font-size: 16px;
+    }
+
+    .bar-btn {
+      background: var(--surface-card);
+      color: var(--text-primary);
+      border: 1px solid rgba(128, 128, 128, 0.22);
+      border-radius: 16px;
+      height: 28px;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .bar-btn:active {
+      transform: scale(0.95);
+    }
+
+    .bar-btn .material-icons-round {
       font-size: 16px;
     }
 
@@ -78,6 +110,7 @@
       border-radius: 50%;
       background: #34a853;
       display: inline-block;
+      flex-shrink: 0;
     }
 
     .sync-dot.offline {
@@ -88,11 +121,11 @@
       flex: 1;
       display: flex;
       flex-direction: column;
-      padding: 14px 22px;
+      padding: 12px 20px;
       max-width: 1120px;
       width: 100%;
       margin: 0 auto;
-      gap: 20px;
+      gap: 18px;
       overflow-y: auto;
     }
 
@@ -121,7 +154,7 @@
     }
 
     .clock-time {
-      font-size: 48px;
+      font-size: 46px;
       font-weight: 700;
       letter-spacing: -1px;
       line-height: 1.1;
@@ -153,6 +186,7 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 12px;
+      gap: 8px;
     }
 
     .agenda-title {
@@ -167,18 +201,44 @@
       color: #1a73e8;
     }
 
+    .agenda-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     .agenda-add-btn {
       background: var(--accent-blue);
       color: #fff;
       border: none;
       border-radius: 20px;
-      padding: 7px 14px;
+      padding: 7px 13px;
       font-size: 13px;
       font-weight: 500;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 4px;
+    }
+
+    .agenda-refresh-btn {
+      background: rgba(128, 128, 128, 0.14);
+      color: var(--text-primary);
+      border: none;
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .agenda-status-note {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+      min-height: 16px;
     }
 
     .agenda-list {
@@ -283,7 +343,7 @@
     .bg-instellingen { background: linear-gradient(135deg, #37474f, #607d8b); }
 
     .bottom-dock-container {
-      padding: 10px 22px 14px;
+      padding: 10px 20px 14px;
       max-width: 720px;
       width: 100%;
       margin: 0 auto;
@@ -351,6 +411,7 @@
       align-items: center;
       justify-content: space-between;
       padding: 0 16px;
+      gap: 8px;
     }
 
     .app-window-title {
@@ -426,12 +487,21 @@
 <body>
 
   <div class="status-bar">
-    <span id="status-time">19:34</span>
+    <div class="status-left">
+      <span id="status-time">19:59</span>
+      <span class="sync-dot" id="sheet-dot" title="Google Sheet status"></span>
+      <span id="sheet-status-text">Google Sheet</span>
+    </div>
+
     <div class="status-icons">
-      <span class="sync-dot" id="rtdb-dot" title="Realtime Database status"></span>
-      <span id="rtdb-status-text">lw_data</span>
-      <span class="material-icons-round">wifi</span>
-      <span class="material-icons-round">battery_full</span>
+      <button type="button" class="bar-btn" onclick="window.refreshAll()" title="Verversen">
+        <span class="material-icons-round">refresh</span>
+        <span>Refresh</span>
+      </button>
+      <button type="button" class="bar-btn" onclick="toggleFullscreen()" title="Volledig beeld">
+        <span class="material-icons-round" id="fs-icon">fullscreen</span>
+        <span id="fs-label">Volledig beeld</span>
+      </button>
     </div>
   </div>
 
@@ -439,12 +509,12 @@
     <div class="top-widgets">
       <div class="widget-card">
         <div>
-          <div class="clock-time" id="main-clock">19:34</div>
+          <div class="clock-time" id="main-clock">19:59</div>
           <div class="clock-date" id="main-date">Zondag 13 december</div>
         </div>
         <div class="system-tag">
-          <span class="material-icons-round" style="font-size:16px;">cloud_done</span>
-          L. Wagt Systems • lw_data
+          <span class="material-icons-round" style="font-size:16px;">table_chart</span>
+          L. Wagt Systems • GitHub + Google Sheet
         </div>
       </div>
 
@@ -452,15 +522,19 @@
         <div class="agenda-header">
           <div class="agenda-title">
             <span class="material-icons-round">event</span>
-            <span>Agenda (lw_data/Agenda)</span>
+            <span>Agenda</span>
           </div>
-          <button class="agenda-add-btn" onclick="openAgendaModal()">
-            <span class="material-icons-round" style="font-size:16px;">add</span> Nieuw
-          </button>
+          <div class="agenda-actions">
+            <button type="button" class="agenda-refresh-btn" onclick="window.loadAgenda(true)" title="Agenda verversen">
+              <span class="material-icons-round" style="font-size:18px;">refresh</span>
+            </button>
+            <button type="button" class="agenda-add-btn" onclick="openAgendaModal()">
+              <span class="material-icons-round" style="font-size:16px;">add</span> Nieuw
+            </button>
+          </div>
         </div>
-        <div class="agenda-list" id="agenda-list">
-          <div style="color:var(--text-secondary); font-size:13px;">Agenda laden...</div>
-        </div>
+        <div class="agenda-status-note" id="agenda-note">Agenda laden...</div>
+        <div class="agenda-list" id="agenda-list"></div>
       </div>
     </div>
 
@@ -504,7 +578,7 @@
     <div class="google-pill">
       <span class="google-g">G</span>
       <input type="text" class="pill-input" id="app-search" placeholder="Zoek een app of module..." onkeyup="filterApps()">
-      <button class="theme-toggle" onclick="toggleDarkMode()" title="Donker/Licht thema">
+      <button type="button" class="theme-toggle" onclick="toggleDarkMode()" title="Donker/Licht thema">
         <span class="material-icons-round" id="theme-icon">dark_mode</span>
       </button>
     </div>
@@ -513,19 +587,24 @@
   <div class="app-window" id="app-window">
     <div class="app-window-header">
       <div class="app-window-title" id="window-title">App Naam</div>
-      <button class="agenda-add-btn" style="background:#5f6368;" onclick="closeApp()">
-        <span class="material-icons-round" style="font-size:16px;">close</span> Sluiten
-      </button>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="agenda-add-btn" style="background:#5f6368;" onclick="reloadApp()">
+          <span class="material-icons-round" style="font-size:16px;">refresh</span>
+        </button>
+        <button type="button" class="agenda-add-btn" style="background:#5f6368;" onclick="closeApp()">
+          <span class="material-icons-round" style="font-size:16px;">close</span> Sluiten
+        </button>
+      </div>
     </div>
     <iframe class="app-iframe" id="app-iframe" src=""></iframe>
     <div class="android-navbar">
-      <button class="nav-btn" onclick="closeApp()" title="Terug">
+      <button type="button" class="nav-btn" onclick="closeApp()" title="Terug">
         <span class="material-icons-round">arrow_back_ios_new</span>
       </button>
-      <button class="nav-btn" onclick="closeApp()" title="Startscherm">
+      <button type="button" class="nav-btn" onclick="closeApp()" title="Startscherm">
         <span class="material-icons-round">radio_button_unchecked</span>
       </button>
-      <button class="nav-btn" onclick="reloadApp()" title="Verversen">
+      <button type="button" class="nav-btn" onclick="reloadApp()" title="Verversen">
         <span class="material-icons-round">refresh</span>
       </button>
     </div>
@@ -542,26 +621,21 @@
         <option value="vervoer">Vervoer / Taxi (Oranje)</option>
       </select>
       <div class="modal-actions">
-        <button class="agenda-add-btn" style="background:#9aa0a6;" onclick="closeAgendaModal()">Annuleren</button>
-        <button class="agenda-add-btn" onclick="window.saveAgendaItem()">Opslaan</button>
+        <button type="button" class="agenda-add-btn" style="background:#9aa0a6;" onclick="closeAgendaModal()">Annuleren</button>
+        <button type="button" class="agenda-add-btn" onclick="window.saveAgendaItem()">Opslaan</button>
       </div>
     </div>
   </div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import {
-      getDatabase, ref, push, remove, onValue
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-    import { firebaseConfig } from "./firebase-config.js";
+    import { sheetList, sheetAdd, sheetDelete } from "./sheet-config.js";
 
-    const dotEl = document.getElementById("rtdb-dot");
-    const statusTextEl = document.getElementById("rtdb-status-text");
+    const dotEl = document.getElementById("sheet-dot");
+    const statusTextEl = document.getElementById("sheet-status-text");
+    const agendaNoteEl = document.getElementById("agenda-note");
     const listEl = document.getElementById("agenda-list");
 
-    let db = null;
-    let agendaRef = null;
-    let localFallback = JSON.parse(localStorage.getItem("lwagt_agenda_rtdb_cache")) || [];
+    let agendaItems = JSON.parse(localStorage.getItem("lwagt_agenda_sheet_cache")) || [];
 
     function setSyncState(online, label) {
       dotEl.classList.toggle("offline", !online);
@@ -570,8 +644,8 @@
 
     function renderList(items) {
       listEl.innerHTML = "";
-      if (!items.length) {
-        listEl.innerHTML = '<div style="color:var(--text-secondary); font-size:13px;">Geen afspraken in lw_data/Agenda.</div>';
+      if (!Array.isArray(items) || items.length === 0) {
+        listEl.innerHTML = '<div style="color:var(--text-secondary); font-size:13px;">Geen afspraken gepland. Klik op + Nieuw om er één toe te voegen.</div>';
         return;
       }
       items.forEach(item => {
@@ -579,10 +653,10 @@
         div.className = `agenda-item ${item.type || "algemeen"}`;
         div.innerHTML = `
           <div class="agenda-item-info">
-            <span class="agenda-item-time">${item.tijd || ""}</span>
+            <span class="agenda-item-time">${item.datum_tijd || ""}</span>
             <span class="agenda-item-text">${item.titel || ""}</span>
           </div>
-          <button class="agenda-del" onclick="window.deleteAgenda('${item.id}')">
+          <button type="button" class="agenda-del" onclick="window.deleteAgenda('${item.id}')" title="Verwijderen">
             <span class="material-icons-round" style="font-size:18px;">delete_outline</span>
           </button>
         `;
@@ -590,58 +664,81 @@
       });
     }
 
-    try {
-      const app = initializeApp(firebaseConfig);
-      db = getDatabase(app);
-      agendaRef = ref(db, "lw_data/Agenda");
-
-      onValue(agendaRef, (snapshot) => {
-        const raw = snapshot.val();
-        const items = raw
-          ? Object.entries(raw).map(([id, val]) => ({ id, ...val })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
-          : [];
-        localFallback = items;
-        localStorage.setItem("lwagt_agenda_rtdb_cache", JSON.stringify(items));
-        setSyncState(true, "lw_data/Agenda • Live");
-        renderList(items);
-      }, () => {
+    window.loadAgenda = async function (showRefreshing = false) {
+      renderList(agendaItems);
+      if (showRefreshing) {
+        agendaNoteEl.textContent = "Agenda verversen uit Google Sheet...";
+      }
+      try {
+        const rows = await sheetList("Agenda");
+        agendaItems = Array.isArray(rows) ? rows : [];
+        localStorage.setItem("lwagt_agenda_sheet_cache", JSON.stringify(agendaItems));
+        setSyncState(true, "Sheet: Agenda • Live");
+        agendaNoteEl.textContent = `Gesynchroniseerd (${agendaItems.length} items)`;
+        renderList(agendaItems);
+      } catch (e) {
         setSyncState(false, "Lokale cache");
-        renderList(localFallback);
-      });
-    } catch (e) {
-      setSyncState(false, "Config controleren");
-      renderList(localFallback);
-    }
+        agendaNoteEl.textContent = "Sheet niet bereikbaar — lokale weergave actief (" + (e.message || "verbinding") + ")";
+        renderList(agendaItems);
+      }
+    };
 
     window.saveAgendaItem = async function () {
       const titel = document.getElementById("ag-titel").value.trim();
-      const tijd = document.getElementById("ag-tijd").value.trim() || "Vandaag";
+      const datumTijd = document.getElementById("ag-tijd").value.trim() || "Vandaag";
       const type = document.getElementById("ag-type").value;
       if (!titel) return;
 
-      const payload = { titel, tijd, type, createdAt: Date.now() };
+      const payload = {
+        id: "ag_" + Date.now(),
+        datum_tijd: datumTijd,
+        titel: titel,
+        type: type,
+        aangemaakt_op: Date.now()
+      };
+
       document.getElementById("ag-titel").value = "";
       document.getElementById("ag-tijd").value = "";
       window.closeAgendaModal();
 
-      if (agendaRef) {
-        await push(agendaRef, payload);
-      } else {
-        localFallback.unshift({ id: String(Date.now()), ...payload });
-        localStorage.setItem("lwagt_agenda_rtdb_cache", JSON.stringify(localFallback));
-        renderList(localFallback);
+      agendaItems.unshift(payload);
+      localStorage.setItem("lwagt_agenda_sheet_cache", JSON.stringify(agendaItems));
+      renderList(agendaItems);
+      agendaNoteEl.textContent = "Opslaan in Google Sheet...";
+
+      try {
+        await sheetAdd("Agenda", payload);
+        await window.loadAgenda(false);
+      } catch (e) {
+        setSyncState(false, "Lokale cache");
+        agendaNoteEl.textContent = "Lokaal opgeslagen (Sheet sync mislukt)";
       }
     };
 
     window.deleteAgenda = async function (id) {
-      if (db && id) {
-        await remove(ref(db, `lw_data/Agenda/${id}`));
-      } else {
-        localFallback = localFallback.filter(i => String(i.id) !== String(id));
-        localStorage.setItem("lwagt_agenda_rtdb_cache", JSON.stringify(localFallback));
-        renderList(localFallback);
+      agendaItems = agendaItems.filter(i => String(i.id) !== String(id));
+      localStorage.setItem("lwagt_agenda_sheet_cache", JSON.stringify(agendaItems));
+      renderList(agendaItems);
+
+      try {
+        await sheetDelete("Agenda", id);
+        await window.loadAgenda(false);
+      } catch (e) {
+        setSyncState(false, "Lokale cache");
+        agendaNoteEl.textContent = "Lokaal verwijderd (Sheet sync mislukt)";
       }
     };
+
+    window.refreshAll = function () {
+      window.updateClock();
+      if (document.getElementById("app-window").style.display === "flex") {
+        window.reloadApp();
+      } else {
+        window.loadAgenda(true);
+      }
+    };
+
+    window.loadAgenda(true);
   </script>
 
   <script>
@@ -658,8 +755,34 @@
       dateStr = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
       document.getElementById("main-date").textContent = dateStr;
     }
+    window.updateClock = updateClock;
     setInterval(updateClock, 1000);
     updateClock();
+
+    function toggleFullscreen() {
+      const docEl = document.documentElement;
+      if (!document.fullscreenElement) {
+        if (docEl.requestFullscreen) {
+          docEl.requestFullscreen().catch(() => {});
+        } else if (docEl.webkitRequestFullscreen) {
+          docEl.webkitRequestFullscreen();
+        }
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      }
+    }
+
+    function syncFullscreenButton() {
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      document.getElementById("fs-icon").textContent = isFs ? "fullscreen_exit" : "fullscreen";
+      document.getElementById("fs-label").textContent = isFs ? "Normaal" : "Volledig beeld";
+    }
+    document.addEventListener("fullscreenchange", syncFullscreenButton);
+    document.addEventListener("webkitfullscreenchange", syncFullscreenButton);
 
     function openAgendaModal() { document.getElementById("agenda-modal").style.display = "flex"; }
     function closeAgendaModal() { document.getElementById("agenda-modal").style.display = "none"; }
@@ -680,6 +803,7 @@
     function reloadApp() {
       if (currentUrl) document.getElementById("app-iframe").src = currentUrl;
     }
+    window.reloadApp = reloadApp;
 
     function filterApps() {
       const q = document.getElementById("app-search").value.toLowerCase();
