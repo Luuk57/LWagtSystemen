@@ -1,1 +1,634 @@
 
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Vocht Monitor — L. Wagt Systems</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-page: #f4f7fb;
+      --surface-card: #ffffff;
+      --surface-tile: #eef3fc;
+      --surface-tile-active: #1a73e8;
+      --text-primary: #1f1f1f;
+      --text-secondary: #5f6368;
+      --accent-blue: #1a73e8;
+      --border-soft: rgba(0, 0, 0, 0.08);
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.06);
+      --status-green: #1e8e3e;
+      --status-orange: #f9ab00;
+      --status-red: #d93025;
+    }
+
+    body.dark-mode {
+      --bg-page: #121212;
+      --surface-card: #1e1f22;
+      --surface-tile: #2b2d31;
+      --surface-tile-active: #8ab4f8;
+      --text-primary: #e8eaed;
+      --text-secondary: #9aa0a6;
+      --accent-blue: #8ab4f8;
+      --border-soft: rgba(255, 255, 255, 0.1);
+      --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Roboto', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      background: var(--bg-page);
+      color: var(--text-primary);
+      padding: 14px 16px 32px;
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    /* Bovenbalk met Firebase status */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-card);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+      box-shadow: var(--shadow-card);
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #1e8e3e;
+    }
+
+    .sync-dot.offline {
+      background: #f9ab00;
+    }
+
+    /* Voortgangskaarten (24u & 48u) */
+    .meters-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .meters-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface-card);
+      border-radius: 22px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--border-soft);
+    }
+
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+
+    .meter-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text-secondary);
+    }
+
+    .meter-value {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .meter-sub {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .progress-track {
+      height: 14px;
+      background: rgba(128, 128, 128, 0.16);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--status-green);
+      border-radius: 99px;
+      transition: width 0.3s ease, background 0.3s ease;
+    }
+
+    /* POS / Kassa Secties */
+    .section-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pos-card {
+      margin-bottom: 16px;
+    }
+
+    .tile-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .pos-tile {
+      background: var(--surface-tile);
+      color: var(--text-primary);
+      border: 2px solid transparent;
+      border-radius: 16px;
+      padding: 12px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      min-height: 68px;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .pos-tile:active {
+      transform: scale(0.95);
+    }
+
+    .pos-tile.selected {
+      background: var(--surface-tile-active);
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    body.dark-mode .pos-tile.selected {
+      color: #121212;
+    }
+
+    .pos-tile .material-icons-round {
+      font-size: 22px;
+    }
+
+    .ml-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .ml-tile {
+      min-height: 52px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    /* Vrije invoer & Opslaan knop */
+    .action-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .custom-ml-input {
+      width: 130px;
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid var(--border-soft);
+      background: var(--surface-tile);
+      color: var(--text-primary);
+      font-size: 16px;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+    }
+
+    .save-btn {
+      flex: 1;
+      background: #1a73e8;
+      color: #ffffff;
+      border: none;
+      border-radius: 16px;
+      padding: 14px 20px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 3px 10px rgba(26, 115, 232, 0.3);
+    }
+
+    .save-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Geschiedenis tabel / lijst */
+    .log-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .log-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--surface-tile);
+    }
+
+    .log-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .log-item-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .log-item-time {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .log-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .log-ml-badge {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--accent-blue);
+    }
+
+    .del-btn {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div style="font-size: 15px; font-weight: 700;">Vocht Monitor</div>
+    <div class="sync-badge">
+      <span class="sync-dot" id="sync-dot"></span>
+      <span id="sync-text">Verbinden met lwsysteen...</span>
+    </div>
+  </div>
+
+  <!-- 24u en 48u Limiet Meters -->
+  <div class="meters-grid">
+    <div class="card">
+      <div class="meter-header">
+        <span class="meter-title">Vandaag (24 uur)</span>
+        <span class="meter-value"><span id="total-24h">0</span> / 1000 ml</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="bar-24h"></div>
+      </div>
+      <div class="meter-sub">
+        <span id="rem-24h">Nog 1000 ml vrij</span>
+        <span id="pct-24h">0%</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="meter-header">
+        <span class="meter-title">Laatste 48 uur (2 dagen)</span>
+        <span class="meter-value"><span id="total-48h">0</span> / 2000 ml</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="bar-48h"></div>
+      </div>
+      <div class="meter-sub">
+        <span id="rem-48h">Nog 2000 ml vrij</span>
+        <span id="pct-48h">0%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- POS / Kassa Invoer -->
+  <div class="card pos-card">
+    <div class="section-label">
+      <span class="material-icons-round" style="font-size:18px;">local_cafe</span>
+      1. Kies drank of vloeibaar product
+    </div>
+    <div class="tile-grid" id="item-tiles"></div>
+
+    <div class="section-label">
+      <span class="material-icons-round" style="font-size:18px;">straighten</span>
+      2. Kies hoeveelheid (ml)
+    </div>
+    <div class="ml-grid" id="ml-tiles"></div>
+
+    <div class="action-row">
+      <input type="number" id="custom-ml" class="custom-ml-input" placeholder="Anders ml" inputmode="numeric">
+      <button class="save-btn" onclick="window.addVochtEntry()">
+        <span class="material-icons-round">add_circle</span>
+        <span id="save-btn-label">Toevoegen (Koffie • 125 ml)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Recente Metingen -->
+  <div class="card">
+    <div class="log-header">
+      <span class="section-label" style="margin:0;">
+        <span class="material-icons-round" style="font-size:18px;">history</span>
+        Recente invoer (nieuwste bovenaan)
+      </span>
+      <span style="font-size:12px; color:var(--text-secondary);" id="log-count">0 items</span>
+    </div>
+    <div class="log-list" id="log-list"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, addDoc, deleteDoc, doc,
+      onSnapshot, query, orderBy, limit
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { firebaseConfig } from "./firebase-config.js";
+
+    // Dark mode overnemen van index.html schil
+    if (localStorage.getItem("lwagt_dark") === "true") {
+      document.body.classList.add("dark-mode");
+    }
+
+    const ITEMS = [
+      { name: "Koffie", icon: "coffee", defaultMl: 125 },
+      { name: "Thee", icon: "emoji_food_beverage", defaultMl: 150 },
+      { name: "Water", icon: "water_drop", defaultMl: 150 },
+      { name: "Ranja", icon: "local_drink", defaultMl: 150 },
+      { name: "Frisdrank", icon: "sports_bar", defaultMl: 200 },
+      { name: "Toetje", icon: "icecream", defaultMl: 150 },
+      { name: "Kwark", icon: "breakfast_dining", defaultMl: 150 },
+      { name: "Waterijsje", icon: "ac_unit", defaultMl: 60 },
+      { name: "Soep", icon: "soup_kitchen", defaultMl: 200 },
+      { name: "Medicatie", icon: "medication", defaultMl: 50 }
+    ];
+
+    const AMOUNTS = [50, 100, 125, 150, 200, 250, 330];
+
+    let selectedItem = "Koffie";
+    let selectedMl = 125;
+    let entries = JSON.parse(localStorage.getItem("lwagt_vocht_cache")) || [];
+
+    const itemTilesEl = document.getElementById("item-tiles");
+    const mlTilesEl = document.getElementById("ml-tiles");
+    const customMlEl = document.getElementById("custom-ml");
+    const saveLabelEl = document.getElementById("save-btn-label");
+
+    function updateButtonLabel() {
+      const customVal = parseInt(customMlEl.value, 10);
+      const activeMl = (!isNaN(customVal) && customVal > 0) ? customVal : selectedMl;
+      saveLabelEl.textContent = `Toevoegen (${selectedItem} • ${activeMl} ml)`;
+    }
+
+    function renderTiles() {
+      itemTilesEl.innerHTML = "";
+      ITEMS.forEach(item => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pos-tile" + (selectedItem === item.name ? " selected" : "");
+        btn.innerHTML = `<span class="material-icons-round">${item.icon}</span><span>${item.name}</span>`;
+        btn.onclick = () => {
+          selectedItem = item.name;
+          selectedMl = item.defaultMl;
+          customMlEl.value = "";
+          renderTiles();
+          updateButtonLabel();
+        };
+        itemTilesEl.appendChild(btn);
+      });
+
+      mlTilesEl.innerHTML = "";
+      AMOUNTS.forEach(ml => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const isSelected = !customMlEl.value && selectedMl === ml;
+        btn.className = "pos-tile ml-tile" + (isSelected ? " selected" : "");
+        btn.textContent = `${ml} ml`;
+        btn.onclick = () => {
+          selectedMl = ml;
+          customMlEl.value = "";
+          renderTiles();
+          updateButtonLabel();
+        };
+        mlTilesEl.appendChild(btn);
+      });
+    }
+
+    customMlEl.addEventListener("input", () => {
+      renderTiles();
+      updateButtonLabel();
+    });
+
+    function getBarColor(pct) {
+      if (pct >= 100) return "var(--status-red)";
+      if (pct >= 80) return "var(--status-orange)";
+      return "var(--status-green)";
+    }
+
+    function formatDateTime(ts) {
+      const d = new Date(ts);
+      const dag = d.toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short" });
+      const tijd = d.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+      return `${dag} • ${tijd}`;
+    }
+
+    function renderDashboard() {
+      const now = Date.now();
+      const startToday = new Date();
+      startToday.setHours(0, 0, 0, 0);
+      const startYesterday = new Date(startToday.getTime() - 24 * 60 * 60 * 1000);
+
+      let sumToday = 0;
+      let sum48h = 0;
+
+      entries.forEach(e => {
+        const ts = e.timestamp || 0;
+        const ml = Number(e.ml) || 0;
+        if (ts >= startToday.getTime()) sumToday += ml;
+        if (ts >= startYesterday.getTime()) sum48h += ml;
+      });
+
+      // 24u meter (limiet 1000 ml)
+      const pct24 = Math.round((sumToday / 1000) * 100);
+      document.getElementById("total-24h").textContent = sumToday;
+      const bar24 = document.getElementById("bar-24h");
+      bar24.style.width = Math.min(pct24, 100) + "%";
+      bar24.style.background = getBarColor(pct24);
+      document.getElementById("pct-24h").textContent = `${pct24}%`;
+      const rem24 = 1000 - sumToday;
+      document.getElementById("rem-24h").textContent = rem24 >= 0
+        ? `Nog ${rem24} ml vrij`
+        : `${Math.abs(rem24)} ml over limiet!`;
+
+      // 48u meter (limiet 2000 ml)
+      const pct48 = Math.round((sum48h / 2000) * 100);
+      document.getElementById("total-48h").textContent = sum48h;
+      const bar48 = document.getElementById("bar-48h");
+      bar48.style.width = Math.min(pct48, 100) + "%";
+      bar48.style.background = getBarColor(pct48);
+      document.getElementById("pct-48h").textContent = `${pct48}%`;
+      const rem48 = 2000 - sum48h;
+      document.getElementById("rem-48h").textContent = rem48 >= 0
+        ? `Nog ${rem48} ml vrij`
+        : `${Math.abs(rem48)} ml over 48u-limiet!`;
+
+      // Lijst weergeven
+      const logListEl = document.getElementById("log-list");
+      document.getElementById("log-count").textContent = `${entries.length} items`;
+      logListEl.innerHTML = "";
+
+      if (entries.length === 0) {
+        logListEl.innerHTML = '<div style="color:var(--text-secondary); font-size:14px;">Nog geen vochtinname geregistreerd.</div>';
+        return;
+      }
+
+      entries.forEach(entry => {
+        const row = document.createElement("div");
+        row.className = "log-item";
+        row.innerHTML = `
+          <div class="log-left">
+            <span class="log-item-title">${entry.item}</span>
+            <span class="log-item-time">${formatDateTime(entry.timestamp)}</span>
+          </div>
+          <div class="log-right">
+            <span class="log-ml-badge">+${entry.ml} ml</span>
+            <button class="del-btn" onclick="window.deleteVochtEntry('${entry.id}')" title="Verwijderen">
+              <span class="material-icons-round" style="font-size:20px;">delete_outline</span>
+            </button>
+          </div>
+        `;
+        logListEl.appendChild(row);
+      });
+    }
+
+    // Firebase Firestore koppeling (project lwsysteen)
+    let db = null;
+    let vochtCol = null;
+    const syncDot = document.getElementById("sync-dot");
+    const syncText = document.getElementById("sync-text");
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+      vochtCol = collection(db, "lwagt_vocht");
+
+      const q = query(vochtCol, orderBy("timestamp", "desc"), limit(60));
+      onSnapshot(q, (snapshot) => {
+        entries = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        localStorage.setItem("lwagt_vocht_cache", JSON.stringify(entries));
+        syncDot.classList.remove("offline");
+        syncText.textContent = "lwsysteen • Live";
+        renderDashboard();
+      }, () => {
+        syncDot.classList.add("offline");
+        syncText.textContent = "Offline cache";
+        renderDashboard();
+      });
+    } catch (err) {
+      syncDot.classList.add("offline");
+      syncText.textContent = "Lokale modus";
+      renderDashboard();
+    }
+
+    window.addVochtEntry = async function () {
+      const customVal = parseInt(customMlEl.value, 10);
+      const ml = (!isNaN(customVal) && customVal > 0) ? customVal : selectedMl;
+      if (!ml || ml <= 0) return;
+
+      const payload = {
+        item: selectedItem,
+        ml: ml,
+        timestamp: Date.now()
+      };
+
+      customMlEl.value = "";
+      renderTiles();
+      updateButtonLabel();
+
+      if (vochtCol) {
+        await addDoc(vochtCol, payload);
+      } else {
+        entries.unshift({ id: String(Date.now()), ...payload });
+        localStorage.setItem("lwagt_vocht_cache", JSON.stringify(entries));
+        renderDashboard();
+      }
+    };
+
+    window.deleteVochtEntry = async function (id) {
+      if (db && !String(id).match(/^\d+$/)) {
+        await deleteDoc(doc(db, "lwagt_vocht", id));
+      } else {
+        entries = entries.filter(e => String(e.id) !== String(id));
+        localStorage.setItem("lwagt_vocht_cache", JSON.stringify(entries));
+        renderDashboard();
+      }
+    };
+
+    renderTiles();
+    updateButtonLabel();
+    renderDashboard();
+  </script>
+</body>
+</html>
