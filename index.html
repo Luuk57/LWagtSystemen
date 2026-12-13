@@ -293,6 +293,72 @@
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; }
 
+    /* Klikbaar Weekoverzicht */
+    .week-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(140px, 1fr));
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 16px;
+    }
+    .week-day-col {
+      background: var(--g-surface);
+      border: 2px solid var(--g-border);
+      border-radius: 14px;
+      padding: 10px;
+      min-height: 190px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .week-day-col:hover {
+      box-shadow: var(--g-shadow-sm);
+      border-color: var(--g-blue);
+    }
+    .week-day-col.selected {
+      border-color: var(--g-blue);
+      background: var(--g-blue-soft);
+    }
+    .week-day-col.today:not(.selected) {
+      border-color: var(--g-green);
+    }
+    .week-day-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--g-border);
+      padding-bottom: 6px;
+      margin-bottom: 2px;
+    }
+    .week-event-chip {
+      background: var(--g-surface);
+      border: 1px solid var(--g-border);
+      border-left: 4px solid var(--g-blue);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      text-align: left;
+    }
+    .week-event-chip:hover {
+      background: var(--g-surface-2);
+    }
+    .week-event-time {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--g-muted);
+    }
+    .week-event-title {
+      font-weight: 600;
+      color: var(--g-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     label { display: block; font-size: 0.84rem; color: var(--g-muted); font-weight: 500; margin-bottom: 6px; }
     input, select, textarea {
       width: 100%;
@@ -373,20 +439,20 @@
       padding: 10px 12px;
       cursor: pointer;
       transition: box-shadow 0.12s ease;
-      min-width: 210px;
+      min-width: 180px;
     }
     .agenda-vocht-bar:hover { box-shadow: var(--g-shadow-sm); }
     .agenda-vocht-bar-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      font-size: 0.92rem;
-      margin-bottom: 6px;
+      gap: 6px;
+      font-size: 0.84rem;
+      margin-bottom: 5px;
     }
     .agenda-vocht-track {
       width: 100%;
-      height: 10px;
+      height: 8px;
       background: var(--g-surface);
       border-radius: 999px;
       overflow: hidden;
@@ -574,17 +640,44 @@
         </div>
       </div>
 
-      <!-- ================= AGENDA (MAAND, PLANNING, INVOER) ================= -->
+      <!-- ================= AGENDA (WEEK, MAAND, PLANNING, INVOER) ================= -->
       <section id="sec-agenda" class="section active">
         <div class="g-card">
           <div class="g-subtabs">
-            <button class="btn btn-sm" id="agSubBtn-maand" onclick="switchAgendaSub('maand')">📅 Maand</button>
+            <button class="btn btn-sm" id="agSubBtn-week" onclick="switchAgendaSub('week')">📅 Week</button>
+            <button class="btn btn-outlined btn-sm" id="agSubBtn-maand" onclick="switchAgendaSub('maand')">📅 Maand</button>
             <button class="btn btn-outlined btn-sm" id="agSubBtn-planning" onclick="switchAgendaSub('planning')">📋 Planning</button>
             <button class="btn btn-outlined btn-sm" id="agSubBtn-invoer" onclick="switchAgendaSub('invoer')">➕ Invoer</button>
           </div>
 
+          <!-- SUBMENU 0: KLIKBAAR WEEKOVERZICHT -->
+          <div id="agSub-week" class="ag-subpanel">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <button class="btn btn-outlined btn-sm" onclick="shiftAgendaWeek(-7)">◀ Vorige week</button>
+                <strong id="agWeekLabel" style="font-size:1.05rem;min-width:190px;text-align:center;"></strong>
+                <button class="btn btn-outlined btn-sm" onclick="shiftAgendaWeek(7)">Volgende week ▶</button>
+                <button class="btn btn-tonal btn-sm" onclick="resetAgendaWeekToday()">Deze week</button>
+              </div>
+              <div style="font-size:0.9rem;color:var(--g-muted);">Geselecteerde dag: <strong id="agWeekSelectedDayLabel"></strong></div>
+            </div>
+
+            <div id="agWeekGrid" class="week-grid"></div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
+              <h4 style="margin:0;">Afspraken op geselecteerde dag (<span id="agWeekListDay"></span>)</h4>
+              <button class="btn btn-tonal btn-sm" onclick="exportPdfOverview('agenda_dag')">📄 PDF</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Tijd</th><th>Titel / Voortgang</th><th>Categorie</th><th>Herhaling</th><th>Actie</th></tr></thead>
+                <tbody id="agendaWeekDayBody"></tbody>
+              </table>
+            </div>
+          </div>
+
           <!-- SUBMENU 1: MAAND -->
-          <div id="agSub-maand" class="ag-subpanel">
+          <div id="agSub-maand" class="ag-subpanel" style="display:none;">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                 <button class="btn btn-outlined btn-sm" onclick="shiftAgendaMonth(-1)">◀ Vorige</button>
@@ -680,7 +773,7 @@
             </div>
             <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
               <button class="btn btn-green" onclick="saveAgenda()">💾 Opslaan in Firebase</button>
-              <button class="btn btn-outlined" onclick="switchAgendaSub('maand')">Terug naar Maand</button>
+              <button class="btn btn-outlined" onclick="switchAgendaSub('week')">Terug naar Week</button>
             </div>
           </div>
         </div>
@@ -981,9 +1074,10 @@
     const db = firebase.database();
 
     let DB = { Agenda: [], Vocht: [], Voeding: [], Vervoer: [] };
-    let activeAgendaSub = 'maand';
+    let activeAgendaSub = 'week';
     let agViewYear = new Date().getFullYear();
     let agViewMonth = new Date().getMonth();
+    let agWeekAnchor = '';
     let agSelectedDate = '';
     let pendingAgendaItem = null;
     let vochtChartMode = 'week';
@@ -1003,9 +1097,24 @@
     const val = (v, fb = '') => (v === undefined || v === null || String(v) === 'undefined') ? fb : String(v);
     const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+    function toIsoDate(dObj) {
+      return `${dObj.getFullYear()}-${String(dObj.getMonth() + 1).padStart(2, '0')}-${String(dObj.getDate()).padStart(2, '0')}`;
+    }
+
+    function parseIsoDate(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function getMondayOfWeek(iso) {
+      const dt = parseIsoDate(iso);
+      const offset = (dt.getDay() + 6) % 7;
+      dt.setDate(dt.getDate() - offset);
+      return dt;
+    }
+
     function todayStr() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      return toIsoDate(new Date());
     }
 
     function nowTimeStr() {
@@ -1249,13 +1358,13 @@
       return { totalMl, pct, color, count: rows.length };
     }
 
-    function renderAgendaVochtBar(r) {
+    function renderAgendaVochtBar(r, compact = false) {
       const stats = getVochtDaySummary(val(r.Datum));
       return `
-        <div class="agenda-vocht-bar" style="border-left-color:${stats.color};" onclick="handleAgendaItemClick('${val(r.ID)}')">
+        <div class="agenda-vocht-bar" style="${compact ? 'min-width:0;padding:7px 8px;' : ''}border-left-color:${stats.color};" onclick="event.stopPropagation();handleAgendaItemClick('${val(r.ID)}')">
           <div class="agenda-vocht-bar-top">
             <strong>💧 ${esc(val(r.Titel, 'Vocht'))}</strong>
-            <span style="font-weight:700;color:${stats.color};">${stats.totalMl} / ${VOCHT_DAY_LIMIT} ml (${stats.pct}%)</span>
+            <span style="font-weight:700;color:${stats.color};">${stats.totalMl}/${VOCHT_DAY_LIMIT}</span>
           </div>
           <div class="agenda-vocht-track">
             <div class="agenda-vocht-fill" style="width:${stats.pct}%;background:${stats.color};"></div>
@@ -1292,6 +1401,7 @@
       const today = todayStr();
       const nowT = nowTimeStr();
       agSelectedDate = today;
+      agWeekAnchor = today;
 
       document.getElementById('agDatum').value = today;
       document.getElementById('vochtDate').value = today;
@@ -1385,14 +1495,14 @@
       else document.exitFullscreen();
     }
 
-    /* ---------------- AGENDA (MAAND, PLANNING, INVOER + INLINE BEWERKEN) ---------------- */
+    /* ---------------- AGENDA (WEEK, MAAND, PLANNING, INVOER + INLINE BEWERKEN) ---------------- */
     function switchAgendaSub(sub) {
       activeAgendaSub = sub;
       editingRow = { module: null, id: null };
       document.querySelectorAll('.ag-subpanel').forEach(p => p.style.display = 'none');
       document.getElementById('agSub-' + sub).style.display = 'block';
 
-      ['maand', 'planning', 'invoer'].forEach(k => {
+      ['week', 'maand', 'planning', 'invoer'].forEach(k => {
         const b = document.getElementById('agSubBtn-' + k);
         if (b) b.className = (k === sub) ? 'btn btn-sm' : 'btn btn-outlined btn-sm';
       });
@@ -1400,6 +1510,21 @@
       if (sub === 'invoer') {
         document.getElementById('agDatum').value = agSelectedDate || todayStr();
       }
+      renderAgenda();
+    }
+
+    function shiftAgendaWeek(deltaDays) {
+      const dt = parseIsoDate(agWeekAnchor || todayStr());
+      dt.setDate(dt.getDate() + deltaDays);
+      agWeekAnchor = toIsoDate(dt);
+      agSelectedDate = agWeekAnchor;
+      renderAgenda();
+    }
+
+    function resetAgendaWeekToday() {
+      const t = todayStr();
+      agWeekAnchor = t;
+      agSelectedDate = t;
       renderAgenda();
     }
 
@@ -1415,11 +1540,13 @@
       agViewYear = now.getFullYear();
       agViewMonth = now.getMonth();
       agSelectedDate = todayStr();
+      agWeekAnchor = agSelectedDate;
       renderAgenda();
     }
 
     function selectAgendaDay(dStr) {
       agSelectedDate = dStr;
+      agWeekAnchor = dStr;
       renderAgenda();
     }
 
@@ -1528,8 +1655,9 @@
       db.ref().update(updates).then(() => {
         document.getElementById('agTitel').value = '';
         agSelectedDate = datum;
+        agWeekAnchor = datum;
         setStatus('Live • lwsysteen', false);
-        switchAgendaSub('maand');
+        switchAgendaSub('week');
       }).catch(err => {
         setStatus('Fout bij opslaan: ' + err.message, true);
       });
@@ -1618,7 +1746,69 @@
 
     function renderAgenda() {
       const allRows = DB.Agenda || [];
+      const todayIso = todayStr();
 
+      // --- KLIKBAAR WEEKOVERZICHT ---
+      const monday = getMondayOfWeek(agWeekAnchor || agSelectedDate || todayIso);
+      const sunday = new Date(monday);
+      sunday.setDate(monday.getDate() + 6);
+
+      document.getElementById('agWeekLabel').textContent =
+        `${monday.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })} – ${sunday.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+      document.getElementById('agWeekSelectedDayLabel').textContent = agSelectedDate;
+      document.getElementById('agWeekListDay').textContent = agSelectedDate;
+
+      let weekHtml = '';
+      for (let i = 0; i < 7; i++) {
+        const dt = new Date(monday);
+        dt.setDate(monday.getDate() + i);
+        const iso = toIsoDate(dt);
+        const dayName = dt.toLocaleDateString('nl-NL', { weekday: 'short' });
+        const dayNum = dt.toLocaleDateString('nl-NL', { day: 'numeric', month: 'numeric' });
+        const items = allRows
+          .filter(r => val(r.Datum) === iso)
+          .sort((a, b) => val(a.StartTijd).localeCompare(val(b.StartTijd)));
+
+        const isSel = iso === agSelectedDate;
+        const isToday = iso === todayIso;
+
+        const chipsHtml = items.map(r => {
+          if (val(r.Categorie) === 'Vocht') {
+            return renderAgendaVochtBar(r, true);
+          }
+          return `
+            <div class="week-event-chip" onclick="event.stopPropagation();selectAgendaDay('${iso}');handleAgendaItemClick('${val(r.ID)}');">
+              <div class="week-event-time">${val(r.HeleDag) === 'Ja' ? 'Hele dag' : esc(val(r.StartTijd, ''))} • ${esc(val(r.Categorie, ''))}</div>
+              <div class="week-event-title">${esc(val(r.Titel, '-'))}</div>
+            </div>
+          `;
+        }).join('');
+
+        weekHtml += `
+          <div class="week-day-col ${isSel ? 'selected' : ''} ${isToday ? 'today' : ''}" onclick="selectAgendaDay('${iso}')">
+            <div class="week-day-head">
+              <div>
+                <strong style="text-transform:capitalize;">${dayName}</strong>
+                <span style="font-size:0.84rem;color:var(--g-muted);margin-left:4px;">${dayNum}</span>
+              </div>
+              ${items.length ? `<span class="badge bg-blue" style="padding:2px 7px;font-size:0.72rem;">${items.length}</span>` : ''}
+            </div>
+            ${chipsHtml || `<div style="font-size:0.78rem;color:var(--g-muted);margin-top:6px;">Geen afspraken</div>`}
+          </div>
+        `;
+      }
+      document.getElementById('agWeekGrid').innerHTML = weekHtml;
+
+      const dayRows = allRows
+        .filter(r => val(r.Datum) === agSelectedDate)
+        .sort((a, b) => val(a.StartTijd).localeCompare(val(b.StartTijd)));
+
+      const dayRowsHtml = dayRows.map(r => renderAgendaRow(r, 'dag', false)).join('') ||
+        '<tr><td colspan="5" style="color:var(--g-muted);">Geen afspraken op deze dag.</td></tr>';
+      document.getElementById('agendaWeekDayBody').innerHTML = dayRowsHtml;
+      document.getElementById('agendaDayBody').innerHTML = dayRowsHtml;
+
+      // --- MAANDOVERZICHT ---
       const firstOfMonth = new Date(agViewYear, agViewMonth, 1);
       const lastOfMonth = new Date(agViewYear, agViewMonth + 1, 0);
       document.getElementById('agMonthLabel').textContent =
@@ -1637,12 +1827,12 @@
 
       for (let day = 1; day <= lastOfMonth.getDate(); day++) {
         const dObj = new Date(agViewYear, agViewMonth, day);
-        const iso = `${dObj.getFullYear()}-${String(dObj.getMonth() + 1).padStart(2, '0')}-${String(dObj.getDate()).padStart(2, '0')}`;
-        const dayItems = allRows.filter(r => val(r.Datum) === iso);
-        const hasVocht = dayItems.some(r => val(r.Categorie) === 'Vocht');
+        const iso = toIsoDate(dObj);
+        const mItems = allRows.filter(r => val(r.Datum) === iso);
+        const hasVocht = mItems.some(r => val(r.Categorie) === 'Vocht');
         const vochtStats = hasVocht ? getVochtDaySummary(iso) : null;
         const isSelected = iso === agSelectedDate;
-        const isToday = iso === todayStr();
+        const isToday = iso === todayIso;
 
         gridHtml += `
           <div onclick="selectAgendaDay('${iso}')" style="
@@ -1653,7 +1843,7 @@
           ">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <strong style="font-size:0.95rem;">${day}</strong>
-              ${dayItems.length ? `<span class="badge bg-green" style="padding:2px 6px;font-size:0.72rem;">${dayItems.length}</span>` : ''}
+              ${mItems.length ? `<span class="badge bg-green" style="padding:2px 6px;font-size:0.72rem;">${mItems.length}</span>` : ''}
             </div>
             ${hasVocht ? `
               <div>
@@ -1664,7 +1854,7 @@
               </div>
             ` : `
               <div style="font-size:0.75rem;color:var(--g-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                ${dayItems[0] ? esc(val(dayItems[0].Titel)) : ''}
+                ${mItems[0] ? esc(val(mItems[0].Titel)) : ''}
               </div>
             `}
           </div>
@@ -1672,11 +1862,7 @@
       }
       document.getElementById('agCalendarGrid').innerHTML = gridHtml;
 
-      const dayRows = allRows.filter(r => val(r.Datum) === agSelectedDate);
-      document.getElementById('agendaDayBody').innerHTML =
-        dayRows.map(r => renderAgendaRow(r, 'dag', false)).join('') ||
-        '<tr><td colspan="5" style="color:var(--g-muted);">Geen afspraken op deze dag.</td></tr>';
-
+      // --- PLANNING ---
       const catFilter = document.getElementById('agFilterCat') ? document.getElementById('agFilterCat').value : 'ALL';
       const filteredRows = allRows
         .filter(r => catFilter === 'ALL' || val(r.Categorie) === catFilter)
@@ -1805,15 +1991,15 @@
 
     function renderVochtChart() {
       const selDateStr = document.getElementById('vochtDate').value || todayStr();
-      const [y, m, d] = selDateStr.split('-').map(Number);
-      const baseDate = new Date(y, m - 1, d);
+      const baseDate = parseIsoDate(selDateStr);
+      const [y, m] = selDateStr.split('-').map(Number);
       const days = [];
 
       if (vochtChartMode === 'week') {
         for (let i = 6; i >= 0; i--) {
           const dt = new Date(baseDate);
           dt.setDate(baseDate.getDate() - i);
-          const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+          const iso = toIsoDate(dt);
           const lbl = dt.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric' });
           days.push({ iso, lbl });
         }
@@ -1936,7 +2122,7 @@
       renderVochtChart();
     }
 
-    /* ---------------- VOEDING (ZONDER KALIUM / FOSFAAT / NATRIUM / EIWIT + INLINE BEWERKEN) ---------------- */
+    /* ---------------- VOEDING (+ INLINE BEWERKEN) ---------------- */
     function setVoedNow() { document.getElementById('voedTime').value = nowTimeStr(); }
 
     function saveVoeding() {
@@ -2035,7 +2221,7 @@
       }).join('') || '<tr><td colspan="4" style="color:var(--g-muted);">Nog geen voeding geregistreerd op deze dag.</td></tr>';
     }
 
-    /* ---------------- VERVOER (DATUM, AFSPRAAK, VERTREK GROEN, STOP ROOD, TUSSENSTOP + GPS + INLINE BEWERKEN) ---------------- */
+    /* ---------------- VERVOER (+ INLINE BEWERKEN) ---------------- */
     function setVervVertrekNow() { document.getElementById('vervVertrek').value = nowTimeStr(); }
     function setVervStopNow() { document.getElementById('vervStop').value = nowTimeStr(); }
 
