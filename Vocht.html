@@ -57,6 +57,7 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 14px;
+      gap: 8px;
     }
 
     .sync-badge {
@@ -321,9 +322,15 @@
 
   <div class="top-bar">
     <div style="font-size: 15px; font-weight: 700;">Vocht Monitor</div>
-    <div class="sync-badge">
-      <span class="sync-dot" id="sync-dot"></span>
-      <span id="sync-text">Sheet: Vocht</span>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <button type="button" class="sync-badge" style="border:none; cursor:pointer;" onclick="window.loadVocht()">
+        <span class="material-icons-round" style="font-size:16px;">refresh</span>
+        <span>Refresh</span>
+      </button>
+      <div class="sync-badge">
+        <span class="sync-dot" id="sync-dot"></span>
+        <span id="sync-text">Sheet: Vocht</span>
+      </div>
     </div>
   </div>
 
@@ -547,12 +554,12 @@
       });
     }
 
-    async function loadVocht() {
+    window.loadVocht = async function () {
       renderDashboard();
       try {
         const rows = await sheetList("Vocht");
-        entries = rows;
-        localStorage.setItem("lwagt_vocht_sheet_cache", JSON.stringify(rows));
+        entries = Array.isArray(rows) ? rows : [];
+        localStorage.setItem("lwagt_vocht_sheet_cache", JSON.stringify(entries));
         syncDot.classList.remove("offline");
         syncText.textContent = "Sheet: Vocht • Live";
         renderDashboard();
@@ -561,7 +568,7 @@
         syncText.textContent = "Sheet URL / Cache";
         renderDashboard();
       }
-    }
+    };
 
     window.addVochtEntry = async function () {
       const customVal = parseInt(customMlEl.value, 10);
@@ -588,7 +595,7 @@
 
       try {
         await sheetAdd("Vocht", payload);
-        await loadVocht();
+        await window.loadVocht();
       } catch (err) {
         syncDot.classList.add("offline");
         syncText.textContent = "Lokale cache";
@@ -602,7 +609,7 @@
 
       try {
         await sheetDelete("Vocht", id);
-        await loadVocht();
+        await window.loadVocht();
       } catch (err) {
         syncDot.classList.add("offline");
         syncText.textContent = "Lokale cache";
@@ -611,7 +618,7 @@
 
     renderTiles();
     updateButtonLabel();
-    loadVocht();
+    window.loadVocht();
   </script>
 </body>
 </html>
