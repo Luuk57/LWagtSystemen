@@ -574,8 +574,17 @@
       border-radius: 20px;
       padding: 22px;
       width: 100%;
-      max-width: 440px;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
       box-shadow: var(--g-shadow);
+    }
+
+    .scope-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
     }
 
     @media print {
@@ -1056,15 +1065,87 @@
     </main>
   </div>
 
-  <!-- KEUZEVENSTER BIJ KLIKKEN OP AGENDA-ITEM (VOCHT / VOEDING / VERVOER) -->
+  <!-- KEUZEVENSTER BIJ KLIKKEN OP AGENDA-ITEM (AGENDA OF MODULE) -->
   <div id="agendaChoiceModal" class="modal-backdrop" onclick="if(event.target===this)closeAgendaChoiceModal()">
     <div class="modal-box">
       <h3 style="margin-top:0;" id="agendaChoiceTitle">Agenda-item</h3>
       <p id="agendaChoiceInfo" style="color:var(--g-muted);"></p>
       <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px;">
-        <button class="btn" onclick="openChosenAgendaAfspraak()">📅 Afspraak bekijken</button>
+        <button class="btn" onclick="openChosenAgendaAfspraak()">📅 Agenda (afspraak bekijken / aanpassen / verwijderen)</button>
         <button class="btn btn-green" id="btnOpenDayModule" onclick="openChosenModuleDayList()">📋 Invoerlijst van die dag</button>
         <button class="btn btn-outlined" onclick="closeAgendaChoiceModal()">Annuleren</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AFSPRAAK BEKIJKEN / AANPASSEN / VERWIJDEREN (ALLEEN DEZE / DEZE EN VOLGENDE / ALLE) -->
+  <div id="agendaDetailModal" class="modal-backdrop" onclick="if(event.target===this)closeAgendaDetailModal()">
+    <div class="modal-box">
+      <h3 style="margin-top:0;">📅 Afspraak beheren</h3>
+      <div id="agDetailSerieBadge" style="margin-bottom:10px;"></div>
+
+      <div class="grid-2">
+        <div>
+          <label for="agEditTitel">Titel / Afspraak</label>
+          <input id="agEditTitel" />
+        </div>
+        <div>
+          <label for="agEditCat">Categorie</label>
+          <select id="agEditCat">
+            <option>Agenda / Algemeen</option>
+            <option>Vocht</option>
+            <option>Vervoer</option>
+            <option>Voeding</option>
+            <option>Dialyse</option>
+            <option>Bloeddruk</option>
+            <option>Medicatieinname lijst</option>
+          </select>
+        </div>
+        <div>
+          <label for="agEditDatum">Datum</label>
+          <input type="date" id="agEditDatum" />
+        </div>
+        <div>
+          <label for="agEditHeleDag">Hele dag</label>
+          <select id="agEditHeleDag">
+            <option value="Nee">Nee (met tijd)</option>
+            <option value="Ja">Ja (hele dag)</option>
+          </select>
+        </div>
+        <div>
+          <label for="agEditStart">Starttijd</label>
+          <input type="time" id="agEditStart" />
+        </div>
+        <div>
+          <label for="agEditEind">Eindtijd</label>
+          <input type="time" id="agEditEind" />
+        </div>
+        <div style="grid-column: 1 / -1;">
+          <label for="agEditNotitie">Notitie</label>
+          <input id="agEditNotitie" />
+        </div>
+      </div>
+
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--g-border);">
+        <strong style="font-size:0.9rem;">Aanpassen voor:</strong>
+        <div class="scope-bar">
+          <button type="button" class="btn btn-green btn-sm" onclick="applyAgendaUpdate('single')">Alleen deze</button>
+          <button type="button" class="btn btn-sm" id="btnUpdateFollowing" onclick="applyAgendaUpdate('following')">Deze en alle volgende</button>
+          <button type="button" class="btn btn-tonal btn-sm" id="btnUpdateAll" onclick="applyAgendaUpdate('all')">Alle afspraken</button>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--g-border);">
+        <strong style="font-size:0.9rem;color:var(--g-red);">Verwijderen:</strong>
+        <div class="scope-bar">
+          <button type="button" class="btn btn-red btn-sm" onclick="applyAgendaDelete('single')">Alleen deze</button>
+          <button type="button" class="btn btn-red btn-sm" id="btnDeleteFollowing" onclick="applyAgendaDelete('following')">Deze en alle volgende</button>
+          <button type="button" class="btn btn-red btn-sm" id="btnDeleteAll" onclick="applyAgendaDelete('all')">Alle afspraken</button>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;display:flex;justify-content:flex-end;">
+        <button type="button" class="btn btn-outlined btn-sm" onclick="closeAgendaDetailModal()">Sluiten</button>
       </div>
     </div>
   </div>
@@ -1090,6 +1171,7 @@
     let agWeekAnchor = '';
     let agSelectedDate = '';
     let pendingAgendaItem = null;
+    let activeDetailAgendaItem = null;
     let vochtChartMode = 'week';
     let editingRow = { module: null, id: null };
 
@@ -1519,7 +1601,7 @@
       else document.exitFullscreen();
     }
 
-    /* ---------------- AGENDA (WEEK, MAAND, PLANNING, INVOER + DIRECTE VOCHT-INVOER) ---------------- */
+    /* ---------------- AGENDA (WEEK, MAAND, PLANNING, INVOER + SERIEBEHEER) ---------------- */
     function switchAgendaSub(sub) {
       activeAgendaSub = sub;
       editingRow = { module: null, id: null };
@@ -1591,7 +1673,7 @@
         document.getElementById('btnOpenDayModule').textContent = `📋 ${cat} van die dag openen`;
         document.getElementById('agendaChoiceModal').classList.add('open');
       } else {
-        alert(`Afspraak: ${val(item.Titel)}\nDatum: ${val(item.Datum)} (${val(item.StartTijd)} - ${val(item.EindTijd)})\nCategorie: ${cat}${val(item.Notitie) ? '\nNotitie: ' + val(item.Notitie) : ''}`);
+        openAgendaDetailModal(item);
       }
     }
 
@@ -1601,7 +1683,184 @@
       const item = pendingAgendaItem;
       closeAgendaChoiceModal();
       if (!item) return;
-      alert(`Afspraak: ${val(item.Titel)}\nDatum: ${val(item.Datum)}\nTijd: ${val(item.StartTijd)} - ${val(item.EindTijd)}\nCategorie: ${val(item.Categorie)}${val(item.Notitie) ? '\nNotitie: ' + val(item.Notitie) : ''}`);
+      openAgendaDetailModal(item);
+    }
+
+    function openAgendaDetailModal(item) {
+      activeDetailAgendaItem = item;
+      const serieId = val(item.SerieID);
+      const hasSerie = !!serieId && (DB.Agenda || []).filter(r => val(r.SerieID) === serieId).length > 1;
+
+      document.getElementById('agDetailSerieBadge').innerHTML = hasSerie
+        ? `<span class="badge bg-blue">Onderdeel van reeks (${esc(val(item.Herhaling, 'Reeks'))})</span>`
+        : `<span class="badge bg-green">Losse afspraak</span>`;
+
+      document.getElementById('agEditTitel').value = val(item.Titel);
+      document.getElementById('agEditCat').value = val(item.Categorie, 'Agenda / Algemeen');
+      document.getElementById('agEditDatum').value = val(item.Datum);
+      document.getElementById('agEditHeleDag').value = val(item.HeleDag) === 'Ja' ? 'Ja' : 'Nee';
+      document.getElementById('agEditStart').value = val(item.StartTijd, '09:00');
+      document.getElementById('agEditEind').value = val(item.EindTijd, '10:00');
+      document.getElementById('agEditNotitie').value = val(item.Notitie);
+
+      ['btnUpdateFollowing', 'btnUpdateAll', 'btnDeleteFollowing', 'btnDeleteAll'].forEach(btnId => {
+        const b = document.getElementById(btnId);
+        if (b) b.style.display = hasSerie ? 'inline-flex' : 'none';
+      });
+
+      document.getElementById('agendaDetailModal').classList.add('open');
+    }
+
+    function closeAgendaDetailModal() {
+      activeDetailAgendaItem = null;
+      document.getElementById('agendaDetailModal').classList.remove('open');
+    }
+
+    function getTargetAgendaItemsForScope(item, scope) {
+      if (!item) return [];
+      const serieId = val(item.SerieID);
+      const baseDate = val(item.Datum);
+      if (scope === 'single' || !serieId) {
+        return [item];
+      }
+      if (scope === 'following') {
+        return (DB.Agenda || []).filter(r => val(r.SerieID) === serieId && val(r.Datum) >= baseDate);
+      }
+      return (DB.Agenda || []).filter(r => val(r.SerieID) === serieId);
+    }
+
+    function syncLinkedVochtForAgendaItem(agItem, newFields, updates) {
+      const agId = val(agItem.ID);
+      const oldDate = val(agItem.Datum);
+      const linked = (DB.Vocht || []).filter(v => val(v.AgendaID) === agId || (val(v.Bron) === 'Agenda' && val(v.Datum) === oldDate));
+
+      if (newFields.Categorie === 'Vocht') {
+        const voTijd = newFields.HeleDag === 'Ja' ? '00:00' : newFields.StartTijd;
+        if (linked.length) {
+          linked.forEach(v => {
+            updates['lw_data/Vocht/' + val(v.ID) + '/Datum'] = newFields.Datum;
+            updates['lw_data/Vocht/' + val(v.ID) + '/Tijd'] = voTijd;
+            updates['lw_data/Vocht/' + val(v.ID) + '/HeleDag'] = newFields.HeleDag;
+            updates['lw_data/Vocht/' + val(v.ID) + '/Drankje'] = newFields.Titel;
+          });
+        } else {
+          const voId = uid('VO');
+          updates['lw_data/Vocht/' + voId] = {
+            ID: voId,
+            AgendaID: agId,
+            SerieID: val(agItem.SerieID),
+            Bron: 'Agenda',
+            Datum: newFields.Datum,
+            Tijd: voTijd,
+            HeleDag: newFields.HeleDag,
+            Drankje: newFields.Titel,
+            Hoeveelheid: 0
+          };
+        }
+      } else {
+        linked.forEach(v => {
+          updates['lw_data/Vocht/' + val(v.ID)] = null;
+        });
+      }
+    }
+
+    function applyAgendaUpdate(scope) {
+      const item = activeDetailAgendaItem;
+      if (!item) return;
+
+      const titel = document.getElementById('agEditTitel').value.trim();
+      const cat = document.getElementById('agEditCat').value;
+      const datum = document.getElementById('agEditDatum').value;
+      const heleDag = document.getElementById('agEditHeleDag').value;
+      const startTijd = heleDag === 'Ja' ? '00:00' : document.getElementById('agEditStart').value;
+      const eindTijd = heleDag === 'Ja' ? '23:59' : document.getElementById('agEditEind').value;
+      const notitie = document.getElementById('agEditNotitie').value;
+
+      if (!titel || !datum) return alert('Vul titel en datum in.');
+
+      const targets = getTargetAgendaItemsForScope(item, scope);
+      const dateShiftDays = (() => {
+        if (scope !== 'single') return 0;
+        const dOld = parseIsoDate(val(item.Datum));
+        const dNew = parseIsoDate(datum);
+        return Math.round((dNew - dOld) / (1000 * 60 * 60 * 24));
+      })();
+
+      const updates = {};
+      targets.forEach(t => {
+        const tId = val(t.ID);
+        let targetDate = val(t.Datum);
+        if (scope === 'single') {
+          targetDate = datum;
+        } else if (dateShiftDays !== 0) {
+          const dt = parseIsoDate(targetDate);
+          dt.setDate(dt.getDate() + dateShiftDays);
+          targetDate = toIsoDate(dt);
+        }
+
+        const fields = {
+          Titel: titel,
+          Categorie: cat,
+          Datum: targetDate,
+          HeleDag: heleDag,
+          StartTijd: startTijd,
+          EindTijd: eindTijd,
+          Notitie: notitie
+        };
+
+        updates['lw_data/Agenda/' + tId + '/Titel'] = fields.Titel;
+        updates['lw_data/Agenda/' + tId + '/Categorie'] = fields.Categorie;
+        updates['lw_data/Agenda/' + tId + '/Datum'] = fields.Datum;
+        updates['lw_data/Agenda/' + tId + '/HeleDag'] = fields.HeleDag;
+        updates['lw_data/Agenda/' + tId + '/StartTijd'] = fields.StartTijd;
+        updates['lw_data/Agenda/' + tId + '/EindTijd'] = fields.EindTijd;
+        updates['lw_data/Agenda/' + tId + '/Notitie'] = fields.Notitie;
+
+        syncLinkedVochtForAgendaItem(t, fields, updates);
+      });
+
+      setStatus('Opslaan in Firebase...', true);
+      db.ref().update(updates).then(() => {
+        if (scope === 'single') agSelectedDate = datum;
+        closeAgendaDetailModal();
+        setStatus('Live • lwsysteen', false);
+      }).catch(err => {
+        setStatus('Fout bij opslaan: ' + err.message, true);
+      });
+    }
+
+    function applyAgendaDelete(scope) {
+      const item = activeDetailAgendaItem;
+      if (!item) return;
+
+      const labelMap = {
+        single: 'alleen deze afspraak',
+        following: 'deze en alle volgende afspraken',
+        all: 'alle afspraken uit deze reeks'
+      };
+      if (!confirm(`Weet je zeker dat je ${labelMap[scope] || 'deze afspraak'} wilt verwijderen?`)) return;
+
+      const targets = getTargetAgendaItemsForScope(item, scope);
+      const updates = {};
+
+      targets.forEach(t => {
+        const tId = val(t.ID);
+        const tDate = val(t.Datum);
+        updates['lw_data/Agenda/' + tId] = null;
+
+        const linked = (DB.Vocht || []).filter(v => val(v.AgendaID) === tId || (val(v.Bron) === 'Agenda' && val(v.Datum) === tDate));
+        linked.forEach(v => {
+          updates['lw_data/Vocht/' + val(v.ID)] = null;
+        });
+      });
+
+      setStatus('Verwijderen uit Firebase...', true);
+      db.ref().update(updates).then(() => {
+        closeAgendaDetailModal();
+        setStatus('Live • lwsysteen', false);
+      }).catch(err => {
+        setStatus('Fout bij verwijderen: ' + err.message, true);
+      });
     }
 
     function openChosenModuleDayList() {
@@ -1724,8 +1983,19 @@
     }
 
     function deleteAgendaItem(id) {
+      const item = (DB.Agenda || []).find(r => val(r.ID) === id);
+      if (item && val(item.SerieID) && (DB.Agenda || []).filter(r => val(r.SerieID) === val(item.SerieID)).length > 1) {
+        openAgendaDetailModal(item);
+        return;
+      }
       if (!confirm('Deze afspraak verwijderen?')) return;
-      db.ref('lw_data/Agenda/' + id).remove();
+      const updates = { ['lw_data/Agenda/' + id]: null };
+      if (item) {
+        (DB.Vocht || [])
+          .filter(v => val(v.AgendaID) === id || (val(v.Bron) === 'Agenda' && val(v.Datum) === val(item.Datum)))
+          .forEach(v => { updates['lw_data/Vocht/' + val(v.ID)] = null; });
+      }
+      db.ref().update(updates);
     }
 
     function renderAgendaRow(r, scope, includeDateCol) {
