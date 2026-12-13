@@ -1,542 +1,432 @@
-const SHEET_NAMES = {
+/**
+ * L. WAGT — VOLLEDIGE BACKEND (Code.gs)
+ * Ondersteunt zowel Google Sheets Web-App (doGet HTML) als directe JSON-API (doPost voor GitHub Pages).
+ */
+
+const TABBLADEN = {
   AGENDA: 'Agenda',
   VOCHT: 'Vocht',
-  VOEDING: 'Voeding',
-  VOEDING_OPTIES: 'VoedingOpties',
   VERVOER: 'Vervoer',
   VERVOER_OPTIES: 'VervoerOpties',
+  VOEDING: 'Voeding',
+  VOEDING_OPTIES: 'VoedingOpties',
   DIALYSE: 'Dialyse',
-  VERPLEGING: 'Verpleging',
+  VERPLEGING_OPTIES: 'VerplegingOpties',
   BLOEDDRUK: 'Bloeddruk',
+  MEDICIJNEN: 'Medicijnen',
+  MEDICATIE_INNAME: 'MedicatieInname',
   INSTELLINGEN: 'Instellingen'
 };
 
+const STANDAARD_MEDICATIE = [
+  ['MED-01', 'Actief', 'Pantoprazol tablet msr', '40 mg', '1 stuk', 'Ontbijt', '1 x daags bij ontbijt'],
+  ['MED-02', 'Actief', 'Bisoprolol tablet', '2,5 mg', '1 stuk', 'Ontbijt', '1 x daags'],
+  ['MED-03', 'Actief', 'Amiodaron tablet', '200 mg', '1 stuk', 'Ontbijt', '1 x daags'],
+  ['MED-04', 'Actief', 'FLUoxetine capsule', '20 mg', '1 stuk', 'Ontbijt', '1 x daags'],
+  ['MED-05', 'Actief', 'Alfacalcidol capsule', '0,25 ug', '2 stuks', 'Ontbijt', '1 x daags 2 stuk (dosisreductie naar 2 tabl/dag)'],
+  ['MED-06', 'Actief', 'Sacubitril/valsartan tablet', '24/26 mg', '1 stuk', 'Ontbijt + Avondeten', '2 x daags 1 stuk (ochtend en avond)'],
+  ['MED-07', 'Actief', 'Beclometason/formoterol inhpr 120d next', '200/6 ug/do', '2 dosis', 'Ontbijt + Op bed', '2 x daags 2 dosis (ochtend en avond)'],
+  ['MED-08', 'Actief', 'Sevelameer tablet (carbonaat)', '800 mg', '2 stuks', 'Ontbijt + Lunch + Avondeten', 'Bij maaltijden (zo nodig extra 1 à 2 tabl bij tussendoortjes)'],
+  ['MED-09', 'Niet actief', 'Acenocoumarol tablet', '1 mg', 'Volgens schema', 'Ontbijt', '1 x daags volgens schema trombosedienst'],
+  ['MED-10', 'Actief', 'Pramipexol tablet (0,088 mg base)', '0,125 mg', '1 stuk', 'Specifiek tijdstip', '1 x daags voor het slapen'],
+  ['MED-11', 'Actief', 'Vitamine C (Dialyse medicatie)', '500 mg', '1 tablet', 'Ontbijt', 'Dialyse medicatie — 3x/week'],
+  ['MED-12', 'Actief', 'Multivit HD (Dialyse medicatie)', 'Standaard', '1 capsule', 'Ontbijt', 'Dialyse medicatie — 3x/week'],
+  ['MED-13', 'Actief', 'Aranesp (Dialyse medicatie)', '30 mcg', '1 injectie', 'Ontbijt', 'Dialyse medicatie — wekelijks (gewijzigd 19/08/26)'],
+  ['MED-14', 'Actief', 'Venofer (Dialyse medicatie)', '100 mg', '1 toediening', 'Ontbijt', 'Dialyse medicatie — elke twee weken'],
+  ['MED-15', 'Niet actief', 'Macrogol/elektrolyten poeder voor drank', '13,7 g', '1 sachet', 'Ontbijt', 'Zo nodig (dosering null in overzicht)'],
+  ['MED-16', 'Actief', 'Diclofinac', '50 mg', '1 stuk', 'Ontbijt + Specifiek tijdstip', ''],
+  ['MED-17', 'Actief', 'Paracetemol', '500 mg', '2 stuk', 'Ontbijt + Specifiek tijdstip', ''],
+  ['MED-18', 'Actief', 'Eliquise', '2,5 mg', '1 stuk', 'Ontbijt + Avondeten', '']
+];
+
 function doGet(e) {
-  return handleApiRequest('getInitialData', {});
+  initSheets();
+  const action = e && e.parameter ? e.parameter.action : '';
+  if (action) {
+    return handleApiAction_(action, e.parameter);
+  }
+  return HtmlService.createHtmlOutputFromFile('index')
+    .setTitle('L. Wagt — Agenda, Vocht, Vervoer, Voeding, Dialyse & Medicatie')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
 function doPost(e) {
+  initSheets();
   try {
     const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
     const body = JSON.parse(raw);
-    const action = body.action || 'getInitialData';
-    const data = body.payload || {};
-    return handleApiRequest(action, data);
+    const action = body.action || '';
+    const payload = body.payload || {};
+    return handleApiAction_(action, payload);
   } catch (err) {
-    return jsonResponse({ ok: false, error: err.message || String(err) });
+    return jsonResponse_({ ok: false, error: err && err.message ? err.message : String(err) });
   }
 }
 
-function handleApiRequest(action, payload) {
+function handleApiAction_(action, payload) {
   try {
-    ensureSheetsExist();
-    let result;
+    let data = null;
+    if (action === 'getInitialData') data = getInitialData();
+    else if (action === 'slaAfspraakOp') data = slaAfspraakOp(payload);
+    else if (action === 'bewerkAfspraakReeks') data = bewerkAfspraakReeks(payload);
+    else if (action === 'verwijderAfspraakReeks') data = verwijderAfspraakReeks(payload);
+    else if (action === 'slaVochtOp') data = slaVochtOp(payload);
+    else if (action === 'verwijderVocht') data = verwijderVocht(payload && payload.id);
+    else if (action === 'slaRitOp') data = slaRitOp(payload);
+    else if (action === 'bewerkRit') data = bewerkRit(payload);
+    else if (action === 'verwijderRit') data = verwijderRit(payload && payload.id);
+    else if (action === 'slaVoedingOp') data = slaVoedingOp(payload);
+    else if (action === 'bewerkVoeding') data = bewerkVoeding(payload);
+    else if (action === 'verwijderVoeding') data = verwijderVoeding(payload && payload.id);
+    else if (action === 'slaDialyseOp') data = slaDialyseOp(payload);
+    else if (action === 'bewerkDialyse') data = bewerkDialyse(payload);
+    else if (action === 'verwijderDialyse') data = verwijderDialyse(payload && payload.id);
+    else if (action === 'slaBloeddrukOp') data = slaBloeddrukOp(payload);
+    else if (action === 'bewerkBloeddruk') data = bewerkBloeddruk(payload);
+    else if (action === 'verwijderBloeddruk') data = verwijderBloeddruk(payload && payload.id);
+    else if (action === 'slaMedicatieInnameOp') data = slaMedicatieInnameOp(payload);
+    else if (action === 'verwijderMedicatieInname') data = verwijderMedicatieInname(payload && payload.id);
+    else if (action === 'slaMedicijnOp') data = slaMedicijnOp(payload);
+    else if (action === 'bewerkMedicijn') data = bewerkMedicijn(payload);
+    else throw new Error('Onbekende actie: ' + action);
 
-    switch (action) {
-      case 'getInitialData':
-        result = getInitialData();
-        break;
-      case 'slaAfspraakOp':
-        result = slaAfspraakOp(payload);
-        break;
-      case 'bewerkAfspraakReeks':
-        result = bewerkAfspraakReeks(payload);
-        break;
-      case 'verwijderAfspraakReeks':
-        result = verwijderAfspraakReeks(payload);
-        break;
-      case 'slaVochtOp':
-        result = slaVochtOp(payload);
-        break;
-      case 'verwijderVocht':
-        result = verwijderVocht(payload.id);
-        break;
-      case 'slaVoedingOp':
-        result = slaVoedingOp(payload);
-        break;
-      case 'bewerkVoeding':
-        result = bewerkVoeding(payload);
-        break;
-      case 'verwijderVoeding':
-        result = verwijderVoeding(payload.id);
-        break;
-      case 'slaDialyseOp':
-        result = slaDialyseOp(payload);
-        break;
-      case 'bewerkDialyse':
-        result = bewerkDialyse(payload);
-        break;
-      case 'verwijderDialyse':
-        result = verwijderDialyse(payload.id);
-        break;
-      case 'verwijderDialyseReeks':
-        result = verwijderDialyseReeks(payload.serieId);
-        break;
-      case 'slaBloeddrukOp':
-        result = slaBloeddrukOp(payload);
-        break;
-      case 'bewerkBloeddruk':
-        result = bewerkBloeddruk(payload);
-        break;
-      case 'verwijderBloeddruk':
-        result = verwijderBloeddruk(payload.id);
-        break;
-      case 'slaRitOp':
-        result = slaRitOp(payload);
-        break;
-      case 'verwijderRit':
-        result = verwijderRit(payload.id);
-        break;
-      case 'bewerkRit':
-        result = bewerkRit(payload);
-        break;
-      case 'verwijderRitReeks':
-        result = verwijderRitReeks(payload);
-        break;
-      default:
-        throw new Error('Onbekende actie: ' + action);
-    }
-
-    return jsonResponse({ ok: true, data: result });
+    return jsonResponse_({ ok: true, data: data });
   } catch (err) {
-    return jsonResponse({ ok: false, error: err.message || String(err) });
+    return jsonResponse_({ ok: false, error: err && err.message ? err.message : String(err) });
   }
 }
 
-function jsonResponse(obj) {
-  return ContentService
-    .createTextOutput(JSON.stringify(obj))
+function jsonResponse_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-function getTargetSpreadsheet() {
-  const active = SpreadsheetApp.getActiveSpreadsheet();
-  if (active) return active;
-  const props = PropertiesService.getScriptProperties();
-  const savedId = props.getProperty('SPREADSHEET_ID');
-  if (savedId) return SpreadsheetApp.openById(savedId);
-  throw new Error('Geen actieve Google Sheet gekoppeld.');
-}
-
-function ensureSheetsExist() {
-  const ss = getTargetSpreadsheet();
-
-  let agendaSheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
-  if (!agendaSheet) {
-    agendaSheet = ss.insertSheet(SHEET_NAMES.AGENDA);
-    agendaSheet.appendRow([
-      'id', 'serieId', 'datum', 'startTijd', 'eindTijd',
-      'heleDag', 'titel', 'categorie', 'herhaling', 'notitie', 'aangemaaktOp'
+function initSheets() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  ensureSheet_(ss, TABBLADEN.AGENDA, [
+    'ID', 'Datum', 'StartTijd', 'EindTijd', 'HeleDag', 'Titel', 'Categorie', 'Herhaling', 'SerieID', 'Notitie'
+  ]);
+  ensureSheet_(ss, TABBLADEN.VOCHT, [
+    'ID', 'Datum', 'Tijd', 'Drankje', 'HoeveelheidMl'
+  ]);
+  ensureSheet_(ss, TABBLADEN.VERVOER, [
+    'ID', 'Datum', 'Bedrijf', 'Vervoerder', 'Route', 'AfspraakTijd', 'StartTijd', 'StopTijd', 'Kenteken', 'Tussenstops', 'Herhaling', 'EindDatumHerhaling', 'SerieID'
+  ]);
+  const optSheet = ensureSheet_(ss, TABBLADEN.VERVOER_OPTIES, [
+    'Type', 'Waarde'
+  ]);
+  if (optSheet.getLastRow() < 2) {
+    optSheet.getRange(2, 1, 10, 2).setValues([
+      ['Vervoerstype', 'Prive'],
+      ['Vervoerstype', 'Comtax'],
+      ['Vervoerstype', 'Bluecab'],
+      ['Vervoerder', 'Luuk'],
+      ['Vervoerder', 'Jenny'],
+      ['Vervoerder', 'Taxi Chauffeur'],
+      ['Route', 'Stadskanaal -> Emmen'],
+      ['Route', 'Emmen -> Stadskanaal'],
+      ['Route', 'Stadskanaal -> Ziekenhuis'],
+      ['Route', 'Ziekenhuis -> Stadskanaal']
     ]);
   }
-
-  let vochtSheet = ss.getSheetByName(SHEET_NAMES.VOCHT);
-  if (!vochtSheet) {
-    vochtSheet = ss.insertSheet(SHEET_NAMES.VOCHT);
-    vochtSheet.appendRow(['id', 'datum', 'tijd', 'drankje', 'hoeveelheidMl', 'aangemaaktOp']);
-  }
-
-  let voedingSheet = ss.getSheetByName(SHEET_NAMES.VOEDING);
-  const voedingKoppen = [
-    'id', 'datum', 'tijd', 'maaltijd',
-    'item1', 'waarde1', 'item2', 'waarde2', 'item3', 'waarde3', 'item4', 'waarde4',
-    'totaalWaarde', 'notitie', 'aangemaaktOp'
-  ];
-  if (!voedingSheet) {
-    voedingSheet = ss.insertSheet(SHEET_NAMES.VOEDING);
-    voedingSheet.appendRow(voedingKoppen);
-  } else {
-    const lastCol = voedingSheet.getLastColumn();
-    if (lastCol === 0) {
-      voedingSheet.appendRow(voedingKoppen);
-    } else {
-      const huidige = voedingSheet.getRange(1, 1, 1, lastCol).getValues()[0].map(v => String(v || '').trim());
-      voedingKoppen.forEach(k => {
-        if (huidige.indexOf(k) === -1) {
-          const nc = voedingSheet.getLastColumn() + 1;
-          voedingSheet.getRange(1, nc).setValue(k);
-          huidige.push(k);
-        }
-      });
-    }
-  }
-
-  let voedingOptiesSheet = ss.getSheetByName(SHEET_NAMES.VOEDING_OPTIES);
-  if (!voedingOptiesSheet) {
-    voedingOptiesSheet = ss.insertSheet(SHEET_NAMES.VOEDING_OPTIES);
-    voedingOptiesSheet.appendRow(['maaltijd', 'item', 'waarde']);
-    const defaults = [
-      ['Ontbijt', 'Boterhammen', 2],
-      ['Ontbijt', 'Kaas', 30],
-      ['Ontbijt', 'Beschuit', 2],
-      ['Ontbijt', 'Jam', 20],
-      ['Lunch', 'Boterhammen', 2],
-      ['Lunch', 'Kipfilet', 35],
-      ['Lunch', 'Kop soep', 150],
-      ['Dinner', 'Aardappelen', 150],
-      ['Dinner', 'Groente', 150],
-      ['Dinner', 'Vlees', 100],
-      ['Dinner', 'Pasta / Rijst', 150],
-      ['Tussendoortje', 'Fruit', 1],
-      ['Tussendoortje', 'Kwark / Yoghurt', 150],
-      ['Tussendoortje', 'Koekje / Crackers', 2]
-    ];
-    defaults.forEach(r => voedingOptiesSheet.appendRow(r));
-  }
-
-  let vervoerSheet = ss.getSheetByName(SHEET_NAMES.VERVOER);
-  const gewensteKoppen = [
-    'id', 'serieId', 'datum', 'bedrijf', 'vervoerder', 'vanNaar',
-    'afspraakTijd', 'startTijd', 'stopTijd', 'tussenstops', 'kenteken',
-    'herhaling', 'eindDatumHerhaling', 'aangemaaktOp'
-  ];
-  if (!vervoerSheet) {
-    vervoerSheet = ss.insertSheet(SHEET_NAMES.VERVOER);
-    vervoerSheet.appendRow(gewensteKoppen);
-  } else {
-    const lastCol = vervoerSheet.getLastColumn();
-    if (lastCol === 0) {
-      vervoerSheet.appendRow(gewensteKoppen);
-    } else {
-      const huidigeKoppen = vervoerSheet.getRange(1, 1, 1, lastCol).getValues()[0].map(v => String(v || '').trim());
-      gewensteKoppen.forEach(kop => {
-        if (huidigeKoppen.indexOf(kop) === -1) {
-          const nieuweCol = vervoerSheet.getLastColumn() + 1;
-          vervoerSheet.getRange(1, nieuweCol).setValue(kop);
-          huidigeKoppen.push(kop);
-        }
-      });
-    }
-  }
-
-  let optiesSheet = ss.getSheetByName(SHEET_NAMES.VERVOER_OPTIES);
-  if (!optiesSheet) {
-    optiesSheet = ss.insertSheet(SHEET_NAMES.VERVOER_OPTIES);
-    optiesSheet.appendRow(['type', 'waarde']);
-    const defaults = [
-      ['vervoerstype', 'Prive'],
-      ['vervoerstype', 'Comtax'],
-      ['vervoerstype', 'Bluecab'],
-      ['vervoerder', 'Luuk'],
-      ['vervoerder', 'Jenny'],
-      ['vervoerder', 'Taxi Chauffeur'],
-      ['route', 'Stadskanaal -> Emmen'],
-      ['route', 'Emmen -> Stadskanaal'],
-      ['route', 'Stadskanaal -> Ziekenhuis'],
-      ['route', 'Ziekenhuis -> Stadskanaal']
-    ];
-    defaults.forEach(row => optiesSheet.appendRow(row));
-  }
-
-  let dialyseSheet = ss.getSheetByName(SHEET_NAMES.DIALYSE);
-  const dialyseKoppen = [
-    'id', 'serieId', 'status', 'herhaling', 'datum',
-    'afspraakDatumTijd', 'startDatumTijd', 'stopDatumTijd', 'duurUurMin',
-    'preGewichtKg', 'droogGewichtKg', 'postGewichtKg', 'ufAdviesL',
-    'ufIngesteldL', 'ufWerkelijkL', 'geschatGewichtKg',
-    'kant', 'bed', 'machine', 'verpleging',
-    'fragmin2500', 'fragmin5000', 'shuntflowMlMin',
-    'epo', 'venofer', 'shuntflowMeting', 'verslag', 'aangemaaktOp'
-  ];
-  if (!dialyseSheet) {
-    dialyseSheet = ss.insertSheet(SHEET_NAMES.DIALYSE);
-    dialyseSheet.appendRow(dialyseKoppen);
-  }
-
-  let verplegingSheet = ss.getSheetByName(SHEET_NAMES.VERPLEGING);
-  if (!verplegingSheet) {
-    verplegingSheet = ss.insertSheet(SHEET_NAMES.VERPLEGING);
-    verplegingSheet.appendRow(['naam']);
-  }
-
-  let bloeddrukSheet = ss.getSheetByName(SHEET_NAMES.BLOEDDRUK);
-  if (!bloeddrukSheet) {
-    bloeddrukSheet = ss.insertSheet(SHEET_NAMES.BLOEDDRUK);
-    bloeddrukSheet.appendRow([
-      'id', 'datum', 'tijd', 'moment', 'systolisch', 'diastolisch', 'pols', 'notitie', 'aangemaaktOp'
+  const voedingSheet = ensureSheet_(ss, TABBLADEN.VOEDING, [
+    'ID', 'Datum', 'Tijd', 'Maaltijd', 'Item1', 'Waarde1', 'Item2', 'Waarde2', 'Item3', 'Waarde3', 'Item4', 'Waarde4', 'TotaalWaarde', 'Notitie'
+  ]);
+  const vOptSheet = ensureSheet_(ss, TABBLADEN.VOEDING_OPTIES, [
+    'Maaltijd', 'Item', 'LaatsteWaarde'
+  ]);
+  if (vOptSheet.getLastRow() < 2) {
+    vOptSheet.getRange(2, 1, 6, 3).setValues([
+      ['Ontbijt', 'Brood met kaas', 1],
+      ['Ontbijt', 'Beschuit', 1],
+      ['Lunch', 'Tosti ham/kaas', 1],
+      ['Dinner', 'Aardappelen, groente & vlees', 1],
+      ['Tussendoortje', 'Appel', 1],
+      ['Tussendoortje', 'Yoghurt / Kwark', 1]
     ]);
   }
+  ensureSheet_(ss, TABBLADEN.DIALYSE, [
+    'ID', 'Datum', 'Status', 'DagNacht', 'AfspraakDatumTijd', 'StartDatumTijd', 'StopDatumTijd', 'DuurUurMin',
+    'PreGewichtKg', 'DroogGewichtKg', 'PostGewichtKg', 'UfAdviesL', 'UfIngesteldL', 'UfWerkelijkL', 'GeschatGewichtKg',
+    'Kant', 'Bed', 'Machine', 'Verpleging', 'Fragmin2500', 'Fragmin5000', 'ShuntflowMlMin', 'Epo', 'Venofer', 'ShuntflowMeting', 'Verslag', 'Herhaling', 'SerieID'
+  ]);
+  ensureSheet_(ss, TABBLADEN.VERPLEGING_OPTIES, [
+    'Naam'
+  ]);
+  ensureSheet_(ss, TABBLADEN.BLOEDDRUK, [
+    'ID', 'Datum', 'Tijd', 'Moment', 'Systolisch', 'Diastolisch', 'Pols', 'Notitie'
+  ]);
 
-  let instSheet = ss.getSheetByName(SHEET_NAMES.INSTELLINGEN);
-  if (!instSheet) {
-    instSheet = ss.insertSheet(SHEET_NAMES.INSTELLINGEN);
-    instSheet.appendRow(['sleutel', 'waarde']);
-    instSheet.appendRow(['daglimietVochtMl', 1000]);
-    instSheet.appendRow(['droogGewichtKg', 118.0]);
+  const medSheet = ensureSheet_(ss, TABBLADEN.MEDICIJNEN, [
+    'ID', 'Status', 'Medicijn', 'Sterkte', 'Inname', 'Blokken', 'Opmerkingen'
+  ]);
+  if (medSheet.getLastRow() < 2) {
+    medSheet.getRange(2, 1, STANDAARD_MEDICATIE.length, 7).setValues(STANDAARD_MEDICATIE);
+  }
+  ensureSheet_(ss, TABBLADEN.MEDICATIE_INNAME, [
+    'ID', 'Datum', 'Tijd', 'Blok', 'MedicijnID', 'Medicijn', 'Sterkte', 'Inname'
+  ]);
+
+  const instSheet = ensureSheet_(ss, TABBLADEN.INSTELLINGEN, ['Sleutel', 'Waarde']);
+  if (instSheet.getLastRow() < 2) {
+    instSheet.getRange(2, 1, 2, 2).setValues([
+      ['DaglimietVochtMl', 1000],
+      ['DroogGewichtKg', 118.0]
+    ]);
   }
 }
 
-function leerVervoerOptie(ss, type, waarde) {
-  const clean = String(waarde || '').trim();
-  if (!clean) return;
-  const sheet = ss.getSheetByName(SHEET_NAMES.VERVOER_OPTIES);
-  const rows = sheet.getDataRange().getValues();
-  for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][0]).trim() === type && String(rows[i][1]).trim().toLowerCase() === clean.toLowerCase()) {
-      return;
+function ensureSheet_(ss, name, headers) {
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+  } else {
+    const maxCols = sheet.getMaxColumns();
+    if (maxCols < headers.length) {
+      sheet.insertColumnsAfter(maxCols, headers.length - maxCols);
+    }
+    const existingHeaders = sheet.getRange(1, 1, 1, headers.length).getValues()[0];
+    let needsHeaderFix = false;
+    for (let i = 0; i < headers.length; i++) {
+      if (String(existingHeaders[i] || '').trim() !== headers[i]) {
+        needsHeaderFix = true;
+        break;
+      }
+    }
+    if (needsHeaderFix) {
+      sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
+      sheet.setFrozenRows(1);
     }
   }
-  sheet.appendRow([type, clean]);
+  return sheet;
 }
 
 function getInitialData() {
-  ensureSheetsExist();
-  const ss = getTargetSpreadsheet();
-  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
+  initSheets();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tz = ss.getSpreadsheetTimeZone() || 'Europe/Amsterdam';
 
-  const agendaValues = ss.getSheetByName(SHEET_NAMES.AGENDA).getDataRange().getValues();
-  const afspraken = [];
-  for (let i = 1; i < agendaValues.length; i++) {
-    const r = agendaValues[i];
-    if (!r[0]) continue;
-    afspraken.push({
+  const agendaSheet = ss.getSheetByName(TABBLADEN.AGENDA);
+  const agendaRows = agendaSheet.getLastRow() > 1
+    ? agendaSheet.getRange(2, 1, agendaSheet.getLastRow() - 1, 10).getValues()
+    : [];
+
+  const afspraken = agendaRows
+    .filter(r => r[1])
+    .map(r => ({
       id: String(r[0]),
-      serieId: String(r[1] || ''),
-      datum: formatDateStr(r[2], tz),
-      startTijd: formatTimeStr(r[3], tz),
-      eindTijd: formatTimeStr(r[4], tz),
-      heleDag: Boolean(r[5]),
-      titel: String(r[6] || ''),
-      categorie: String(r[7] || 'Agenda / Algemeen'),
-      herhaling: String(r[8] || 'Geen'),
+      datum: formatDateIso_(r[1], tz),
+      startTijd: formatTimeStr_(r[2], tz),
+      eindTijd: formatTimeStr_(r[3], tz),
+      heleDag: r[4] === true || String(r[4]).toUpperCase() === 'TRUE' || String(r[4]).toLowerCase() === 'ja',
+      titel: String(r[5] || ''),
+      categorie: String(r[6] || 'Agenda / Algemeen'),
+      herhaling: String(r[7] || 'Geen'),
+      serieId: String(r[8] || ''),
       notitie: String(r[9] || '')
-    });
-  }
+    }));
 
-  const vochtValues = ss.getSheetByName(SHEET_NAMES.VOCHT).getDataRange().getValues();
-  const vochtEntries = [];
-  for (let i = 1; i < vochtValues.length; i++) {
-    const r = vochtValues[i];
-    if (!r[0]) continue;
-    vochtEntries.push({
+  const vochtSheet = ss.getSheetByName(TABBLADEN.VOCHT);
+  const vochtRows = vochtSheet.getLastRow() > 1
+    ? vochtSheet.getRange(2, 1, vochtSheet.getLastRow() - 1, 5).getValues()
+    : [];
+
+  const vochtEntries = vochtRows
+    .filter(r => r[1])
+    .map(r => ({
       id: String(r[0]),
-      datum: formatDateStr(r[1], tz),
-      tijd: formatTimeStr(r[2], tz),
+      datum: formatDateIso_(r[1], tz),
+      tijd: formatTimeStr_(r[2], tz),
       drankje: String(r[3] || ''),
       hoeveelheidMl: Number(r[4] || 0)
-    });
-  }
+    }));
 
-  const vervoerSheet = ss.getSheetByName(SHEET_NAMES.VERVOER);
-  const vervoerValues = vervoerSheet.getDataRange().getValues();
-  const vHeaders = vervoerValues[0].map(String);
-  const idxSerie = vHeaders.indexOf('serieId');
-  const idxDatum = vHeaders.indexOf('datum');
-  const idxBedrijf = vHeaders.indexOf('bedrijf');
-  const idxVervoerder = vHeaders.indexOf('vervoerder');
-  const idxVanNaar = vHeaders.indexOf('vanNaar');
-  const idxAfspraakTijd = vHeaders.indexOf('afspraakTijd');
-  const idxStartTijd = vHeaders.indexOf('startTijd');
-  const idxStopTijd = vHeaders.indexOf('stopTijd');
-  const idxTussenstops = vHeaders.indexOf('tussenstops');
-  const idxKenteken = vHeaders.indexOf('kenteken');
-  const idxHerhaling = vHeaders.indexOf('herhaling');
-  const idxEindDatum = vHeaders.indexOf('eindDatumHerhaling');
+  const vervoerSheet = ss.getSheetByName(TABBLADEN.VERVOER);
+  const vervoerRows = vervoerSheet.getLastRow() > 1
+    ? vervoerSheet.getRange(2, 1, vervoerSheet.getLastRow() - 1, 13).getValues()
+    : [];
 
-  const ritten = [];
-  for (let i = 1; i < vervoerValues.length; i++) {
-    const r = vervoerValues[i];
-    if (!r[0]) continue;
-    ritten.push({
+  const ritten = vervoerRows
+    .filter(r => r[1])
+    .map(r => ({
       id: String(r[0]),
-      serieId: idxSerie >= 0 ? String(r[idxSerie] || '') : '',
-      datum: formatDateStr(idxDatum >= 0 ? r[idxDatum] : r[1], tz),
-      bedrijf: String((idxBedrijf >= 0 ? r[idxBedrijf] : r[2]) || ''),
-      vervoerder: String((idxVervoerder >= 0 ? r[idxVervoerder] : r[3]) || ''),
-      vanNaar: String((idxVanNaar >= 0 ? r[idxVanNaar] : r[4]) || ''),
-      afspraakTijd: formatTimeStr(idxAfspraakTijd >= 0 ? r[idxAfspraakTijd] : '', tz),
-      startTijd: formatTimeStr(idxStartTijd >= 0 ? r[idxStartTijd] : r[5], tz),
-      stopTijd: formatTimeStr(idxStopTijd >= 0 ? r[idxStopTijd] : r[7], tz),
-      tussenstops: String((idxTussenstops >= 0 ? r[idxTussenstops] : r[6]) || ''),
-      kenteken: String((idxKenteken >= 0 ? r[idxKenteken] : r[8]) || ''),
-      herhaling: idxHerhaling >= 0 ? String(r[idxHerhaling] || 'Geen') : 'Geen',
-      eindDatumHerhaling: idxEindDatum >= 0 ? formatDateStr(r[idxEindDatum], tz) : ''
-    });
-  }
+      datum: formatDateIso_(r[1], tz),
+      bedrijf: String(r[2] || ''),
+      vervoerder: String(r[3] || ''),
+      route: String(r[4] || ''),
+      afspraakTijd: formatTimeStr_(r[5], tz),
+      startTijd: formatTimeStr_(r[6], tz),
+      stopTijd: formatTimeStr_(r[7], tz),
+      kenteken: String(r[8] || ''),
+      tussenstops: String(r[9] || ''),
+      herhaling: String(r[10] || 'Geen'),
+      eindDatumHerhaling: formatDateIso_(r[11], tz),
+      serieId: String(r[12] || '')
+    }));
 
-  const optValues = ss.getSheetByName(SHEET_NAMES.VERVOER_OPTIES).getDataRange().getValues();
-  const sets = {
-    vervoerstype: new Set(['Prive', 'Comtax', 'Bluecab']),
-    vervoerder: new Set(['Luuk', 'Jenny', 'Taxi Chauffeur']),
-    route: new Set([
-      'Stadskanaal -> Emmen',
-      'Emmen -> Stadskanaal',
-      'Stadskanaal -> Ziekenhuis',
-      'Ziekenhuis -> Stadskanaal'
-    ])
-  };
+  const optSheet = ss.getSheetByName(TABBLADEN.VERVOER_OPTIES);
+  const optRows = optSheet.getLastRow() > 1
+    ? optSheet.getRange(2, 1, optSheet.getLastRow() - 1, 2).getValues()
+    : [];
 
-  for (let i = 1; i < optValues.length; i++) {
-    const t = String(optValues[i][0] || '').trim();
-    const w = String(optValues[i][1] || '').trim();
-    if (sets[t] && w) sets[t].add(w);
-  }
-  ritten.forEach(rit => {
-    if (rit.bedrijf) sets.vervoerstype.add(rit.bedrijf);
-    if (rit.vervoerder) sets.vervoerder.add(rit.vervoerder);
-    if (rit.vanNaar) sets.route.add(rit.vanNaar);
+  const vervoerstypen = [];
+  const vervoerders = [];
+  const routes = [];
+  optRows.forEach(r => {
+    const t = String(r[0] || '').trim();
+    const w = String(r[1] || '').trim();
+    if (!w) return;
+    if (t === 'Vervoerstype' && vervoerstypen.indexOf(w) === -1) vervoerstypen.push(w);
+    if (t === 'Vervoerder' && vervoerders.indexOf(w) === -1) vervoerders.push(w);
+    if (t === 'Route' && routes.indexOf(w) === -1) routes.push(w);
   });
 
-  let daglimietVochtMl = 1000;
-  const instValues = ss.getSheetByName(SHEET_NAMES.INSTELLINGEN).getDataRange().getValues();
-  for (let i = 1; i < instValues.length; i++) {
-    if (String(instValues[i][0]) === 'daglimietVochtMl' && Number(instValues[i][1]) > 0) {
-      daglimietVochtMl = Number(instValues[i][1]);
-    }
-  }
+  const voedingSheet = ss.getSheetByName(TABBLADEN.VOEDING);
+  const voedingRows = voedingSheet.getLastRow() > 1
+    ? voedingSheet.getRange(2, 1, voedingSheet.getLastRow() - 1, 14).getValues()
+    : [];
 
-  const voedingSheet = ss.getSheetByName(SHEET_NAMES.VOEDING);
-  const voedingValues = voedingSheet.getDataRange().getValues();
-  const vdHeaders = voedingValues.length ? voedingValues[0].map(v => String(v || '').trim()) : [];
-  const colIdx = (name, fallback) => {
-    const idx = vdHeaders.indexOf(name);
-    return idx >= 0 ? idx : fallback;
-  };
+  const voedingEntries = voedingRows
+    .filter(r => r[1])
+    .map(r => {
+      const items = [
+        { item: String(r[4] || ''), waarde: r[5] === '' ? '' : Number(r[5]) },
+        { item: String(r[6] || ''), waarde: r[7] === '' ? '' : Number(r[7]) },
+        { item: String(r[8] || ''), waarde: r[9] === '' ? '' : Number(r[9]) },
+        { item: String(r[10] || ''), waarde: r[11] === '' ? '' : Number(r[11]) }
+      ];
+      return {
+        id: String(r[0]),
+        datum: formatDateIso_(r[1], tz),
+        tijd: formatTimeStr_(r[2], tz),
+        maaltijd: String(r[3] || 'Ontbijt'),
+        items: items,
+        totaalWaarde: Number(r[12] || 0),
+        notitie: String(r[13] || '')
+      };
+    });
 
-  const iDatum = colIdx('datum', 1);
-  const iTijd = colIdx('tijd', 2);
-  const iMaaltijd = colIdx('maaltijd', 3);
-  const iItem1 = colIdx('item1', 4);
-  const iWaarde1 = colIdx('waarde1', 5);
-  const iItem2 = colIdx('item2', 6);
-  const iWaarde2 = colIdx('waarde2', 7);
-  const iItem3 = colIdx('item3', 8);
-  const iWaarde3 = colIdx('waarde3', 9);
-  const iItem4 = colIdx('item4', 10);
-  const iWaarde4 = colIdx('waarde4', 11);
-  const iTotaal = colIdx('totaalWaarde', 12);
-  const iNotitie = colIdx('notitie', 13);
+  const vOptSheet = ss.getSheetByName(TABBLADEN.VOEDING_OPTIES);
+  const vOptRows = vOptSheet.getLastRow() > 1
+    ? vOptSheet.getRange(2, 1, vOptSheet.getLastRow() - 1, 3).getValues()
+    : [];
 
-  const voedingEntries = [];
-  for (let i = 1; i < voedingValues.length; i++) {
-    const r = voedingValues[i];
-    if (!r[0]) continue;
-    const items = [
-      { item: String(r[iItem1] || '').trim(), waarde: r[iWaarde1] === '' || r[iWaarde1] === undefined ? '' : Number(r[iWaarde1] || 0) },
-      { item: String(r[iItem2] || '').trim(), waarde: r[iWaarde2] === '' || r[iWaarde2] === undefined ? '' : Number(r[iWaarde2] || 0) },
-      { item: String(r[iItem3] || '').trim(), waarde: r[iWaarde3] === '' || r[iWaarde3] === undefined ? '' : Number(r[iWaarde3] || 0) },
-      { item: String(r[iItem4] || '').trim(), waarde: r[iWaarde4] === '' || r[iWaarde4] === undefined ? '' : Number(r[iWaarde4] || 0) }
-    ];
-    const berekendTotaal = items.reduce((acc, it) => acc + (it.waarde === '' ? 0 : Number(it.waarde || 0)), 0);
-    const totaalWaarde = (r[iTotaal] !== '' && r[iTotaal] !== undefined) ? Number(r[iTotaal] || 0) : berekendTotaal;
+  const voedingOpties = vOptRows
+    .filter(r => String(r[1] || '').trim() !== '')
+    .map(r => ({
+      maaltijd: String(r[0] || 'Ontbijt').trim(),
+      item: String(r[1] || '').trim(),
+      waarde: r[2] === '' ? 1 : Number(r[2])
+    }));
 
-    voedingEntries.push({
+  const dialyseSheet = ss.getSheetByName(TABBLADEN.DIALYSE);
+  const dialyseRows = dialyseSheet.getLastRow() > 1
+    ? dialyseSheet.getRange(2, 1, dialyseSheet.getLastRow() - 1, 28).getValues()
+    : [];
+
+  const dialyseSessies = dialyseRows
+    .filter(r => r[1])
+    .map(r => ({
       id: String(r[0]),
-      datum: formatDateStr(r[iDatum], tz),
-      tijd: formatTimeStr(r[iTijd], tz),
-      maaltijd: String(r[iMaaltijd] || 'Ontbijt'),
-      items: items,
-      totaalWaarde: totaalWaarde,
-      notitie: String(r[iNotitie] || '')
-    });
-  }
+      datum: formatDateIso_(r[1], tz),
+      status: String(r[2] || 'Open'),
+      dagNacht: String(r[3] || 'Dag'),
+      afspraakDatumTijd: formatDateTimeStr_(r[4], tz),
+      startDatumTijd: formatDateTimeStr_(r[5], tz),
+      stopDatumTijd: formatDateTimeStr_(r[6], tz),
+      duurUurMin: String(r[7] || '00:00'),
+      preGewichtKg: r[8] === '' ? '' : Number(r[8]),
+      droogGewichtKg: r[9] === '' ? '' : Number(r[9]),
+      postGewichtKg: r[10] === '' ? '' : Number(r[10]),
+      ufAdviesL: r[11] === '' ? '' : Number(r[11]),
+      ufIngesteldL: r[12] === '' ? '' : Number(r[12]),
+      ufWerkelijkL: r[13] === '' ? '' : Number(r[13]),
+      geschatGewichtKg: r[14] === '' ? '' : Number(r[14]),
+      kant: String(r[15] || ''),
+      bed: String(r[16] || ''),
+      machine: String(r[17] || ''),
+      verpleging: String(r[18] || ''),
+      fragmin2500: Number(r[19] || 0),
+      fragmin5000: Number(r[20] || 0),
+      shuntflowMlMin: r[21] === '' ? '' : Number(r[21]),
+      epo: r[22] === true || String(r[22]).toUpperCase() === 'TRUE' || String(r[22]).toLowerCase() === 'ja',
+      venofer: r[23] === true || String(r[23]).toUpperCase() === 'TRUE' || String(r[23]).toLowerCase() === 'ja',
+      shuntflowMeting: r[24] === true || String(r[24]).toUpperCase() === 'TRUE' || String(r[24]).toLowerCase() === 'ja',
+      verslag: String(r[25] || ''),
+      herhaling: String(r[26] || 'Geen'),
+      serieId: String(r[27] || '')
+    }));
 
-  const vOptValues = ss.getSheetByName(SHEET_NAMES.VOEDING_OPTIES).getDataRange().getValues();
-  const optMap = new Map();
+  const verplSheet = ss.getSheetByName(TABBLADEN.VERPLEGING_OPTIES);
+  const verplRows = verplSheet.getLastRow() > 1
+    ? verplSheet.getRange(2, 1, verplSheet.getLastRow() - 1, 1).getValues()
+    : [];
+  const verplegingOpties = verplRows.map(r => String(r[0] || '').trim()).filter(Boolean);
 
-  const voegOptieToe = (maaltijd, item, waarde) => {
-    const cleanItem = String(item || '').trim();
-    if (!cleanItem) return;
-    const key = cleanItem.toLowerCase();
-    const numVal = (waarde === '' || waarde === undefined) ? 0 : Number(waarde || 0);
-    if (!optMap.has(key)) {
-      optMap.set(key, {
-        maaltijd: String(maaltijd || 'Ontbijt').trim(),
-        item: cleanItem,
-        waarde: numVal
-      });
-    } else if (numVal > 0) {
-      optMap.get(key).waarde = numVal;
-    }
-  };
-
-  for (let i = 1; i < vOptValues.length; i++) {
-    const r = vOptValues[i];
-    voegOptieToe(r[0], r[1], r[2]);
-  }
-  voedingEntries.forEach(entry => {
-    (entry.items || []).forEach(it => {
-      voegOptieToe(entry.maaltijd, it.item, it.waarde);
-    });
-  });
-
-  const voedingOpties = Array.from(optMap.values());
-
-  const instRows = ss.getSheetByName(SHEET_NAMES.INSTELLINGEN).getDataRange().getValues();
-  let droogGewichtKg = 118.0;
-  for (let i = 1; i < instRows.length; i++) {
-    if (String(instRows[i][0]).trim() === 'droogGewichtKg') {
-      const parsed = Number(instRows[i][1]);
-      if (!isNaN(parsed) && parsed > 0) droogGewichtKg = parsed;
-    }
-  }
-
-  const dSheet = ss.getSheetByName(SHEET_NAMES.DIALYSE);
-  const dValues = dSheet.getDataRange().getValues();
-  const dHeaders = dValues.length ? dValues[0].map(v => String(v || '').trim()) : [];
-  const dCol = (name, fallback) => {
-    const idx = dHeaders.indexOf(name);
-    return idx >= 0 ? idx : fallback;
-  };
-  const dialyseSessies = [];
-  const verplegingSet = new Set();
-
-  for (let i = 1; i < dValues.length; i++) {
-    const r = dValues[i];
-    if (!r[0]) continue;
-    const vNaam = String(r[dCol('verpleging', 19)] || '').trim();
-    if (vNaam) verplegingSet.add(vNaam);
-    dialyseSessies.push({
-      id: String(r[dCol('id', 0)]),
-      serieId: String(r[dCol('serieId', 1)] || ''),
-      status: String(r[dCol('status', 2)] || 'Open'),
-      herhaling: String(r[dCol('herhaling', 3)] || 'Geen'),
-      datum: formatDateStr(r[dCol('datum', 4)], tz),
-      afspraakDatumTijd: String(r[dCol('afspraakDatumTijd', 5)] || ''),
-      startDatumTijd: String(r[dCol('startDatumTijd', 6)] || ''),
-      stopDatumTijd: String(r[dCol('stopDatumTijd', 7)] || ''),
-      duurUurMin: String(r[dCol('duurUurMin', 8)] || '00:00'),
-      preGewichtKg: r[dCol('preGewichtKg', 9)] === '' ? '' : Number(r[dCol('preGewichtKg', 9)] || 0),
-      droogGewichtKg: r[dCol('droogGewichtKg', 10)] === '' ? droogGewichtKg : Number(r[dCol('droogGewichtKg', 10)] || droogGewichtKg),
-      postGewichtKg: r[dCol('postGewichtKg', 11)] === '' ? '' : Number(r[dCol('postGewichtKg', 11)] || 0),
-      ufAdviesL: r[dCol('ufAdviesL', 12)] === '' ? '' : Number(r[dCol('ufAdviesL', 12)] || 0),
-      ufIngesteldL: r[dCol('ufIngesteldL', 13)] === '' ? '' : Number(r[dCol('ufIngesteldL', 13)] || 0),
-      ufWerkelijkL: r[dCol('ufWerkelijkL', 14)] === '' ? '' : Number(r[dCol('ufWerkelijkL', 14)] || 0),
-      geschatGewichtKg: r[dCol('geschatGewichtKg', 15)] === '' ? '' : Number(r[dCol('geschatGewichtKg', 15)] || 0),
-      kant: String(r[dCol('kant', 16)] || ''),
-      bed: String(r[dCol('bed', 17)] || ''),
-      machine: String(r[dCol('machine', 18)] || ''),
-      verpleging: vNaam,
-      fragmin2500: Number(r[dCol('fragmin2500', 20)] || 0),
-      fragmin5000: Number(r[dCol('fragmin5000', 21)] || 0),
-      shuntflowMlMin: r[dCol('shuntflowMlMin', 22)] === '' ? '' : Number(r[dCol('shuntflowMlMin', 22)] || 0),
-      epo: Boolean(r[dCol('epo', 23)]),
-      venofer: Boolean(r[dCol('venofer', 24)]),
-      shuntflowMeting: Boolean(r[dCol('shuntflowMeting', 25)]),
-      verslag: String(r[dCol('verslag', 26)] || '')
-    });
-  }
-
-  const vpRows = ss.getSheetByName(SHEET_NAMES.VERPLEGING).getDataRange().getValues();
-  for (let i = 1; i < vpRows.length; i++) {
-    const nm = String(vpRows[i][0] || '').trim();
-    if (nm) verplegingSet.add(nm);
-  }
-
-  const bdRows = ss.getSheetByName(SHEET_NAMES.BLOEDDRUK).getDataRange().getValues();
-  const bloeddrukEntries = [];
-  for (let i = 1; i < bdRows.length; i++) {
-    const r = bdRows[i];
-    if (!r[0]) continue;
-    bloeddrukEntries.push({
+  const bdSheet = ss.getSheetByName(TABBLADEN.BLOEDDRUK);
+  const bdRows = bdSheet.getLastRow() > 1
+    ? bdSheet.getRange(2, 1, bdSheet.getLastRow() - 1, 8).getValues()
+    : [];
+  const bloeddrukEntries = bdRows
+    .filter(r => r[1])
+    .map(r => ({
       id: String(r[0]),
-      datum: formatDateStr(r[1], tz),
-      tijd: formatTimeStr(r[2], tz),
-      moment: String(r[3] || 'Dialyse'),
+      datum: formatDateIso_(r[1], tz),
+      tijd: formatTimeStr_(r[2], tz),
+      moment: String(r[3] || 'Voor dialyse'),
       systolisch: Number(r[4] || 0),
       diastolisch: Number(r[5] || 0),
       pols: Number(r[6] || 0),
       notitie: String(r[7] || '')
+    }));
+
+  const medSheet = ss.getSheetByName(TABBLADEN.MEDICIJNEN);
+  const medRows = medSheet.getLastRow() > 1
+    ? medSheet.getRange(2, 1, medSheet.getLastRow() - 1, 7).getValues()
+    : [];
+  const medicijnen = medRows
+    .filter(r => String(r[2] || '').trim() !== '')
+    .map(r => {
+      const blokkenStr = String(r[5] || 'Ontbijt').trim();
+      return {
+        id: String(r[0] || ''),
+        status: String(r[1] || 'Actief').trim(),
+        medicijn: String(r[2] || '').trim(),
+        sterkte: String(r[3] || '').trim(),
+        inname: String(r[4] || '').trim(),
+        blokken: blokkenStr,
+        blokkenLijst: blokkenStr.split('+').map(s => s.trim()).filter(Boolean),
+        opmerkingen: String(r[6] || '').trim()
+      };
+    });
+
+  const medInnameSheet = ss.getSheetByName(TABBLADEN.MEDICATIE_INNAME);
+  const medInnameRows = medInnameSheet.getLastRow() > 1
+    ? medInnameSheet.getRange(2, 1, medInnameSheet.getLastRow() - 1, 8).getValues()
+    : [];
+  const medicatieInnames = medInnameRows
+    .filter(r => r[1])
+    .map(r => ({
+      id: String(r[0] || ''),
+      datum: formatDateIso_(r[1], tz),
+      tijd: formatTimeStr_(r[2], tz),
+      blok: String(r[3] || ''),
+      medicijnId: String(r[4] || ''),
+      medicijn: String(r[5] || ''),
+      sterkte: String(r[6] || ''),
+      inname: String(r[7] || '')
+    }));
+
+  const instSheet = ss.getSheetByName(TABBLADEN.INSTELLINGEN);
+  let daglimiet = 1000;
+  let droogGewicht = 118.0;
+  if (instSheet.getLastRow() > 1) {
+    const instVals = instSheet.getRange(2, 1, instSheet.getLastRow() - 1, 2).getValues();
+    instVals.forEach(row => {
+      if (row[0] === 'DaglimietVochtMl') daglimiet = Number(row[1]) || 1000;
+      if (row[0] === 'DroogGewichtKg') droogGewicht = Number(row[1]) || 118.0;
     });
   }
 
@@ -544,1143 +434,1119 @@ function getInitialData() {
     vandaag: Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'),
     afspraken: afspraken,
     vochtEntries: vochtEntries,
-    voedingEntries: voedingEntries,
-    voedingOpties: voedingOpties,
     ritten: ritten,
     vervoerOpties: {
-      vervoerstypen: Array.from(sets.vervoerstype),
-      vervoerders: Array.from(sets.vervoerder),
-      routes: Array.from(sets.route)
+      vervoerstypen: vervoerstypen,
+      vervoerders: vervoerders,
+      routes: routes
     },
+    voedingEntries: voedingEntries,
+    voedingOpties: voedingOpties,
     dialyseSessies: dialyseSessies,
-    verplegingOpties: Array.from(verplegingSet),
+    verplegingOpties: verplegingOpties,
     bloeddrukEntries: bloeddrukEntries,
-    daglimietVochtMl: daglimietVochtMl,
-    droogGewichtKg: droogGewichtKg
+    medicijnen: medicijnen,
+    medicatieInnames: medicatieInnames,
+    daglimietVochtMl: daglimiet,
+    droogGewichtKg: droogGewicht
   };
 }
 
-function formatDateStr(val, tz) {
-  if (!val) return '';
-  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val)) {
-    return Utilities.formatDate(val, tz, 'yyyy-MM-dd');
-  }
-  const s = String(val).trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-  const d = new Date(s);
-  if (!isNaN(d)) return Utilities.formatDate(d, tz, 'yyyy-MM-dd');
-  return s;
+function slaMedicatieInnameOp(payload) {
+  initSheets();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tz = ss.getSpreadsheetTimeZone() || 'Europe/Amsterdam';
+  const sheet = ss.getSheetByName(TABBLADEN.MEDICATIE_INNAME);
+  const nu = new Date();
+  const datum = payload.datum || Utilities.formatDate(nu, tz, 'yyyy-MM-dd');
+  const tijd = payload.tijd || Utilities.formatDate(nu, tz, 'HH:mm');
+  const blok = String(payload.blok || 'Ontbijt');
+  const items = Array.isArray(payload.items) ? payload.items : [];
+  if (!items.length) return { ok: true, aantal: 0 };
+
+  const rows = items.map((m, idx) => [
+    'MI-' + Date.now() + '-' + idx,
+    datum,
+    tijd,
+    blok,
+    String(m.id || ''),
+    String(m.medicijn || ''),
+    String(m.sterkte || ''),
+    String(m.inname || '')
+  ]);
+  sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, 8).setValues(rows);
+  return { ok: true, aantal: rows.length };
 }
 
-function formatTimeStr(val, tz) {
-  if (!val) return '';
-  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val)) {
-    return Utilities.formatDate(val, tz, 'HH:mm');
-  }
-  return String(val).trim();
-}
-
-function parseIsoDate(isoStr) {
-  const parts = String(isoStr).split('-');
-  return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 12, 0, 0);
-}
-
-function toIsoDate(dateObj, tz) {
-  return Utilities.formatDate(dateObj, tz, 'yyyy-MM-dd');
-}
-
-function genereerHerhaalData(startIso, eindIso, herhaling, tz) {
-  const startDate = parseIsoDate(startIso);
-  let endDate = eindIso ? parseIsoDate(eindIso) : null;
-
-  if (!endDate || endDate < startDate) {
-    if (herhaling === 'Geen') endDate = new Date(startDate.getTime());
-    else if (herhaling === 'Wekelijks') endDate = new Date(startDate.getFullYear(), startDate.getMonth() + 3, startDate.getDate(), 12, 0, 0);
-    else if (herhaling === 'Maandelijks') endDate = new Date(startDate.getFullYear() + 1, startDate.getMonth(), startDate.getDate(), 12, 0, 0);
-    else if (herhaling === 'Jaarlijks') endDate = new Date(startDate.getFullYear() + 3, startDate.getMonth(), startDate.getDate(), 12, 0, 0);
-    else endDate = new Date(startDate.getFullYear(), startDate.getMonth() + 2, startDate.getDate(), 12, 0, 0);
-  }
-
-  const maxDate = new Date(startDate.getTime() + 730 * 24 * 60 * 60 * 1000);
-  if (endDate > maxDate) endDate = maxDate;
-
-  const datums = [];
-  const dagMs = 24 * 60 * 60 * 1000;
-  const cursor = new Date(startDate.getTime());
-
-  while (cursor <= endDate) {
-    const diffDagen = Math.round((cursor - startDate) / dagMs);
-    const dagVanWeek = cursor.getDay();
-    let past = false;
-
-    switch (herhaling) {
-      case 'Geen': past = (diffDagen === 0); break;
-      case 'Elke dag': past = true; break;
-      case 'Om de dag': past = (diffDagen % 2 === 0); break;
-      case 'Ma-Wo-Vrij': past = (dagVanWeek === 1 || dagVanWeek === 3 || dagVanWeek === 5); break;
-      case 'Di-Do-Za': past = (dagVanWeek === 2 || dagVanWeek === 4 || dagVanWeek === 6); break;
-      case 'Wekelijks': past = (diffDagen % 7 === 0); break;
-      case 'Maandelijks': past = (cursor.getDate() === startDate.getDate()); break;
-      case 'Jaarlijks': past = (cursor.getMonth() === startDate.getMonth() && cursor.getDate() === startDate.getDate()); break;
-      default: past = (diffDagen === 0);
-    }
-
-    if (past) datums.push(toIsoDate(cursor, tz));
-
-    if (herhaling === 'Maandelijks') {
-      const nextMonth = cursor.getMonth() + 1;
-      const nextYear = cursor.getFullYear() + Math.floor(nextMonth / 12);
-      const normMonth = nextMonth % 12;
-      const daysInMonth = new Date(nextYear, normMonth + 1, 0).getDate();
-      cursor.setFullYear(nextYear, normMonth, Math.min(startDate.getDate(), daysInMonth));
-    } else if (herhaling === 'Jaarlijks') {
-      cursor.setFullYear(cursor.getFullYear() + 1, startDate.getMonth(), startDate.getDate());
-    } else {
-      cursor.setTime(cursor.getTime() + dagMs);
+function verwijderMedicatieInname(id) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(TABBLADEN.MEDICATIE_INNAME);
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return { ok: false };
+  const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  for (let i = ids.length - 1; i >= 0; i--) {
+    if (String(ids[i][0]) === String(id)) {
+      sheet.deleteRow(i + 2);
+      return { ok: true };
     }
   }
+  return { ok: false };
+}
 
-  return datums;
+function slaMedicijnOp(payload) {
+  initSheets();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(TABBLADEN.MEDICIJNEN);
+  const id = String(payload.id || ('MED-' + Date.now()));
+  sheet.appendRow([
+    id,
+    String(payload.status || 'Actief'),
+    String(payload.medicijn || ''),
+    String(payload.sterkte || ''),
+    String(payload.inname || '1 stuk'),
+    String(payload.blokken || 'Ontbijt'),
+    String(payload.opmerkingen || '')
+  ]);
+  return { ok: true, id: id };
+}
+
+function bewerkMedicijn(payload) {
+  initSheets();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(TABBLADEN.MEDICIJNEN);
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return { ok: false };
+  const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  for (let i = 0; i < ids.length; i++) {
+    if (String(ids[i][0]) === String(payload.id)) {
+      sheet.getRange(i + 2, 1, 1, 7).setValues([[
+        String(payload.id),
+        String(payload.status || 'Actief'),
+        String(payload.medicijn || ''),
+        String(payload.sterkte || ''),
+        String(payload.inname || ''),
+        String(payload.blokken || ''),
+        String(payload.opmerkingen || '')
+      ]]);
+      return { ok: true };
+    }
+  }
+  return { ok: false };
 }
 
 function slaAfspraakOp(payload) {
-  ensureSheetsExist();
-  const sheet = getTargetSpreadsheet().getSheetByName(SHEET_NAMES.AGENDA);
-  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
-  const nuStr = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm:ss');
+  initSheets();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(TABBLADEN.AGENDA);
+
+  const startDatum = parseIsoDate_(payload.datum);
   const herhaling = payload.herhaling || 'Geen';
-  const datums = genereerHerhaalData(payload.datum, payload.totDatum || '', herhaling, tz);
-  const serieId = 'SER-' + Utilities.getUuid().slice(0, 8);
+  const eindDatum = payload.totDatum
+    ? parseIsoDate_(payload.totDatum)
+    : new Date(startDatum.getFullYear() + 1, startDatum.getMonth(), startDatum.getDate());
 
-  datums.forEach((dStr, idx) => {
-    const id = 'AF-' + Utilities.getUuid().slice(0, 8) + '-' + idx;
-    const heleDag = Boolean(payload.heleDag);
-    sheet.appendRow([
-      id,
-      serieId,
-      dStr,
-      heleDag ? '' : (payload.startTijd || '09:00'),
-      heleDag ? '' : (payload.eindTijd || '10:00'),
-      heleDag,
-      String(payload.titel || 'Afspraak').trim(),
-      String(payload.categorie || 'Agenda / Algemeen').trim(),
-      herhaling,
-      String(payload.notitie || '').trim(),
-      nuStr
-    ]);
-  });
+  const serieId = 'SER-' + Date.now();
+  const datums = genereerHerhalingsDatums_(startDatum, eindDatum, herhaling);
 
-  SpreadsheetApp.flush();
-  return { aantalRegels: datums.length };
+  const rows = datums.map((d, idx) => [
+    'AG-' + Date.now() + '-' + idx,
+    Utilities.formatDate(d, ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd'),
+    payload.heleDag ? '' : (payload.startTijd || ''),
+    payload.heleDag ? '' : (payload.eindTijd || ''),
+    Boolean(payload.heleDag),
+    payload.titel || 'Afspraak',
+    payload.categorie || 'Agenda / Algemeen',
+    herhaling,
+    serieId,
+    payload.notitie || ''
+  ]);
+
+  if (rows.length > 0) {
+    sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, 10).setValues(rows);
+  }
+  return { ok: true, aantalRegels: rows.length };
 }
 
 function bewerkAfspraakReeks(payload) {
-  ensureSheetsExist();
-  const sheet = getTargetSpreadsheet().getSheetByName(SHEET_NAMES.AGENDA);
-  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
-  const values = sheet.getDataRange().getValues();
+  initSheets();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tz = ss.getSpreadsheetTimeZone() || 'Europe/Amsterdam';
+  const sheet = ss.getSheetByName(TABBLADEN.AGENDA);
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return { ok: false, bijgewerkt: 0 };
+
+  const values = sheet.getRange(2, 1, lastRow - 1, 10).getValues();
   const bereik = payload.bereik || 'deze';
   const targetId = String(payload.id || '');
-  const targetSerieId = String(payload.serieId || '');
-  const refDatum = String(payload.oorspronkelijkeDatum || payload.datum || '');
-
+  const serieId = String(payload.serieId || '');
+  const ankerDatum = String(payload.oorspronkelijkeDatum || payload.datum || '');
   const heleDag = Boolean(payload.heleDag);
-  const startTijd = heleDag ? '' : (payload.startTijd || '09:00');
-  const eindTijd = heleDag ? '' : (payload.eindTijd || '10:00');
-  const titel = String(payload.titel || 'Afspraak').trim();
-  const categorie = String(payload.categorie || 'Agenda / Algemeen').trim();
-  const notitie = String(payload.notitie || '').trim();
+  const startTijd = heleDag ? '' : (payload.startTijd || '');
+  const eindTijd = heleDag ? '' : (payload.eindTijd || '');
+  const titel = payload.titel || 'Afspraak';
+  const categorie = payload.categorie || 'Agenda / Algemeen';
+  const notitie = payload.notitie || '';
 
   let bijgewerkt = 0;
-  for (let i = 1; i < values.length; i++) {
-    const r = values[i];
-    if (!r[0]) continue;
-    const rowId = String(r[0]);
-    const rowSerieId = String(r[1] || '');
-    const rowDatum = formatDateStr(r[2], tz);
+  for (let i = 0; i < values.length; i++) {
+    const rowId = String(values[i][0] || '');
+    const rowDatum = formatDateIso_(values[i][1], tz);
+    const rowSerie = String(values[i][8] || '');
 
-    const match =
-      (bereik === 'deze' && rowId === targetId) ||
-      (bereik === 'volgende' && ((targetSerieId && rowSerieId === targetSerieId && rowDatum >= refDatum) || rowId === targetId)) ||
-      (bereik === 'alle' && ((targetSerieId && rowSerieId === targetSerieId) || rowId === targetId));
+    let match = false;
+    if (bereik === 'deze') {
+      match = (rowId === targetId);
+    } else if (bereik === 'volgende') {
+      match = serieId ? (rowSerie === serieId && rowDatum >= ankerDatum) : (rowId === targetId);
+    } else if (bereik === 'alle') {
+      match = serieId ? (rowSerie === serieId) : (rowId === targetId);
+    }
 
     if (match) {
-      const nieuweDatum = (bereik === 'deze' && payload.datum) ? payload.datum : rowDatum;
-      sheet.getRange(i + 1, 3, 1, 8).setValues([[
-        nieuweDatum, startTijd, eindTijd, heleDag, titel, categorie, String(r[8] || 'Geen'), notitie
-      ]]);
+      if (bereik === 'deze' && payload.datum) {
+        values[i][1] = payload.datum;
+      }
+      values[i][2] = startTijd;
+      values[i][3] = eindTijd;
+      values[i][4] = heleDag;
+      values[i][5] = titel;
+      values[i][6] = categorie;
+      values[i][9] = notitie;
       bijgewerkt++;
     }
   }
 
-  SpreadsheetApp.flush();
-  return { aantalBijgewerkt: bijgewerkt };
+  if (bijgewerkt > 0) {
+    sheet.getRange(2, 1, values.length, 10).setValues(values);
+  }
+  return { ok: true, bijgewerkt: bijgewerkt };
 }
 
 function verwijderAfspraakReeks(payload) {
-  const sheet = getTargetSpreadsheet().getSheetByName(SHEET_NAMES.AGENDA);
-  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
-  const values = sheet.getDataRange().getValues();
+  initSheets();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tz = ss.getSpreadsheetTimeZone() || 'Europe/Amsterdam';
+  const sheet = ss.getSheetByName(TABBLADEN.AGENDA);
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return { ok: false, verwijderd: 0 };
+
+  const values = sheet.getRange(2, 1, lastRow - 1, 10).getValues();
   const bereik = payload.bereik || 'deze';
   const targetId = String(payload.id || '');
-  const targetSerieId = String(payload.serieId || '');
-  const refDatum = String(payload.datum || '');
+  const serieId = String(payload.serieId || '');
+  const ankerDatum = String(payload.datum || '');
 
-  const rijen = [];
-  for (let i = 1; i < values.length; i++) {
-    const r = values[i];
-    if (!r[0]) continue;
-    const rowId = String(r[0]);
-    const rowSerieId = String(r[1] || '');
-    const rowDatum = formatDateStr(r[2], tz);
+  let verwijderd = 0;
+  for (let i = values.length - 1; i >= 0; i--) {
+    const rowId = String(values[i][0] || '');
+    const rowDatum = formatDateIso_(values[i][1], tz);
+    const rowSerie = String(values[i][8] || '');
 
-    const match =
-      (bereik === 'deze' && rowId === targetId) ||
-      (bereik === 'volgende' && ((targetSerieId && rowSerieId === targetSerieId && rowDatum >= refDatum) || rowId === targetId)) ||
-      (bereik === 'alle' && ((targetSerieId && rowSerieId === targetSerieId) || rowId === targetId));
+    let match = false;
+    if (bereik === 'deze') {
+      match = (rowId === targetId);
+    } else if (bereik === 'volgende') {
+      match = serieId ? (rowSerie === serieId && rowDatum >= ankerDatum) : (rowId === targetId);
+    } else if (bereik === 'alle') {
+      match = serieId ? (rowSerie === serieId) : (rowId === targetId);
+    }
 
-    if (match) rijen.push(i + 1);
+    if (match) {
+      sheet.deleteRow(i + 2);
+      verwijderd++;
+    }
   }
-
-  for (let j = rijen.length - 1; j >= 0; j--) {
-    sheet.deleteRow(rijen[j]);
-  }
-
-  SpreadsheetApp.flush();
-  return { aantalVerwijderd: rijen.length };
+  return { ok: true, verwijderd: verwijderd };
 }
 
-function slaVochtOp(entry) {
-  ensureSheetsExist();
-  const ss = getTargetSpreadsheet();
-  const sheet = ss.getSheetByName(SHEET_NAMES.VOCHT);
-  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
+function slaVochtOp(payload) {
+  initSheets();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tz = ss.getSpreadsheetTimeZone() || 'Europe/Amsterdam';
+  const sheet = ss.getSheetByName(TABBLADEN.VOCHT);
   const nu = new Date();
-  const id = 'VC-' + Utilities.getUuid().slice(0, 8);
-  const datum = entry.datum || Utilities.formatDate(nu, tz, 'yyyy-MM-dd');
-  const tijd = entry.tijd || Utilities.formatDate(nu, tz, 'HH:mm');
-  const drankje = String(entry.drankje || 'Water').trim();
-  const hoeveelheidMl = Number(entry.hoeveelheidMl || 0);
-  const aangemaaktOp = Utilities.formatDate(nu, tz, 'yyyy-MM-dd HH:mm:ss');
+  const datum = payload.datum || Utilities.formatDate(nu, tz, 'yyyy-MM-dd');
+  const tijd = payload.tijd || Utilities.formatDate(nu, tz, 'HH:mm');
+  const drankje = payload.drankje || 'Water';
+  const ml = Number(payload.hoeveelheidMl || 0);
 
-  sheet.appendRow([id, datum, tijd, drankje, hoeveelheidMl, aangemaaktOp]);
-  upsertVochtAgendaDag(ss, datum, tz, aangemaaktOp);
-
-  SpreadsheetApp.flush();
-  return { id, datum, tijd, drankje, hoeveelheidMl };
-}
-
-function upsertVochtAgendaDag(ss, datum, tz, nuStr) {
-  const vochtSheet = ss.getSheetByName(SHEET_NAMES.VOCHT);
-  const vochtRows = vochtSheet.getDataRange().getValues();
-  let dagTotaal = 0;
-  for (let i = 1; i < vochtRows.length; i++) {
-    if (!vochtRows[i][0]) continue;
-    if (formatDateStr(vochtRows[i][1], tz) === datum) {
-      dagTotaal += Number(vochtRows[i][4] || 0);
-    }
-  }
-
-  const agendaSheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
-  const agRows = agendaSheet.getDataRange().getValues();
-  const autoKey = 'AUTO-VOCHT-' + datum;
-  let foundRow = -1;
-  for (let i = 1; i < agRows.length; i++) {
-    if (String(agRows[i][0]) === autoKey) {
-      foundRow = i + 1;
-      break;
-    }
-  }
-
-  if (dagTotaal <= 0) {
-    if (foundRow > 0) agendaSheet.deleteRow(foundRow);
-    return;
-  }
-
-  const titel = 'Vocht: ' + dagTotaal + ' ml';
-  if (foundRow > 0) {
-    agendaSheet.getRange(foundRow, 7).setValue(titel);
-  } else {
-    agendaSheet.appendRow([
-      autoKey, 'SER-AUTO-VOCHT', datum, '', '', true,
-      titel, 'Vocht', 'Geen', 'Automatisch gekoppeld vanuit Vocht', nuStr
-    ]);
-  }
+  const id = 'VO-' + Date.now();
+  sheet.appendRow([id, datum, tijd, drankje, ml]);
+  syncVochtAgendaRegel_(ss, tz, datum);
+  return { ok: true, id: id };
 }
 
 function verwijderVocht(id) {
-  const ss = getTargetSpreadsheet();
-  const sheet = ss.getSheetByName(SHEET_NAMES.VOCHT);
-  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
-  const values = sheet.getDataRange().getValues();
-  for (let i = 1; i < values.length; i++) {
-    if (String(values[i][0]) === String(id)) {
-      const datum = formatDateStr(values[i][1], tz);
-      sheet.deleteRow(i + 1);
-      upsertVochtAgendaDag(ss, datum, tz, Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm:ss'));
-      SpreadsheetApp.flush();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tz = ss.getSpreadsheetTimeZone() || 'Europe/Amsterdam';
+  const sheet = ss.getSheetByName(TABBLADEN.VOCHT);
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return { ok: false };
+
+  const rows = sheet.getRange(2, 1, lastRow - 1, 5).getValues();
+  for (let i = rows.length - 1; i >= 0; i--) {
+    if (String(rows[i][0]) === String(id)) {
+      const datum = formatDateIso_(rows[i][1], tz);
+      sheet.deleteRow(i + 2);
+      if (datum) syncVochtAgendaRegel_(ss, tz, datum);
       return { ok: true };
     }
   }
   return { ok: false };
 }
 
+function syncVochtAgendaRegel_(ss, tz, datum) {
+  const vochtSheet = ss.getSheetByName(TABBLADEN.VOCHT);
+  const agendaSheet = ss.getSheetByName(TABBLADEN.AGENDA);
+  const instSheet = ss.getSheetByName(TABBLADEN.INSTELLINGEN);
 
-function leerVoedingOptie(ss, maaltijd, item, waarde) {
-  const cleanItem = String(item || '').trim();
-  if (!cleanItem) return;
-  const sheet = ss.getSheetByName(SHEET_NAMES.VOEDING_OPTIES);
-  const rows = sheet.getDataRange().getValues();
-  const numVal = (waarde === '' || waarde === undefined) ? 0 : Number(waarde || 0);
-  for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][1] || '').trim().toLowerCase() === cleanItem.toLowerCase()) {
-      sheet.getRange(i + 1, 1, 1, 3).setValues([[
-        maaltijd || rows[i][0] || 'Ontbijt',
-        cleanItem,
-        numVal
-      ]]);
-      return;
-    }
-  }
-  sheet.appendRow([maaltijd || 'Ontbijt', cleanItem, numVal]);
-}
-
-function normaliseerVoedingItems(entry) {
-  const rawItems = Array.isArray(entry.items) ? entry.items : [];
-  const res = [];
-  for (let i = 0; i < 4; i++) {
-    const src = rawItems[i] || {};
-    const naam = String(src.item !== undefined ? src.item : (i === 0 ? (entry.product || '') : '')).trim();
-    const rawW = src.waarde !== undefined ? src.waarde : (i === 0 ? (entry.waarde ?? entry.hoeveelheid ?? '') : '');
-    const numW = (rawW === '' || rawW === null || rawW === undefined) ? '' : Number(rawW);
-    res.push({
-      item: naam,
-      waarde: (numW === '' || isNaN(numW)) ? '' : numW
+  let daglimiet = 1000;
+  if (instSheet && instSheet.getLastRow() > 1) {
+    const instVals = instSheet.getRange(2, 1, instSheet.getLastRow() - 1, 2).getValues();
+    instVals.forEach(r => {
+      if (r[0] === 'DaglimietVochtMl') daglimiet = Number(r[1]) || 1000;
     });
   }
-  return res;
-}
 
-function upsertVoedingAgendaDag(ss, datum, tz, nuStr) {
-  const voedingSheet = ss.getSheetByName(SHEET_NAMES.VOEDING);
-  const rows = voedingSheet.getDataRange().getValues();
-  const headers = rows.length ? rows[0].map(v => String(v || '').trim()) : [];
-  const idxDatum = headers.indexOf('datum') >= 0 ? headers.indexOf('datum') : 1;
-  const idxMaaltijd = headers.indexOf('maaltijd') >= 0 ? headers.indexOf('maaltijd') : 3;
-  const idxItem1 = headers.indexOf('item1') >= 0 ? headers.indexOf('item1') : 4;
-  const idxW1 = headers.indexOf('waarde1') >= 0 ? headers.indexOf('waarde1') : 5;
-  const idxItem2 = headers.indexOf('item2') >= 0 ? headers.indexOf('item2') : 6;
-  const idxW2 = headers.indexOf('waarde2') >= 0 ? headers.indexOf('waarde2') : 7;
-  const idxItem3 = headers.indexOf('item3') >= 0 ? headers.indexOf('item3') : 8;
-  const idxW3 = headers.indexOf('waarde3') >= 0 ? headers.indexOf('waarde3') : 9;
-  const idxItem4 = headers.indexOf('item4') >= 0 ? headers.indexOf('item4') : 10;
-  const idxW4 = headers.indexOf('waarde4') >= 0 ? headers.indexOf('waarde4') : 11;
+  let totaalMl = 0;
+  if (vochtSheet.getLastRow() > 1) {
+    const vRows = vochtSheet.getRange(2, 1, vochtSheet.getLastRow() - 1, 5).getValues();
+    vRows.forEach(r => {
+      if (formatDateIso_(r[1], tz) === datum) {
+        totaalMl += Number(r[4] || 0);
+      }
+    });
+  }
 
-  let aantal = 0;
-  let dagTotaal = 0;
-  const namen = [];
+  const pct = Math.round((totaalMl / daglimiet) * 100);
+  const titel = 'Vocht (' + totaalMl + '/' + daglimiet + ' ml • ' + pct + '%)';
 
-  for (let i = 1; i < rows.length; i++) {
-    if (!rows[i][0]) continue;
-    if (formatDateStr(rows[i][idxDatum], tz) === datum) {
-      aantal++;
-      const pairs = [
-        [rows[i][idxItem1], rows[i][idxW1]],
-        [rows[i][idxItem2], rows[i][idxW2]],
-        [rows[i][idxItem3], rows[i][idxW3]],
-        [rows[i][idxItem4], rows[i][idxW4]]
-      ];
-      pairs.forEach(p => {
-        const nm = String(p[0] || '').trim();
-        const wl = Number(p[1] || 0);
-        if (nm) namen.push(nm);
-        dagTotaal += isNaN(wl) ? 0 : wl;
-      });
-      if ( namen.length === 0 && rows[i][idxMaaltijd] ) {
-        namen.push(String(rows[i][idxMaaltijd]).trim());
+  const aLast = agendaSheet.getLastRow();
+  if (aLast > 1) {
+    const aRows = agendaSheet.getRange(2, 1, aLast - 1, 10).getValues();
+    for (let i = aRows.length - 1; i >= 0; i--) {
+      if (formatDateIso_(aRows[i][1], tz) === datum && String(aRows[i][6]) === 'Vocht') {
+        if (totaalMl <= 0) {
+          agendaSheet.deleteRow(i + 2);
+        } else {
+          agendaSheet.getRange(i + 2, 6).setValue(titel);
+        }
+        return;
       }
     }
   }
 
-  const agendaSheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
-  const agRows = agendaSheet.getDataRange().getValues();
-  const autoKey = 'AUTO-VOEDING-' + datum;
-  let foundRow = -1;
-  for (let i = 1; i < agRows.length; i++) {
-    if (String(agRows[i][0]) === autoKey) {
-      foundRow = i + 1;
-      break;
-    }
-  }
-
-  if (aantal <= 0) {
-    if (foundRow > 0) agendaSheet.deleteRow(foundRow);
-    return;
-  }
-
-  const titel = 'Voeding (' + aantal + 'x): ' + namen.slice(0, 3).join(', ') + (dagTotaal > 0 ? ' • Totaal: ' + Math.round(dagTotaal * 10) / 10 : '');
-  const notitie = namen.join(' | ');
-
-  if (foundRow > 0) {
-    agendaSheet.getRange(foundRow, 7).setValue(titel);
-    agendaSheet.getRange(foundRow, 10).setValue(notitie);
-  } else {
+  if (totaalMl > 0) {
     agendaSheet.appendRow([
-      autoKey, 'SER-AUTO-VOEDING', datum, '', '', true,
-      titel, 'Voeding', 'Geen', notitie, nuStr
+      'AG-VO-' + datum,
+      datum,
+      '',
+      '',
+      true,
+      titel,
+      'Vocht',
+      'Geen',
+      '',
+      'Automatisch bijgewerkt vanuit Vocht'
     ]);
   }
 }
 
-function slaVoedingOp(entry) {
-  ensureSheetsExist();
-  const ss = getTargetSpreadsheet();
-  const sheet = ss.getSheetByName(SHEET_NAMES.VOEDING);
-  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
-  const nu = new Date();
-  const id = 'VD-' + Utilities.getUuid().slice(0, 8);
-  const datum = entry.datum || Utilities.formatDate(nu, tz, 'yyyy-MM-dd');
-  const tijd = entry.tijd || Utilities.formatDate(nu, tz, 'HH:mm');
-  const maaltijd = String(entry.maaltijd || 'Ontbijt').trim();
-  const items = normaliseerVoedingItems(entry);
-  const notitie = String(entry.notitie || '').trim();
-  const aangemaaktOp = Utilities.formatDate(nu, tz, 'yyyy-MM-dd HH:mm:ss');
+function slaRitOp(payload) {
+  initSheets();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tz = ss.getSpreadsheetTimeZone() || 'Europe/Amsterdam';
+  const vervoerSheet = ss.getSheetByName(TABBLADEN.VERVOER);
+  const agendaSheet = ss.getSheetByName(TABBLADEN.AGENDA);
 
-  const totaalWaarde = items.reduce((acc, it) => acc + (it.waarde === '' ? 0 : Number(it.waarde || 0)), 0);
-  const headers = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0].map(v => String(v || '').trim());
+  const bedrijf = String(payload.bedrijf || 'Prive').trim();
+  const vervoerder = String(payload.vervoerder || 'Luuk').trim();
+  const route = String(payload.route || '').trim();
+  const afspraakTijd = String(payload.afspraakTijd || '').trim();
+  const startTijd = String(payload.startTijd || '').trim();
+  const stopTijd = String(payload.stopTijd || '').trim();
+  const kenteken = String(payload.kenteken || '').toUpperCase().trim();
+  const tussenstops = String(payload.tussenstops || '').trim();
+  const herhaling = String(payload.herhaling || 'Geen').trim();
 
-  const rowMap = {
-    id: id,
-    datum: datum,
-    tijd: tijd,
-    maaltijd: maaltijd,
-    item1: items[0].item,
-    waarde1: items[0].waarde,
-    item2: items[1].item,
-    waarde2: items[1].waarde,
-    item3: items[2].item,
-    waarde3: items[2].waarde,
-    item4: items[3].item,
-    waarde4: items[3].waarde,
-    totaalWaarde: totaalWaarde,
-    notitie: notitie,
-    aangemaaktOp: aangemaaktOp
-  };
+  slaZelflerendeVervoerOptieOp_(ss, 'Vervoerstype', bedrijf);
+  slaZelflerendeVervoerOptieOp_(ss, 'Vervoerder', vervoerder);
+  if (route) slaZelflerendeVervoerOptieOp_(ss, 'Route', route);
 
-  sheet.appendRow(headers.map(h => (h in rowMap) ? rowMap[h] : ''));
+  const startDatum = parseIsoDate_(payload.datum || Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'));
+  const eindDatum = payload.eindDatumHerhaling
+    ? parseIsoDate_(payload.eindDatumHerhaling)
+    : new Date(startDatum.getFullYear() + 1, startDatum.getMonth(), startDatum.getDate());
+  const eindDatumStr = (herhaling !== 'Geen' && payload.eindDatumHerhaling)
+    ? Utilities.formatDate(eindDatum, tz, 'yyyy-MM-dd')
+    : '';
 
-  items.forEach(it => {
-    if (it.item) leerVoedingOptie(ss, maaltijd, it.item, it.waarde);
+  const serieId = 'VR-SER-' + Date.now();
+  const datums = genereerHerhalingsDatums_(startDatum, eindDatum, herhaling);
+
+  const vervoerRows = [];
+  const agendaRows = [];
+
+  datums.forEach((d, idx) => {
+    const datumStr = Utilities.formatDate(d, tz, 'yyyy-MM-dd');
+    const ritId = 'VR-' + Date.now() + '-' + idx;
+
+    vervoerRows.push([
+      ritId,
+      datumStr,
+      bedrijf,
+      vervoerder,
+      route,
+      afspraakTijd,
+      startTijd,
+      stopTijd,
+      kenteken,
+      tussenstops,
+      herhaling,
+      eindDatumStr,
+      serieId
+    ]);
+
+    const agendaStart = afspraakTijd || startTijd;
+    const agendaEind = stopTijd || '';
+    const heleDag = !agendaStart;
+    const agendaTitel = 'Vervoer: ' + bedrijf + ' (' + vervoerder + ')' + (route ? ' • ' + route : '');
+    const agendaNotitie = [
+      afspraakTijd ? 'Afspraak: ' + afspraakTijd : '',
+      startTijd ? 'Start: ' + startTijd : '',
+      stopTijd ? 'Stop: ' + stopTijd : '',
+      kenteken ? 'Kenteken: ' + kenteken : '',
+      tussenstops ? 'Opmerking: ' + tussenstops : ''
+    ].filter(Boolean).join(' | ');
+
+    agendaRows.push([
+      'AG-' + ritId,
+      datumStr,
+      heleDag ? '' : agendaStart,
+      heleDag ? '' : agendaEind,
+      heleDag,
+      agendaTitel,
+      'Vervoer',
+      herhaling,
+      serieId,
+      agendaNotitie
+    ]);
   });
 
-  upsertVoedingAgendaDag(ss, datum, tz, aangemaaktOp);
-  SpreadsheetApp.flush();
-  return { id, datum, tijd, maaltijd, items, totaalWaarde, notitie };
+  if (vervoerRows.length > 0) {
+    vervoerSheet.getRange(vervoerSheet.getLastRow() + 1, 1, vervoerRows.length, 13).setValues(vervoerRows);
+  }
+  if (agendaRows.length > 0) {
+    agendaSheet.getRange(agendaSheet.getLastRow() + 1, 1, agendaRows.length, 10).setValues(agendaRows);
+  }
+
+  return { ok: true, aantalRitten: vervoerRows.length };
 }
 
-function bewerkVoeding(entry) {
-  ensureSheetsExist();
-  const ss = getTargetSpreadsheet();
-  const sheet = ss.getSheetByName(SHEET_NAMES.VOEDING);
-  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
-  const nu = new Date();
-  const aangemaaktOp = Utilities.formatDate(nu, tz, 'yyyy-MM-dd HH:mm:ss');
+function bewerkRit(payload) {
+  initSheets();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tz = ss.getSpreadsheetTimeZone() || 'Europe/Amsterdam';
+  const vervoerSheet = ss.getSheetByName(TABBLADEN.VERVOER);
+  const agendaSheet = ss.getSheetByName(TABBLADEN.AGENDA);
 
-  const id = String(entry.id || '').trim();
-  if (!id) throw new Error('Geen voeding-ID opgegeven.');
+  const ritId = String(payload.id || '').trim();
+  if (!ritId) return { ok: false, error: 'Geen rit-ID opgegeven' };
 
-  const values = sheet.getDataRange().getValues();
-  const headers = values.length ? values[0].map(v => String(v || '').trim()) : [];
-  let foundRowIdx = -1;
-  let oudeDatum = '';
-  for (let i = 1; i < values.length; i++) {
-    if (String(values[i][0]).trim() === id) {
-      foundRowIdx = i + 1;
-      oudeDatum = formatDateStr(values[i][1], tz);
-      break;
+  const datumStr = String(payload.datum || Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd')).trim();
+  const bedrijf = String(payload.bedrijf || 'Prive').trim();
+  const vervoerder = String(payload.vervoerder || 'Luuk').trim();
+  const route = String(payload.route || '').trim();
+  const afspraakTijd = String(payload.afspraakTijd || '').trim();
+  const startTijd = String(payload.startTijd || '').trim();
+  const stopTijd = String(payload.stopTijd || '').trim();
+  const kenteken = String(payload.kenteken || '').toUpperCase().trim();
+  const tussenstops = String(payload.tussenstops || '').trim();
+  const herhaling = String(payload.herhaling || 'Geen').trim();
+  const eindDatumStr = String(payload.eindDatumHerhaling || '').trim();
+  const serieId = String(payload.serieId || '').trim();
+
+  slaZelflerendeVervoerOptieOp_(ss, 'Vervoerstype', bedrijf);
+  slaZelflerendeVervoerOptieOp_(ss, 'Vervoerder', vervoerder);
+  if (route) slaZelflerendeVervoerOptieOp_(ss, 'Route', route);
+
+  const vLast = vervoerSheet.getLastRow();
+  let bijgewerkt = false;
+  if (vLast > 1) {
+    const vIds = vervoerSheet.getRange(2, 1, vLast - 1, 1).getValues();
+    for (let i = 0; i < vIds.length; i++) {
+      if (String(vIds[i][0]) === ritId) {
+        vervoerSheet.getRange(i + 2, 1, 1, 13).setValues([[
+          ritId,
+          datumStr,
+          bedrijf,
+          vervoerder,
+          route,
+          afspraakTijd,
+          startTijd,
+          stopTijd,
+          kenteken,
+          tussenstops,
+          herhaling,
+          eindDatumStr,
+          serieId
+        ]]);
+        bijgewerkt = true;
+        break;
+      }
     }
   }
-  if (foundRowIdx === -1) throw new Error('Voedingregel niet gevonden: ' + id);
 
-  const existingRow = values[foundRowIdx - 1];
-  const datum = formatDateStr(entry.datum || oudeDatum, tz);
-  const tijd = String(entry.tijd || '').trim();
-  const maaltijd = String(entry.maaltijd || 'Ontbijt').trim();
-  const items = normaliseerVoedingItems(entry);
-  const notitie = String(entry.notitie || '').trim();
-  const totaalWaarde = items.reduce((acc, it) => acc + (it.waarde === '' ? 0 : Number(it.waarde || 0)), 0);
+  const agendaId = 'AG-' + ritId;
+  const agendaStart = afspraakTijd || startTijd;
+  const agendaEind = stopTijd || '';
+  const heleDag = !agendaStart;
+  const agendaTitel = 'Vervoer: ' + bedrijf + ' (' + vervoerder + ')' + (route ? ' • ' + route : '');
+  const agendaNotitie = [
+    afspraakTijd ? 'Afspraak: ' + afspraakTijd : '',
+    startTijd ? 'Start: ' + startTijd : '',
+    stopTijd ? 'Stop: ' + stopTijd : '',
+    kenteken ? 'Kenteken: ' + kenteken : '',
+    tussenstops ? 'Opmerking: ' + tussenstops : ''
+  ].filter(Boolean).join(' | ');
 
-  const rowMap = {
-    id: id,
-    datum: datum,
-    tijd: tijd,
-    maaltijd: maaltijd,
-    item1: items[0].item,
-    waarde1: items[0].waarde,
-    item2: items[1].item,
-    waarde2: items[1].waarde,
-    item3: items[2].item,
-    waarde3: items[2].waarde,
-    item4: items[3].item,
-    waarde4: items[3].waarde,
-    totaalWaarde: totaalWaarde,
-    notitie: notitie,
-    aangemaaktOp: aangemaaktOp
-  };
-
-  const newRowValues = headers.map((h, idx) => (h in rowMap) ? rowMap[h] : existingRow[idx]);
-  sheet.getRange(foundRowIdx, 1, 1, headers.length).setValues([newRowValues]);
-
-  items.forEach(it => {
-    if (it.item) leerVoedingOptie(ss, maaltijd, it.item, it.waarde);
-  });
-
-  if (oudeDatum && oudeDatum !== datum) {
-    upsertVoedingAgendaDag(ss, oudeDatum, tz, aangemaaktOp);
+  const aLast = agendaSheet.getLastRow();
+  let agendaBijgewerkt = false;
+  if (aLast > 1) {
+    const aIds = agendaSheet.getRange(2, 1, aLast - 1, 1).getValues();
+    for (let j = 0; j < aIds.length; j++) {
+      if (String(aIds[j][0]) === agendaId) {
+        agendaSheet.getRange(j + 2, 1, 1, 10).setValues([[
+          agendaId,
+          datumStr,
+          heleDag ? '' : agendaStart,
+          heleDag ? '' : agendaEind,
+          heleDag,
+          agendaTitel,
+          'Vervoer',
+          herhaling,
+          serieId,
+          agendaNotitie
+        ]]);
+        agendaBijgewerkt = true;
+        break;
+      }
+    }
   }
-  upsertVoedingAgendaDag(ss, datum, tz, aangemaaktOp);
 
-  SpreadsheetApp.flush();
-  return { id, datum, tijd, maaltijd, items, totaalWaarde, notitie };
+  if (!agendaBijgewerkt && bijgewerkt) {
+    agendaSheet.appendRow([
+      agendaId,
+      datumStr,
+      heleDag ? '' : agendaStart,
+      heleDag ? '' : agendaEind,
+      heleDag,
+      agendaTitel,
+      'Vervoer',
+      herhaling,
+      serieId,
+      agendaNotitie
+    ]);
+  }
+
+  return { ok: bijgewerkt };
 }
 
-function verwijderVoeding(id) {
-  const ss = getTargetSpreadsheet();
-  const sheet = ss.getSheetByName(SHEET_NAMES.VOEDING);
-  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
-  const values = sheet.getDataRange().getValues();
-  for (let i = 1; i < values.length; i++) {
-    if (String(values[i][0]) === String(id)) {
-      const datum = formatDateStr(values[i][1], tz);
-      sheet.deleteRow(i + 1);
-      upsertVoedingAgendaDag(ss, datum, tz, Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm:ss'));
-      SpreadsheetApp.flush();
+function slaZelflerendeVervoerOptieOp_(ss, type, waarde) {
+  if (!waarde) return;
+  const optSheet = ss.getSheetByName(TABBLADEN.VERVOER_OPTIES);
+  const lastRow = optSheet.getLastRow();
+  if (lastRow > 1) {
+    const rows = optSheet.getRange(2, 1, lastRow - 1, 2).getValues();
+    const bestaat = rows.some(r =>
+      String(r[0]).trim() === type && String(r[1]).trim().toLowerCase() === waarde.toLowerCase()
+    );
+    if (bestaat) return;
+  }
+  optSheet.appendRow([type, waarde]);
+}
+
+function verwijderRit(id) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const vervoerSheet = ss.getSheetByName(TABBLADEN.VERVOER);
+  const agendaSheet = ss.getSheetByName(TABBLADEN.AGENDA);
+
+  const vLast = vervoerSheet.getLastRow();
+  if (vLast > 1) {
+    const ids = vervoerSheet.getRange(2, 1, vLast - 1, 1).getValues();
+    for (let i = ids.length - 1; i >= 0; i--) {
+      if (String(ids[i][0]) === String(id)) {
+        vervoerSheet.deleteRow(i + 2);
+        break;
+      }
+    }
+  }
+
+  const agendaId = 'AG-' + String(id);
+  const aLast = agendaSheet.getLastRow();
+  if (aLast > 1) {
+    const aIds = agendaSheet.getRange(2, 1, aLast - 1, 1).getValues();
+    for (let j = aIds.length - 1; j >= 0; j--) {
+      if (String(aIds[j][0]) === agendaId) {
+        agendaSheet.deleteRow(j + 2);
+        break;
+      }
+    }
+  }
+
+  return { ok: true };
+}
+
+function slaVoedingOp(payload) {
+  initSheets();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tz = ss.getSpreadsheetTimeZone() || 'Europe/Amsterdam';
+  const sheet = ss.getSheetByName(TABBLADEN.VOEDING);
+  const nu = new Date();
+
+  const datum = String(payload.datum || Utilities.formatDate(nu, tz, 'yyyy-MM-dd')).trim();
+  const tijd = String(payload.tijd || Utilities.formatDate(nu, tz, 'HH:mm')).trim();
+  const maaltijd = String(payload.maaltijd || 'Ontbijt').trim();
+  const notitie = String(payload.notitie || '').trim();
+  const items = Array.isArray(payload.items) ? payload.items : [];
+
+  const slots = [];
+  let totaal = 0;
+  for (let i = 0; i < 4; i++) {
+    const it = items[i] || {};
+    const naam = String(it.item || '').trim();
+    const rawW = it.waarde;
+    const numW = (rawW === '' || rawW === undefined || rawW === null) ? '' : Number(rawW);
+    const cleanW = (numW === '' || isNaN(numW)) ? '' : numW;
+    if (cleanW !== '') totaal += cleanW;
+    slots.push({ item: naam, waarde: cleanW });
+    if (naam) {
+      slaZelflerendeVoedingOptieOp_(ss, maaltijd, naam, cleanW === '' ? 1 : cleanW);
+    }
+  }
+
+  const id = 'VD-' + Date.now();
+  sheet.appendRow([
+    id,
+    datum,
+    tijd,
+    maaltijd,
+    slots[0].item, slots[0].waarde,
+    slots[1].item, slots[1].waarde,
+    slots[2].item, slots[2].waarde,
+    slots[3].item, slots[3].waarde,
+    Math.round(totaal * 100) / 100,
+    notitie
+  ]);
+
+  syncVoedingAgendaRegel_(ss, tz, datum);
+  return { ok: true, id: id };
+}
+
+function bewerkVoeding(payload) {
+  initSheets();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tz = ss.getSpreadsheetTimeZone() || 'Europe/Amsterdam';
+  const sheet = ss.getSheetByName(TABBLADEN.VOEDING);
+  const id = String(payload.id || '').trim();
+  if (!id) return { ok: false, error: 'Geen voeding-ID opgegeven' };
+
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return { ok: false };
+
+  const datum = String(payload.datum || Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd')).trim();
+  const tijd = String(payload.tijd || '').trim();
+  const maaltijd = String(payload.maaltijd || 'Ontbijt').trim();
+  const notitie = String(payload.notitie || '').trim();
+  const items = Array.isArray(payload.items) ? payload.items : [];
+
+  const slots = [];
+  let totaal = 0;
+  for (let i = 0; i < 4; i++) {
+    const it = items[i] || {};
+    const naam = String(it.item || '').trim();
+    const rawW = it.waarde;
+    const numW = (rawW === '' || rawW === undefined || rawW === null) ? '' : Number(rawW);
+    const cleanW = (numW === '' || isNaN(numW)) ? '' : numW;
+    if (cleanW !== '') totaal += cleanW;
+    slots.push({ item: naam, waarde: cleanW });
+    if (naam) {
+      slaZelflerendeVoedingOptieOp_(ss, maaltijd, naam, cleanW === '' ? 1 : cleanW);
+    }
+  }
+
+  const rows = sheet.getRange(2, 1, lastRow - 1, 14).getValues();
+  for (let r = 0; r < rows.length; r++) {
+    if (String(rows[r][0]) === id) {
+      const oudeDatum = formatDateIso_(rows[r][1], tz);
+      sheet.getRange(r + 2, 1, 1, 14).setValues([[
+        id,
+        datum,
+        tijd,
+        maaltijd,
+        slots[0].item, slots[0].waarde,
+        slots[1].item, slots[1].waarde,
+        slots[2].item, slots[2].waarde,
+        slots[3].item, slots[3].waarde,
+        Math.round(totaal * 100) / 100,
+        notitie
+      ]]);
+      if (oudeDatum && oudeDatum !== datum) syncVoedingAgendaRegel_(ss, tz, oudeDatum);
+      syncVoedingAgendaRegel_(ss, tz, datum);
       return { ok: true };
     }
   }
   return { ok: false };
 }
 
-function slaRitOp(rit) {
-  ensureSheetsExist();
-  const ss = getTargetSpreadsheet();
-  const sheet = ss.getSheetByName(SHEET_NAMES.VERVOER);
-  const agendaSheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
-  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
-  const nu = new Date();
-  const aangemaaktOp = Utilities.formatDate(nu, tz, 'yyyy-MM-dd HH:mm:ss');
+function verwijderVoeding(id) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tz = ss.getSpreadsheetTimeZone() || 'Europe/Amsterdam';
+  const sheet = ss.getSheetByName(TABBLADEN.VOEDING);
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return { ok: false };
 
-  const startDatum = rit.datum || Utilities.formatDate(nu, tz, 'yyyy-MM-dd');
-  const herhaling = rit.herhaling || 'Geen';
-  const eindDatumHerhaling = rit.eindDatumHerhaling || '';
-  const datums = genereerHerhaalData(startDatum, eindDatumHerhaling, herhaling, tz);
-  const serieId = 'VSER-' + Utilities.getUuid().slice(0, 8);
+  const rows = sheet.getRange(2, 1, lastRow - 1, 14).getValues();
+  for (let i = rows.length - 1; i >= 0; i--) {
+    if (String(rows[i][0]) === String(id)) {
+      const datum = formatDateIso_(rows[i][1], tz);
+      sheet.deleteRow(i + 2);
+      if (datum) syncVoedingAgendaRegel_(ss, tz, datum);
+      return { ok: true };
+    }
+  }
+  return { ok: false };
+}
 
-  const bedrijf = String(rit.bedrijf || 'Prive').trim();
-  const vervoerder = String(rit.vervoerder || 'Luuk').trim();
-  const vanNaar = String(rit.vanNaar || '').trim();
-  const afspraakTijd = String(rit.afspraakTijd || '').trim();
-  const startTijd = String(rit.startTijd || '').trim();
-  const stopTijd = String(rit.stopTijd || '').trim();
-  const tussenstops = String(rit.tussenstops || '').trim();
-  const kenteken = String(rit.kenteken || '').trim().toUpperCase();
+function slaZelflerendeVoedingOptieOp_(ss, maaltijd, item, waarde) {
+  if (!item) return;
+  const optSheet = ss.getSheetByName(TABBLADEN.VOEDING_OPTIES);
+  const lastRow = optSheet.getLastRow();
+  if (lastRow > 1) {
+    const rows = optSheet.getRange(2, 1, lastRow - 1, 3).getValues();
+    for (let i = 0; i < rows.length; i++) {
+      if (String(rows[i][1]).trim().toLowerCase() === item.toLowerCase()) {
+        optSheet.getRange(i + 2, 1, 1, 3).setValues([[maaltijd, item, waarde]]);
+        return;
+      }
+    }
+  }
+  optSheet.appendRow([maaltijd, item, waarde]);
+}
 
-  leerVervoerOptie(ss, 'vervoerstype', bedrijf);
-  leerVervoerOptie(ss, 'vervoerder', vervoerder);
-  leerVervoerOptie(ss, 'route', vanNaar);
+function syncVoedingAgendaRegel_(ss, tz, datum) {
+  const voedingSheet = ss.getSheetByName(TABBLADEN.VOEDING);
+  const agendaSheet = ss.getSheetByName(TABBLADEN.AGENDA);
 
-  const routeLabel = vanNaar ? vanNaar : vervoerder;
-  const titel = bedrijf + ': ' + routeLabel + (kenteken ? ' (' + kenteken + ')' : '');
-  const beginAgenda = afspraakTijd || startTijd;
-  const eindAgenda = stopTijd || startTijd || afspraakTijd;
-  const heleDag = !beginAgenda;
+  let aantalRegels = 0;
+  let totaalWaarde = 0;
+  const momenten = [];
 
-  const extraInfo = [
-    afspraakTijd ? ('Afspraak: ' + afspraakTijd) : '',
-    startTijd ? ('Start: ' + startTijd) : '',
-    stopTijd ? ('Stop: ' + stopTijd) : '',
-    tussenstops ? ('Stops: ' + tussenstops) : ''
-  ].filter(Boolean).join(' | ');
+  if (voedingSheet.getLastRow() > 1) {
+    const vRows = voedingSheet.getRange(2, 1, voedingSheet.getLastRow() - 1, 14).getValues();
+    vRows.forEach(r => {
+      if (formatDateIso_(r[1], tz) === datum) {
+        aantalRegels++;
+        totaalWaarde += Number(r[12] || 0);
+        const m = String(r[3] || '').trim();
+        if (m && momenten.indexOf(m) === -1) momenten.push(m);
+      }
+    });
+  }
 
-  let eersteRow = null;
+  const afgerond = Math.round(totaalWaarde * 10) / 10;
+  const titel = 'Voeding (' + aantalRegels + 'x • totaal ' + afgerond + ')';
+  const notitie = momenten.length ? ('Momenten: ' + momenten.join(', ')) : '';
 
-  const vHeaders = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0].map(v => String(v || '').trim());
+  const aLast = agendaSheet.getLastRow();
+  if (aLast > 1) {
+    const aRows = agendaSheet.getRange(2, 1, aLast - 1, 10).getValues();
+    for (let i = aRows.length - 1; i >= 0; i--) {
+      if (formatDateIso_(aRows[i][1], tz) === datum && String(aRows[i][6]) === 'Voeding') {
+        if (aantalRegels <= 0) {
+          agendaSheet.deleteRow(i + 2);
+        } else {
+          agendaSheet.getRange(i + 2, 6).setValue(titel);
+          agendaSheet.getRange(i + 2, 10).setValue(notitie);
+        }
+        return;
+      }
+    }
+  }
 
-  datums.forEach((dStr, idx) => {
-    const id = 'RT-' + Utilities.getUuid().slice(0, 8) + '-' + idx;
-    const rowMap = {
-      id: id,
-      serieId: serieId,
-      datum: dStr,
-      bedrijf: bedrijf,
-      vervoerder: vervoerder,
-      vanNaar: vanNaar,
-      afspraakTijd: afspraakTijd,
-      startTijd: startTijd,
-      stopTijd: stopTijd,
-      tussenstops: tussenstops,
-      kenteken: kenteken,
-      herhaling: herhaling,
-      eindDatumHerhaling: eindDatumHerhaling,
-      aangemaaktOp: aangemaaktOp
-    };
-    const rowValues = vHeaders.map(h => (h in rowMap) ? rowMap[h] : '');
-    sheet.appendRow(rowValues);
-
-    const agendaId = 'AF-' + id;
+  if (aantalRegels > 0) {
     agendaSheet.appendRow([
-      agendaId,
-      serieId,
-      dStr,
-      heleDag ? '' : beginAgenda,
-      heleDag ? '' : eindAgenda,
-      heleDag,
+      'AG-VD-' + datum,
+      datum,
+      '',
+      '',
+      true,
       titel,
-      'Vervoer',
-      herhaling,
-      extraInfo || ('Vervoerder: ' + vervoerder),
-      aangemaaktOp
-    ]);
-
-    if (idx === 0) {
-      eersteRow = {
-        id, serieId, datum: dStr, bedrijf, vervoerder, vanNaar,
-        afspraakTijd, startTijd, stopTijd, tussenstops, kenteken,
-        herhaling, eindDatumHerhaling, aantalRegels: datums.length
-      };
-    }
-  });
-
-  SpreadsheetApp.flush();
-  return eersteRow || { aantalRegels: datums.length };
-}
-
-
-function bewerkRit(payload) {
-  ensureSheetsExist();
-  const ss = getTargetSpreadsheet();
-  const sheet = ss.getSheetByName(SHEET_NAMES.VERVOER);
-  const agendaSheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
-  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
-  const nu = new Date();
-  const aangemaaktOp = Utilities.formatDate(nu, tz, 'yyyy-MM-dd HH:mm:ss');
-
-  const id = String(payload.id || '').trim();
-  if (!id) throw new Error('Geen rit-ID opgegeven om op te slaan.');
-
-  const values = sheet.getDataRange().getValues();
-  const vHeaders = values.length ? values[0].map(v => String(v || '').trim()) : [];
-
-  let foundRowIdx = -1;
-  for (let i = 1; i < values.length; i++) {
-    if (String(values[i][0]).trim() === id) {
-      foundRowIdx = i + 1;
-      break;
-    }
-  }
-  if (foundRowIdx === -1) throw new Error('Rit niet gevonden in tabblad Vervoer: ' + id);
-
-  const existingRow = values[foundRowIdx - 1];
-  const serieId = payload.serieId !== undefined ? String(payload.serieId || '') : String(existingRow[vHeaders.indexOf('serieId')] || '');
-  const datum = formatDateStr(payload.datum || existingRow[vHeaders.indexOf('datum')], tz);
-  const bedrijf = String(payload.bedrijf !== undefined ? payload.bedrijf : 'Prive').trim();
-  const vervoerder = String(payload.vervoerder !== undefined ? payload.vervoerder : 'Luuk').trim();
-  const vanNaar = String(payload.vanNaar !== undefined ? payload.vanNaar : '').trim();
-  const afspraakTijd = String(payload.afspraakTijd !== undefined ? payload.afspraakTijd : '').trim();
-  const startTijd = String(payload.startTijd !== undefined ? payload.startTijd : '').trim();
-  const stopTijd = String(payload.stopTijd !== undefined ? payload.stopTijd : '').trim();
-  const tussenstops = String(payload.tussenstops !== undefined ? payload.tussenstops : '').trim();
-  const kenteken = String(payload.kenteken !== undefined ? payload.kenteken : '').trim().toUpperCase();
-  const herhaling = String(payload.herhaling !== undefined ? payload.herhaling : 'Geen').trim();
-  const eindDatumHerhaling = formatDateStr(payload.eindDatumHerhaling !== undefined ? payload.eindDatumHerhaling : '', tz);
-
-  leerVervoerOptie(ss, 'vervoerstype', bedrijf);
-  leerVervoerOptie(ss, 'vervoerder', vervoerder);
-  leerVervoerOptie(ss, 'route', vanNaar);
-
-  const rowMap = {
-    id: id,
-    serieId: serieId,
-    datum: datum,
-    bedrijf: bedrijf,
-    vervoerder: vervoerder,
-    vanNaar: vanNaar,
-    afspraakTijd: afspraakTijd,
-    startTijd: startTijd,
-    stopTijd: stopTijd,
-    tussenstops: tussenstops,
-    kenteken: kenteken,
-    herhaling: herhaling,
-    eindDatumHerhaling: eindDatumHerhaling,
-    aangemaaktOp: aangemaaktOp
-  };
-
-  const newRowValues = vHeaders.map((h, idx) => (h in rowMap) ? rowMap[h] : existingRow[idx]);
-  sheet.getRange(foundRowIdx, 1, 1, vHeaders.length).setValues([newRowValues]);
-
-  // Update bijbehorende regel in Agenda indien aanwezig
-  const routeLabel = vanNaar ? vanNaar : vervoerder;
-  const titel = bedrijf + ': ' + routeLabel + (kenteken ? ' (' + kenteken + ')' : '');
-  const beginAgenda = afspraakTijd || startTijd;
-  const eindAgenda = stopTijd || startTijd || afspraakTijd;
-  const heleDag = !beginAgenda;
-  const extraInfo = [
-    afspraakTijd ? ('Afspraak: ' + afspraakTijd) : '',
-    startTijd ? ('Start: ' + startTijd) : '',
-    stopTijd ? ('Stop: ' + stopTijd) : '',
-    tussenstops ? ('Stops: ' + tussenstops) : ''
-  ].filter(Boolean).join(' | ');
-
-  const agValues = agendaSheet.getDataRange().getValues();
-  const targetAgId = 'AF-' + id;
-  for (let j = 1; j < agValues.length; j++) {
-    if (String(agValues[j][0]).trim() === targetAgId) {
-      agendaSheet.getRange(j + 1, 3, 1, 8).setValues([[
-        datum,
-        heleDag ? '' : beginAgenda,
-        heleDag ? '' : eindAgenda,
-        heleDag,
-        titel,
-        'Vervoer',
-        herhaling,
-        extraInfo || ('Vervoerder: ' + vervoerder)
-      ]]);
-      break;
-    }
-  }
-
-  SpreadsheetApp.flush();
-  return { id, datum, bedrijf, vervoerder, vanNaar, afspraakTijd, startTijd, stopTijd, tussenstops, kenteken, herhaling, eindDatumHerhaling };
-}
-
-
-function leerVerplegingNaam(ss, naam) {
-  const parts = String(naam || '').split(',').map(p => p.trim()).filter(Boolean);
-  if (!parts.length) return;
-  const sheet = ss.getSheetByName(SHEET_NAMES.VERPLEGING);
-  const rows = sheet.getDataRange().getValues();
-  const bestaand = new Set();
-  for (let i = 1; i < rows.length; i++) {
-    const val = String(rows[i][0] || '').trim().toLowerCase();
-    if (val) bestaand.add(val);
-  }
-  parts.forEach(clean => {
-    const key = clean.toLowerCase();
-    if (!bestaand.has(key)) {
-      bestaand.add(key);
-      sheet.appendRow([clean]);
-    }
-  });
-}
-
-function berekenDuurUurMin(startStr, stopStr) {
-  if (!startStr || !stopStr) return '00:00';
-  const s = new Date(startStr);
-  const e = new Date(stopStr);
-  if (isNaN(s.getTime()) || isNaN(e.getTime()) || e <= s) return '00:00';
-  const diffMin = Math.round((e.getTime() - s.getTime()) / 60000);
-  const hh = String(Math.floor(diffMin / 60)).padStart(2, '0');
-  const mm = String(diffMin % 60).padStart(2, '0');
-  return hh + ':' + mm;
-}
-
-function haalDatumUitDatetimeLocal(dtStr, fallbackDatum, tz) {
-  if (dtStr && String(dtStr).length >= 10) {
-    return String(dtStr).slice(0, 10);
-  }
-  return fallbackDatum || Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
-}
-
-function haalTijdUitDatetimeLocal(dtStr) {
-  if (dtStr && String(dtStr).indexOf('T') >= 0) {
-    return String(dtStr).split('T')[1].slice(0, 5);
-  }
-  return '';
-}
-
-function upsertDialyseAgendaRegel(ss, sessie, tz, nuStr) {
-  const agendaSheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
-  const agValues = agendaSheet.getDataRange().getValues();
-  const targetId = 'DL-' + sessie.id;
-  let foundRow = -1;
-  for (let i = 1; i < agValues.length; i++) {
-    if (String(agValues[i][0]).trim() === targetId) {
-      foundRow = i + 1;
-      break;
-    }
-  }
-  const startT = haalTijdUitDatetimeLocal(sessie.startDatumTijd) || haalTijdUitDatetimeLocal(sessie.afspraakDatumTijd);
-  const stopT = haalTijdUitDatetimeLocal(sessie.stopDatumTijd) || startT;
-  const titel = 'Dialyse (' + (sessie.status || 'Open') + ')' + (sessie.ufWerkelijkL !== '' ? ' • UF:' + sessie.ufWerkelijkL + 'L' : '');
-  const notitie = [
-    sessie.verpleging ? ('Verpleging: ' + sessie.verpleging) : '',
-    sessie.machine ? ('Machine: ' + sessie.machine) : '',
-    sessie.bed ? ('Bed: ' + sessie.bed) : '',
-    sessie.verslag || ''
-  ].filter(Boolean).join(' | ');
-
-  if (foundRow > 0) {
-    agendaSheet.getRange(foundRow, 2, 1, 9).setValues([[
-      sessie.serieId || '',
-      sessie.datum,
-      startT,
-      stopT,
-      false,
-      titel,
-      'Dialyse',
-      sessie.herhaling || 'Geen',
+      'Voeding',
+      'Geen',
+      '',
       notitie
-    ]]);
-  } else {
-    agendaSheet.appendRow([
-      targetId,
-      sessie.serieId || '',
-      sessie.datum,
-      startT,
-      stopT,
-      false,
-      titel,
-      'Dialyse',
-      sessie.herhaling || 'Geen',
-      notitie,
-      nuStr
     ]);
   }
 }
 
 function slaDialyseOp(payload) {
-  ensureSheetsExist();
-  const ss = getTargetSpreadsheet();
-  const sheet = ss.getSheetByName(SHEET_NAMES.DIALYSE);
-  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
-  const nu = new Date();
-  const aangemaaktOp = Utilities.formatDate(nu, tz, 'yyyy-MM-dd HH:mm:ss');
-  const vandaagStr = Utilities.formatDate(nu, tz, 'yyyy-MM-dd');
+  initSheets();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tz = ss.getSpreadsheetTimeZone() || 'Europe/Amsterdam';
+  const sheet = ss.getSheetByName(TABBLADEN.DIALYSE);
+  const agendaSheet = ss.getSheetByName(TABBLADEN.AGENDA);
+
+  const verpleging = String(payload.verpleging || '').trim();
+  if (verpleging) {
+    verpleging.split(',').map(s => s.trim()).filter(Boolean).forEach(naam => {
+      slaZelflerendeVerplegingOp_(ss, naam);
+    });
+  }
+
+  if (payload.droogGewichtKg !== '' && payload.droogGewichtKg !== undefined && !isNaN(Number(payload.droogGewichtKg))) {
+    const instSheet = ss.getSheetByName(TABBLADEN.INSTELLINGEN);
+    if (instSheet && instSheet.getLastRow() > 1) {
+      const iVals = instSheet.getRange(2, 1, instSheet.getLastRow() - 1, 2).getValues();
+      for (let k = 0; k < iVals.length; k++) {
+        if (iVals[k][0] === 'DroogGewichtKg') {
+          instSheet.getRange(k + 2, 2).setValue(Number(payload.droogGewichtKg));
+          break;
+        }
+      }
+    }
+  }
+
+  const afsDtStr = String(payload.afspraakDatumTijd || '').trim();
+  const startDtStr = String(payload.startDatumTijd || '').trim();
+  const stopDtStr = String(payload.stopDatumTijd || '').trim();
+  const basisDt = afsDtStr || startDtStr;
+  const basisDatumStr = (basisDt && basisDt.length >= 10)
+    ? basisDt.slice(0, 10)
+    : Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
 
   const herhaling = String(payload.herhaling || 'Geen').trim();
-  const startDt = String(payload.startDatumTijd || '').trim();
-  const stopDt = String(payload.stopDatumTijd || '').trim();
-  const afspraakDt = String(payload.afspraakDatumTijd || '').trim();
-  const basisDatum = haalDatumUitDatetimeLocal(startDt || afspraakDt, payload.datum || vandaagStr, tz);
-  const duurStr = payload.duurUurMin || berekenDuurUurMin(startDt, stopDt);
+  const startDatumObj = parseIsoDate_(basisDatumStr);
+  const eindDatumObj = payload.eindDatumHerhaling
+    ? parseIsoDate_(payload.eindDatumHerhaling)
+    : new Date(startDatumObj.getFullYear() + 1, startDatumObj.getMonth(), startDatumObj.getDate());
 
-  const verplegingNaam = String(payload.verpleging || '').trim();
-  if (verplegingNaam) leerVerplegingNaam(ss, verplegingNaam);
+  const serieId = 'DL-SER-' + Date.now();
+  const datums = genereerHerhalingsDatums_(startDatumObj, eindDatumObj, herhaling);
 
-  const datums = genereerHerhaalData(basisDatum, payload.eindDatumHerhaling || '', herhaling, tz);
-  const serieId = datums.length > 1 ? ('DLSER-' + Utilities.getUuid().slice(0, 8)) : '';
-  const headers = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0].map(v => String(v || '').trim());
+  const dialyseRows = [];
+  const agendaRows = [];
 
-  const numOrEmpty = (v) => (v === '' || v === null || v === undefined) ? '' : Number(v);
+  datums.forEach((dObj, idx) => {
+    const datumStr = Utilities.formatDate(dObj, tz, 'yyyy-MM-dd');
+    const id = 'DL-' + Date.now() + '-' + idx;
+    const isEerste = (idx === 0);
 
-  let eersteSessie = null;
-  datums.forEach((d, idx) => {
-    const id = 'DL-' + Utilities.getUuid().slice(0, 8);
-    const shiftDt = (isoStr) => {
-      if (!isoStr || isoStr.length < 10) return '';
-      return d + isoStr.slice(10);
-    };
-    const rowObj = {
-      id: id,
-      serieId: serieId,
-      status: String(payload.status || 'Open').trim(),
-      herhaling: herhaling,
-      datum: d,
-      afspraakDatumTijd: idx === 0 ? afspraakDt : shiftDt(afspraakDt),
-      startDatumTijd: idx === 0 ? startDt : shiftDt(startDt),
-      stopDatumTijd: idx === 0 ? stopDt : shiftDt(stopDt),
-      duurUurMin: duurStr,
-      preGewichtKg: numOrEmpty(payload.preGewichtKg),
-      droogGewichtKg: numOrEmpty(payload.droogGewichtKg),
-      postGewichtKg: numOrEmpty(payload.postGewichtKg),
-      ufAdviesL: numOrEmpty(payload.ufAdviesL),
-      ufIngesteldL: numOrEmpty(payload.ufIngesteldL),
-      ufWerkelijkL: numOrEmpty(payload.ufWerkelijkL),
-      geschatGewichtKg: numOrEmpty(payload.geschatGewichtKg),
-      kant: String(payload.kant || '').trim(),
-      bed: String(payload.bed || '').trim(),
-      machine: String(payload.machine || '').trim(),
-      verpleging: verplegingNaam,
-      fragmin2500: Number(payload.fragmin2500 || 0),
-      fragmin5000: Number(payload.fragmin5000 || 0),
-      shuntflowMlMin: numOrEmpty(payload.shuntflowMlMin),
-      epo: Boolean(payload.epo),
-      venofer: Boolean(payload.venofer),
-      shuntflowMeting: Boolean(payload.shuntflowMeting),
-      verslag: String(payload.verslag || '').trim(),
-      aangemaaktOp: aangemaaktOp
-    };
+    const afsDag = afsDtStr ? (datumStr + 'T' + afsDtStr.slice(11, 16)) : '';
+    const startDag = startDtStr ? (datumStr + 'T' + startDtStr.slice(11, 16)) : '';
+    const stopDag = stopDtStr ? (datumStr + 'T' + stopDtStr.slice(11, 16)) : '';
 
-    sheet.appendRow(headers.map(h => (h in rowObj) ? rowObj[h] : ''));
-    upsertDialyseAgendaRegel(ss, rowObj, tz, aangemaaktOp);
-    if (!eersteSessie) eersteSessie = rowObj;
+    dialyseRows.push([
+      id,
+      datumStr,
+      isEerste ? String(payload.status || 'Open') : 'Open',
+      String(payload.dagNacht || 'Dag'),
+      afsDag,
+      startDag,
+      stopDag,
+      String(payload.duurUurMin || '00:00'),
+      isEerste && payload.preGewichtKg !== '' ? Number(payload.preGewichtKg) : '',
+      payload.droogGewichtKg !== '' ? Number(payload.droogGewichtKg) : '',
+      isEerste && payload.postGewichtKg !== '' ? Number(payload.postGewichtKg) : '',
+      isEerste && payload.ufAdviesL !== '' ? Number(payload.ufAdviesL) : '',
+      isEerste && payload.ufIngesteldL !== '' ? Number(payload.ufIngesteldL) : '',
+      isEerste && payload.ufWerkelijkL !== '' ? Number(payload.ufWerkelijkL) : '',
+      isEerste && payload.geschatGewichtKg !== '' ? Number(payload.geschatGewichtKg) : '',
+      String(payload.kant || ''),
+      String(payload.bed || ''),
+      String(payload.machine || ''),
+      verpleging,
+      Number(payload.fragmin2500 || 0),
+      Number(payload.fragmin5000 || 0),
+      payload.shuntflowMlMin !== '' ? Number(payload.shuntflowMlMin) : '',
+      Boolean(payload.epo),
+      Boolean(payload.venofer),
+      Boolean(payload.shuntflowMeting),
+      isEerste ? String(payload.verslag || '') : '',
+      herhaling,
+      serieId
+    ]);
+
+    const agStart = (afsDag && afsDag.length >= 16) ? afsDag.slice(11, 16) : ((startDag && startDag.length >= 16) ? startDag.slice(11, 16) : '');
+    const agStop = (stopDag && stopDag.length >= 16) ? stopDag.slice(11, 16) : '';
+    const heleDag = !agStart;
+    const titel = 'Dialyse (' + (isEerste ? (payload.status || 'Open') : 'Open') + ')';
+
+    agendaRows.push([
+      'AG-' + id,
+      datumStr,
+      heleDag ? '' : agStart,
+      heleDag ? '' : agStop,
+      heleDag,
+      titel,
+      'Dialyse Bloeddruk',
+      herhaling,
+      serieId,
+      isEerste ? String(payload.verslag || '') : ''
+    ]);
   });
 
-  SpreadsheetApp.flush();
-  return eersteSessie || { ok: true };
+  if (dialyseRows.length > 0) {
+    sheet.getRange(sheet.getLastRow() + 1, 1, dialyseRows.length, 28).setValues(dialyseRows);
+  }
+  if (agendaRows.length > 0) {
+    agendaSheet.getRange(agendaSheet.getLastRow() + 1, 1, agendaRows.length, 10).setValues(agendaRows);
+  }
+
+  return { ok: true, aantalSessies: dialyseRows.length };
 }
 
 function bewerkDialyse(payload) {
-  ensureSheetsExist();
-  const ss = getTargetSpreadsheet();
-  const sheet = ss.getSheetByName(SHEET_NAMES.DIALYSE);
-  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
-  const nu = new Date();
-  const aangemaaktOp = Utilities.formatDate(nu, tz, 'yyyy-MM-dd HH:mm:ss');
-
+  initSheets();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tz = ss.getSpreadsheetTimeZone() || 'Europe/Amsterdam';
+  const sheet = ss.getSheetByName(TABBLADEN.DIALYSE);
+  const agendaSheet = ss.getSheetByName(TABBLADEN.AGENDA);
   const id = String(payload.id || '').trim();
-  if (!id) throw new Error('Geen dialyse-ID opgegeven.');
+  if (!id) return { ok: false };
 
-  const values = sheet.getDataRange().getValues();
-  const headers = values.length ? values[0].map(v => String(v || '').trim()) : [];
-  let foundRowIdx = -1;
-  for (let i = 1; i < values.length; i++) {
-    if (String(values[i][0]).trim() === id) {
-      foundRowIdx = i + 1;
-      break;
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return { ok: false };
+
+  const verpleging = String(payload.verpleging || '').trim();
+  if (verpleging) {
+    verpleging.split(',').map(s => s.trim()).filter(Boolean).forEach(naam => {
+      slaZelflerendeVerplegingOp_(ss, naam);
+    });
+  }
+
+  const datumStr = String(payload.datum || Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd')).trim();
+  const rows = sheet.getRange(2, 1, lastRow - 1, 28).getValues();
+  for (let i = 0; i < rows.length; i++) {
+    if (String(rows[i][0]) === id) {
+      sheet.getRange(i + 2, 1, 1, 28).setValues([[
+        id,
+        datumStr,
+        String(payload.status || 'Open'),
+        String(payload.dagNacht || 'Dag'),
+        String(payload.afspraakDatumTijd || ''),
+        String(payload.startDatumTijd || ''),
+        String(payload.stopDatumTijd || ''),
+        String(payload.duurUurMin || '00:00'),
+        payload.preGewichtKg !== '' && payload.preGewichtKg !== undefined ? Number(payload.preGewichtKg) : '',
+        payload.droogGewichtKg !== '' && payload.droogGewichtKg !== undefined ? Number(payload.droogGewichtKg) : '',
+        payload.postGewichtKg !== '' && payload.postGewichtKg !== undefined ? Number(payload.postGewichtKg) : '',
+        payload.ufAdviesL !== '' && payload.ufAdviesL !== undefined ? Number(payload.ufAdviesL) : '',
+        payload.ufIngesteldL !== '' && payload.ufIngesteldL !== undefined ? Number(payload.ufIngesteldL) : '',
+        payload.ufWerkelijkL !== '' && payload.ufWerkelijkL !== undefined ? Number(payload.ufWerkelijkL) : '',
+        payload.geschatGewichtKg !== '' && payload.geschatGewichtKg !== undefined ? Number(payload.geschatGewichtKg) : '',
+        String(payload.kant || ''),
+        String(payload.bed || ''),
+        String(payload.machine || ''),
+        verpleging,
+        Number(payload.fragmin2500 || 0),
+        Number(payload.fragmin5000 || 0),
+        payload.shuntflowMlMin !== '' && payload.shuntflowMlMin !== undefined ? Number(payload.shuntflowMlMin) : '',
+        Boolean(payload.epo),
+        Boolean(payload.venofer),
+        Boolean(payload.shuntflowMeting),
+        String(payload.verslag || ''),
+        String(payload.herhaling || 'Geen'),
+        String(payload.serieId || '')
+      ]]);
+
+      const agId = 'AG-' + id;
+      const aLast = agendaSheet.getLastRow();
+      if (aLast > 1) {
+        const aIds = agendaSheet.getRange(2, 1, aLast - 1, 1).getValues();
+        for (let j = 0; j < aIds.length; j++) {
+          if (String(aIds[j][0]) === agId) {
+            agendaSheet.getRange(j + 2, 2).setValue(datumStr);
+            agendaSheet.getRange(j + 2, 6).setValue('Dialyse (' + (payload.status || 'Open') + ')');
+            agendaSheet.getRange(j + 2, 10).setValue(String(payload.verslag || ''));
+            break;
+          }
+        }
+      }
+      return { ok: true };
     }
   }
-  if (foundRowIdx === -1) throw new Error('Dialysesessie niet gevonden: ' + id);
-
-  const existingRow = values[foundRowIdx - 1];
-  const startDt = String(payload.startDatumTijd !== undefined ? payload.startDatumTijd : '').trim();
-  const stopDt = String(payload.stopDatumTijd !== undefined ? payload.stopDatumTijd : '').trim();
-  const afspraakDt = String(payload.afspraakDatumTijd !== undefined ? payload.afspraakDatumTijd : '').trim();
-  const datum = formatDateStr(payload.datum || haalDatumUitDatetimeLocal(startDt || afspraakDt, existingRow[4], tz), tz);
-  const duurStr = payload.duurUurMin || berekenDuurUurMin(startDt, stopDt);
-
-  const verplegingNaam = String(payload.verpleging || '').trim();
-  if (verplegingNaam) leerVerplegingNaam(ss, verplegingNaam);
-
-  const numOrEmpty = (v) => (v === '' || v === null || v === undefined) ? '' : Number(v);
-
-  const rowObj = {
-    id: id,
-    serieId: payload.serieId !== undefined ? String(payload.serieId || '') : String(existingRow[1] || ''),
-    status: String(payload.status || 'Open').trim(),
-    herhaling: String(payload.herhaling || 'Geen').trim(),
-    datum: datum,
-    afspraakDatumTijd: afspraakDt,
-    startDatumTijd: startDt,
-    stopDatumTijd: stopDt,
-    duurUurMin: duurStr,
-    preGewichtKg: numOrEmpty(payload.preGewichtKg),
-    droogGewichtKg: numOrEmpty(payload.droogGewichtKg),
-    postGewichtKg: numOrEmpty(payload.postGewichtKg),
-    ufAdviesL: numOrEmpty(payload.ufAdviesL),
-    ufIngesteldL: numOrEmpty(payload.ufIngesteldL),
-    ufWerkelijkL: numOrEmpty(payload.ufWerkelijkL),
-    geschatGewichtKg: numOrEmpty(payload.geschatGewichtKg),
-    kant: String(payload.kant || '').trim(),
-    bed: String(payload.bed || '').trim(),
-    machine: String(payload.machine || '').trim(),
-    verpleging: verplegingNaam,
-    fragmin2500: Number(payload.fragmin2500 || 0),
-    fragmin5000: Number(payload.fragmin5000 || 0),
-    shuntflowMlMin: numOrEmpty(payload.shuntflowMlMin),
-    epo: Boolean(payload.epo),
-    venofer: Boolean(payload.venofer),
-    shuntflowMeting: Boolean(payload.shuntflowMeting),
-    verslag: String(payload.verslag || '').trim(),
-    aangemaaktOp: aangemaaktOp
-  };
-
-  const newRowValues = headers.map((h, idx) => (h in rowObj) ? rowObj[h] : existingRow[idx]);
-  sheet.getRange(foundRowIdx, 1, 1, headers.length).setValues([newRowValues]);
-  upsertDialyseAgendaRegel(ss, rowObj, tz, aangemaaktOp);
-
-  SpreadsheetApp.flush();
-  return rowObj;
+  return { ok: false };
 }
 
 function verwijderDialyse(id) {
-  const ss = getTargetSpreadsheet();
-  const sheet = ss.getSheetByName(SHEET_NAMES.DIALYSE);
-  const values = sheet.getDataRange().getValues();
-  for (let i = 1; i < values.length; i++) {
-    if (String(values[i][0]) === String(id)) {
-      sheet.deleteRow(i + 1);
-      break;
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(TABBLADEN.DIALYSE);
+  const agendaSheet = ss.getSheetByName(TABBLADEN.AGENDA);
+
+  const lastRow = sheet.getLastRow();
+  if (lastRow > 1) {
+    const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    for (let i = ids.length - 1; i >= 0; i--) {
+      if (String(ids[i][0]) === String(id)) {
+        sheet.deleteRow(i + 2);
+        break;
+      }
     }
   }
-  const agendaSheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
-  const agValues = agendaSheet.getDataRange().getValues();
-  for (let j = 1; j < agValues.length; j++) {
-    if (String(agValues[j][0]).trim() === 'DL-' + String(id)) {
-      agendaSheet.deleteRow(j + 1);
-      break;
+  const agId = 'AG-' + String(id);
+  const aLast = agendaSheet.getLastRow();
+  if (aLast > 1) {
+    const aIds = agendaSheet.getRange(2, 1, aLast - 1, 1).getValues();
+    for (let j = aIds.length - 1; j >= 0; j--) {
+      if (String(aIds[j][0]) === agId) {
+        agendaSheet.deleteRow(j + 2);
+        break;
+      }
     }
   }
-  SpreadsheetApp.flush();
   return { ok: true };
 }
 
-function verwijderDialyseReeks(serieId) {
-  if (!serieId) return { ok: false };
-  const ss = getTargetSpreadsheet();
-  const sheet = ss.getSheetByName(SHEET_NAMES.DIALYSE);
-  const values = sheet.getDataRange().getValues();
-  const verwijderdeIds = [];
-  for (let i = values.length - 1; i >= 1; i--) {
-    if (String(values[i][1]) === String(serieId)) {
-      verwijderdeIds.push('DL-' + String(values[i][0]));
-      sheet.deleteRow(i + 1);
-    }
+function slaZelflerendeVerplegingOp_(ss, naam) {
+  if (!naam) return;
+  const sheet = ss.getSheetByName(TABBLADEN.VERPLEGING_OPTIES);
+  const lastRow = sheet.getLastRow();
+  if (lastRow > 1) {
+    const rows = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    const bestaat = rows.some(r => String(r[0]).trim().toLowerCase() === naam.toLowerCase());
+    if (bestaat) return;
   }
-  const agendaSheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
-  const agValues = agendaSheet.getDataRange().getValues();
-  for (let j = agValues.length - 1; j >= 1; j--) {
-    if (String(agValues[j][1]) === String(serieId) || verwijderdeIds.indexOf(String(agValues[j][0])) >= 0) {
-      agendaSheet.deleteRow(j + 1);
-    }
-  }
-  SpreadsheetApp.flush();
-  return { ok: true };
+  sheet.appendRow([naam]);
 }
 
-function slaBloeddrukOp(entry) {
-  ensureSheetsExist();
-  const ss = getTargetSpreadsheet();
-  const sheet = ss.getSheetByName(SHEET_NAMES.BLOEDDRUK);
-  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
+function slaBloeddrukOp(payload) {
+  initSheets();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tz = ss.getSpreadsheetTimeZone() || 'Europe/Amsterdam';
+  const sheet = ss.getSheetByName(TABBLADEN.BLOEDDRUK);
   const nu = new Date();
-  const id = 'BD-' + Utilities.getUuid().slice(0, 8);
-  const datum = entry.datum || Utilities.formatDate(nu, tz, 'yyyy-MM-dd');
-  const tijd = entry.tijd || Utilities.formatDate(nu, tz, 'HH:mm');
-  const moment = String(entry.moment || 'Dialyse').trim();
-  const systolisch = Number(entry.systolisch || 0);
-  const diastolisch = Number(entry.diastolisch || 0);
-  const pols = Number(entry.pols || 0);
-  const notitie = String(entry.notitie || '').trim();
-  const aangemaaktOp = Utilities.formatDate(nu, tz, 'yyyy-MM-dd HH:mm:ss');
 
-  sheet.appendRow([id, datum, tijd, moment, systolisch, diastolisch, pols, notitie, aangemaaktOp]);
-  SpreadsheetApp.flush();
-  return { id, datum, tijd, moment, systolisch, diastolisch, pols, notitie };
+  const datum = String(payload.datum || Utilities.formatDate(nu, tz, 'yyyy-MM-dd')).trim();
+  const tijd = String(payload.tijd || Utilities.formatDate(nu, tz, 'HH:mm')).trim();
+  const moment = String(payload.moment || 'Voor dialyse').trim();
+  const sys = Number(payload.systolisch || 0);
+  const dia = Number(payload.diastolisch || 0);
+  const pols = Number(payload.pols || 0);
+  const notitie = String(payload.notitie || '').trim();
+
+  const id = 'BD-' + Date.now();
+  sheet.appendRow([id, datum, tijd, moment, sys, dia, pols, notitie]);
+  return { ok: true, id: id };
 }
 
-function bewerkBloeddruk(entry) {
-  ensureSheetsExist();
-  const ss = getTargetSpreadsheet();
-  const sheet = ss.getSheetByName(SHEET_NAMES.BLOEDDRUK);
-  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
-  const nu = new Date();
-  const aangemaaktOp = Utilities.formatDate(nu, tz, 'yyyy-MM-dd HH:mm:ss');
+function bewerkBloeddruk(payload) {
+  initSheets();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tz = ss.getSpreadsheetTimeZone() || 'Europe/Amsterdam';
+  const sheet = ss.getSheetByName(TABBLADEN.BLOEDDRUK);
+  const id = String(payload.id || '').trim();
+  if (!id) return { ok: false };
 
-  const id = String(entry.id || '').trim();
-  if (!id) throw new Error('Geen bloeddruk-ID opgegeven.');
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return { ok: false };
 
-  const values = sheet.getDataRange().getValues();
-  let foundRowIdx = -1;
-  for (let i = 1; i < values.length; i++) {
-    if (String(values[i][0]).trim() === id) {
-      foundRowIdx = i + 1;
-      break;
+  const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  for (let i = 0; i < ids.length; i++) {
+    if (String(ids[i][0]) === id) {
+      sheet.getRange(i + 2, 1, 1, 8).setValues([[
+        id,
+        String(payload.datum || Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd')).trim(),
+        String(payload.tijd || '').trim(),
+        String(payload.moment || 'Voor dialyse').trim(),
+        Number(payload.systolisch || 0),
+        Number(payload.diastolisch || 0),
+        Number(payload.pols || 0),
+        String(payload.notitie || '').trim()
+      ]]);
+      return { ok: true };
     }
   }
-  if (foundRowIdx === -1) throw new Error('Bloeddrukregel niet gevonden: ' + id);
-
-  const datum = formatDateStr(entry.datum || values[foundRowIdx - 1][1], tz);
-  const tijd = String(entry.tijd || '').trim();
-  const moment = String(entry.moment || 'Dialyse').trim();
-  const systolisch = Number(entry.systolisch || 0);
-  const diastolisch = Number(entry.diastolisch || 0);
-  const pols = Number(entry.pols || 0);
-  const notitie = String(entry.notitie || '').trim();
-
-  sheet.getRange(foundRowIdx, 1, 1, 9).setValues([[
-    id, datum, tijd, moment, systolisch, diastolisch, pols, notitie, aangemaaktOp
-  ]]);
-  SpreadsheetApp.flush();
-  return { id, datum, tijd, moment, systolisch, diastolisch, pols, notitie };
+  return { ok: false };
 }
 
 function verwijderBloeddruk(id) {
-  const ss = getTargetSpreadsheet();
-  const sheet = ss.getSheetByName(SHEET_NAMES.BLOEDDRUK);
-  const values = sheet.getDataRange().getValues();
-  for (let i = 1; i < values.length; i++) {
-    if (String(values[i][0]) === String(id)) {
-      sheet.deleteRow(i + 1);
-      SpreadsheetApp.flush();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(TABBLADEN.BLOEDDRUK);
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return { ok: false };
+  const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  for (let i = ids.length - 1; i >= 0; i--) {
+    if (String(ids[i][0]) === String(id)) {
+      sheet.deleteRow(i + 2);
       return { ok: true };
     }
   }
   return { ok: false };
 }
 
-function verwijderRit(id) {
-  const ss = getTargetSpreadsheet();
-  const sheet = ss.getSheetByName(SHEET_NAMES.VERVOER);
-  const agendaSheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
-  const values = sheet.getDataRange().getValues();
-  for (let i = 1; i < values.length; i++) {
-    if (String(values[i][0]) === String(id)) {
-      sheet.deleteRow(i + 1);
-      const agValues = agendaSheet.getDataRange().getValues();
-      const targetAgId = 'AF-' + String(id);
-      for (let j = agValues.length - 1; j >= 1; j--) {
-        if (String(agValues[j][0]) === targetAgId) {
-          agendaSheet.deleteRow(j + 1);
-        }
-      }
-      SpreadsheetApp.flush();
-      return { ok: true };
-    }
-  }
-  return { ok: false };
+function parseIsoDate_(isoStr) {
+  if (!isoStr) return new Date();
+  const p = String(isoStr).split('-');
+  return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), 12, 0, 0);
 }
 
-function verwijderRitReeks(payload) {
-  const ss = getTargetSpreadsheet();
-  const sheet = ss.getSheetByName(SHEET_NAMES.VERVOER);
-  const agendaSheet = ss.getSheetByName(SHEET_NAMES.AGENDA);
-  const tz = Session.getScriptTimeZone() || 'Europe/Amsterdam';
-  const values = sheet.getDataRange().getValues();
-  const vHeaders = values[0].map(String);
-  const idxSerie = vHeaders.indexOf('serieId');
-  const idxDatum = vHeaders.indexOf('datum');
-
-  const bereik = payload.bereik || 'deze';
-  const targetId = String(payload.id || '');
-  const targetSerieId = String(payload.serieId || '');
-  const refDatum = String(payload.datum || '');
-
-  const verwijderdeIds = [];
-  const rijen = [];
-
-  for (let i = 1; i < values.length; i++) {
-    const r = values[i];
-    if (!r[0]) continue;
-    const rowId = String(r[0]);
-    const rowSerie = idxSerie >= 0 ? String(r[idxSerie] || '') : '';
-    const rowDatum = formatDateStr(idxDatum >= 0 ? r[idxDatum] : r[1], tz);
-
-    const match =
-      (bereik === 'deze' && rowId === targetId) ||
-      (bereik === 'volgende' && ((targetSerieId && rowSerie === targetSerieId && rowDatum >= refDatum) || rowId === targetId)) ||
-      (bereik === 'alle' && ((targetSerieId && rowSerie === targetSerieId) || rowId === targetId));
-
-    if (match) {
-      rijen.push(i + 1);
-      verwijderdeIds.push('AF-' + rowId);
-    }
+function formatDateIso_(val, tz) {
+  if (!val) return '';
+  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val)) {
+    return Utilities.formatDate(val, tz, 'yyyy-MM-dd');
   }
+  const s = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const d = new Date(s);
+  return isNaN(d) ? '' : Utilities.formatDate(d, tz, 'yyyy-MM-dd');
+}
 
-  for (let j = rijen.length - 1; j >= 0; j--) {
-    sheet.deleteRow(rijen[j]);
+function formatTimeStr_(val, tz) {
+  if (val === '' || val === null || val === undefined) return '';
+  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val)) {
+    return Utilities.formatDate(val, tz, 'HH:mm');
   }
+  const s = String(val).trim();
+  const m = s.match(/^(\d{1,2}):(\d{2})/);
+  if (m) return ('0' + m[1]).slice(-2) + ':' + m[2];
+  return s;
+}
 
-  if (verwijderdeIds.length) {
-    const idSet = new Set(verwijderdeIds);
-    const agValues = agendaSheet.getDataRange().getValues();
-    for (let k = agValues.length - 1; k >= 1; k--) {
-      if (idSet.has(String(agValues[k][0]))) {
-        agendaSheet.deleteRow(k + 1);
-      }
-    }
+function formatDateTimeStr_(val, tz) {
+  if (val === '' || val === null || val === undefined) return '';
+  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val)) {
+    return Utilities.formatDate(val, tz, "yyyy-MM-dd'T'HH:mm");
   }
+  const s = String(val).trim();
+  const m = s.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{1,2}):(\d{2})/);
+  if (m) return m[1] + 'T' + ('0' + m[2]).slice(-2) + ':' + m[3];
+  return s;
+}
 
-  SpreadsheetApp.flush();
-  return { aantalVerwijderd: rijen.length };
+function genereerHerhalingsDatums_(startDate, endDate, herhaling) {
+  const res = [];
+  const cur = new Date(startDate.getTime());
+  const maxDagen = 370;
+  let teller = 0;
+
+  if (herhaling === 'Geen') return [new Date(startDate.getTime())];
+
+  while (cur <= endDate && teller < maxDagen) {
+    const dagVanWeek = cur.getDay();
+    let toevoegen = false;
+
+    if (herhaling === 'Elke dag') toevoegen = true;
+    else if (herhaling === 'Om de dag') toevoegen = (teller % 2 === 0);
+    else if (herhaling === 'Ma-Wo-Vrij') toevoegen = (dagVanWeek === 1 || dagVanWeek === 3 || dagVanWeek === 5);
+    else if (herhaling === 'Di-Do-Za') toevoegen = (dagVanWeek === 2 || dagVanWeek === 4 || dagVanWeek === 6);
+    else if (herhaling === 'Wekelijks') toevoegen = (dagVanWeek === startDate.getDay());
+    else if (herhaling === 'Maandelijks') toevoegen = (cur.getDate() === startDate.getDate());
+    else if (herhaling === 'Jaarlijks') toevoegen = (cur.getDate() === startDate.getDate() && cur.getMonth() === startDate.getMonth());
+
+    if (toevoegen) res.push(new Date(cur.getTime()));
+    cur.setDate(cur.getDate() + 1);
+    teller++;
+  }
+  return res.length ? res : [new Date(startDate.getTime())];
 }
