@@ -545,7 +545,7 @@
         </div>
       </section>
 
-      <!-- ================= VOCHT (ZELFLERENDE DROPDOWNS + DATUM & TIJD) ================= -->
+      <!-- ================= VOCHT (ZELFLERENDE SELECT DROPDOWNS + DATUM & TIJD) ================= -->
       <section id="sec-vocht" class="section">
         <!-- Dagtotaal balk -->
         <div class="g-card">
@@ -564,20 +564,24 @@
           <div style="font-size:0.84rem;color:var(--g-muted);" id="vochtRemainingLabel">Nog 1000 ml over</div>
         </div>
 
-        <!-- Invoerkaart met zelflerende dropdowns voor Drank en Hoeveelheid + Datum en Tijd -->
+        <!-- Invoerkaart met zelflerende select-dropdowns voor Drank en Hoeveelheid + Datum en Tijd -->
         <div class="g-card">
           <h3>💧 Invoer Vocht</h3>
           <div class="grid-2">
             <div>
-              <label for="vochtDrank">Drank (kies uit lijst of typ nieuw)</label>
-              <input id="vochtDrank" list="drankOptions" placeholder="Kies of typ drankje..." autocomplete="off" />
-              <datalist id="drankOptions"></datalist>
+              <label for="vochtDrankSelect">Drank (kies uit lijst of voeg nieuwe toe)</label>
+              <select id="vochtDrankSelect" onchange="onDrankSelectChange()"></select>
+              <div id="vochtDrankNieuwWrap" style="display:none;margin-top:8px;">
+                <input id="vochtDrankNieuw" placeholder="Typ nieuwe drank (blijft bewaard in lijst)..." />
+              </div>
             </div>
 
             <div>
-              <label for="vochtHoeveelheid">Hoeveelheid in ml (kies uit lijst of typ nieuw)</label>
-              <input id="vochtHoeveelheid" list="hoeveelheidOptions" type="number" inputmode="numeric" placeholder="Bijv. 150" autocomplete="off" />
-              <datalist id="hoeveelheidOptions"></datalist>
+              <label for="vochtHoeveelheidSelect">Hoeveelheid ml (kies uit lijst of voeg nieuwe toe)</label>
+              <select id="vochtHoeveelheidSelect" onchange="onHoeveelheidSelectChange()"></select>
+              <div id="vochtHoeveelheidNieuwWrap" style="display:none;margin-top:8px;">
+                <input id="vochtHoeveelheidNieuw" type="number" inputmode="numeric" placeholder="Nieuwe hoeveelheid in ml..." />
+              </div>
             </div>
 
             <div>
@@ -763,6 +767,7 @@
       if (sec === 'vocht') {
         if (!document.getElementById('vochtDate').value) document.getElementById('vochtDate').value = todayStr();
         if (!document.getElementById('vochtTime').value) setVochtNow();
+        refreshVochtDropdowns();
         renderVocht();
       }
       closePhoneNav();
@@ -994,45 +999,89 @@
       `).join('');
     }
 
-    /* ---------------- VOCHT: ZELFLERENDE DROPDOWNS & INVOER ---------------- */
+    /* ---------------- VOCHT: ZELFLERENDE SELECT DROPDOWNS & INVOER ---------------- */
     function setVochtNow() {
       document.getElementById('vochtTime').value = nowTimeStr();
     }
 
+    function onDrankSelectChange() {
+      const sel = document.getElementById('vochtDrankSelect');
+      const wrap = document.getElementById('vochtDrankNieuwWrap');
+      wrap.style.display = sel.value === '__NIEUW__' ? 'block' : 'none';
+      if (sel.value === '__NIEUW__') {
+        document.getElementById('vochtDrankNieuw').focus();
+      }
+    }
+
+    function onHoeveelheidSelectChange() {
+      const sel = document.getElementById('vochtHoeveelheidSelect');
+      const wrap = document.getElementById('vochtHoeveelheidNieuwWrap');
+      wrap.style.display = sel.value === '__NIEUW__' ? 'block' : 'none';
+      if (sel.value === '__NIEUW__') {
+        document.getElementById('vochtHoeveelheidNieuw').focus();
+      }
+    }
+
     function refreshVochtDropdowns() {
+      const drankSel = document.getElementById('vochtDrankSelect');
+      const hoevSel = document.getElementById('vochtHoeveelheidSelect');
+      const prevDrank = drankSel.value;
+      const prevHoev = hoevSel.value;
+
       const drankSet = new Set(DEFAULT_DRANKEN);
-      const hoeveelheidSet = new Set(DEFAULT_HOEVEELHEDEN.map(String));
+      const hoevSet = new Set(DEFAULT_HOEVEELHEDEN.map(String));
 
       (DB.Vocht || []).forEach(r => {
         const d = val(r.Drankje).trim();
         if (d) drankSet.add(d);
         const h = Number(r.Hoeveelheid);
-        if (!isNaN(h) && h > 0) hoeveelheidSet.add(String(h));
+        if (!isNaN(h) && h > 0) hoevSet.add(String(h));
       });
 
       const drankList = Array.from(drankSet);
-      document.getElementById('drankOptions').innerHTML = drankList
-        .map(d => `<option value="${d.replace(/"/g, '&quot;')}"></option>`)
-        .join('');
+      drankSel.innerHTML =
+        `<option value="">-- Kies een drank --</option>` +
+        drankList.map(d => `<option value="${d.replace(/"/g, '&quot;')}">${d}</option>`).join('') +
+        `<option value="__NIEUW__">+ Nieuwe drank toevoegen...</option>`;
 
-      const hoeveelheidList = Array.from(hoeveelheidSet)
-        .map(Number)
-        .sort((a, b) => a - b);
-      document.getElementById('hoeveelheidOptions').innerHTML = hoeveelheidList
-        .map(h => `<option value="${h}">${h} ml</option>`)
-        .join('');
+      if (prevDrank && Array.from(drankSel.options).some(o => o.value === prevDrank)) {
+        drankSel.value = prevDrank;
+      }
+      onDrankSelectChange();
+
+      const hoevList = Array.from(hoevSet).map(Number).sort((a, b) => a - b);
+      hoevSel.innerHTML =
+        `<option value="">-- Kies ml --</option>` +
+        hoevList.map(h => `<option value="${h}">${h} ml</option>`).join('') +
+        `<option value="__NIEUW__">+ Nieuwe hoeveelheid (ml)...</option>`;
+
+      if (prevHoev && Array.from(hoevSel.options).some(o => o.value === prevHoev)) {
+        hoevSel.value = prevHoev;
+      }
+      onHoeveelheidSelectChange();
     }
 
     function saveVocht() {
-      const rawDrank = document.getElementById('vochtDrank').value.trim();
-      const hoeveelheid = Number(document.getElementById('vochtHoeveelheid').value);
+      const drankSel = document.getElementById('vochtDrankSelect');
+      const hoevSel = document.getElementById('vochtHoeveelheidSelect');
+
+      let rawDrank = drankSel.value;
+      if (rawDrank === '__NIEUW__') {
+        rawDrank = document.getElementById('vochtDrankNieuw').value.trim();
+      }
+
+      let rawHoev = hoevSel.value;
+      if (rawHoev === '__NIEUW__') {
+        rawHoev = document.getElementById('vochtHoeveelheidNieuw').value.trim();
+      }
+
+      const hoeveelheid = Number(rawHoev);
       const datum = document.getElementById('vochtDate').value || todayStr();
       const tijd = document.getElementById('vochtTime').value || nowTimeStr();
 
-      if (!rawDrank) return alert('Kies of typ een drank.');
-      if (!hoeveelheid || hoeveelheid <= 0) return alert('Kies of typ een geldige hoeveelheid in ml.');
+      if (!rawDrank) return alert('Kies een drank uit de lijst of voeg een nieuwe toe.');
+      if (!hoeveelheid || hoeveelheid <= 0) return alert('Kies een hoeveelheid in ml uit de lijst of voeg een nieuwe toe.');
 
-      // Netjes hoofdletter aan het begin zodat de zelflerende lijst schoon blijft
       const drank = rawDrank.charAt(0).toUpperCase() + rawDrank.slice(1);
       const id = uid('VO');
 
@@ -1044,8 +1093,12 @@
         Drankje: drank,
         Hoeveelheid: hoeveelheid
       }).then(() => {
-        document.getElementById('vochtDrank').value = '';
-        document.getElementById('vochtHoeveelheid').value = '';
+        document.getElementById('vochtDrankNieuw').value = '';
+        document.getElementById('vochtHoeveelheidNieuw').value = '';
+        drankSel.value = '';
+        hoevSel.value = '';
+        onDrankSelectChange();
+        onHoeveelheidSelectChange();
         setVochtNow();
         setStatus('Live • lwsysteen', false);
       }).catch(err => {
