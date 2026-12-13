@@ -413,6 +413,24 @@
       align-items: center;
     }
 
+    .edit-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--g-blue-soft);
+      color: var(--g-blue);
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-bottom: 12px;
+    }
+    .edit-banner.open {
+      display: flex;
+    }
+
     /* Voortgangsbalk Vocht */
     .progress-track {
       width: 100%;
@@ -936,7 +954,13 @@
       <!-- ================= VERVOER ================= -->
       <section id="sec-vervoer" class="section">
         <div class="g-card">
-          <h3>🚕 Invoer Vervoer</h3>
+          <h3 id="vervFormHeading">🚕 Invoer Vervoer</h3>
+
+          <div id="vervActiveRecordBanner" class="edit-banner">
+            <span id="vervActiveRecordText">Bestaande rit geladen — opslaan werkt deze regel bij</span>
+            <button type="button" class="btn btn-outlined btn-sm" onclick="resetVervoerForm(true)">+ Nieuwe losse rit starten</button>
+          </div>
+
           <div class="grid-3">
             <div>
               <label for="vervDate">Datum</label>
@@ -953,7 +977,7 @@
 
             <div>
               <label for="vervAfspraakTijd">Afspraak tijd (uit Agenda)</label>
-              <input type="time" id="vervAfspraakTijd" />
+              <input type="time" id="vervAfspraakTijd" onchange="onVervAfspraakTijdManualChange()" />
               <div id="vervAgendaMatchWrap" style="display:none;margin-top:6px;">
                 <select id="vervAgendaMatchSelect" onchange="onVervAgendaMatchChange()"></select>
               </div>
@@ -1016,7 +1040,7 @@
           </div>
 
           <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
-            <button class="btn btn-green" onclick="saveVervoer()">💾 Rit opslaan</button>
+            <button class="btn btn-green" id="btnSaveVervoer" onclick="saveVervoer()">💾 Rit opslaan</button>
             <button class="btn btn-tonal btn-sm" onclick="switchSection('agenda')">Terug naar Agenda</button>
           </div>
         </div>
@@ -1174,6 +1198,10 @@
     let activeDetailAgendaItem = null;
     let vochtChartMode = 'week';
     let editingRow = { module: null, id: null };
+
+    // Actieve rit-ID en gekoppelde AgendaID voor Vervoer (zodat altijd in dezelfde regel wordt opgeslagen)
+    let activeVervoerId = null;
+    let activeVervoerAgendaId = null;
 
     const DEFAULT_DRANKEN = [
       'Koffie', 'Thee', 'Water', 'Ranja', 'Frisdrank',
@@ -1530,7 +1558,9 @@
         });
         setStatus('Live • lwsysteen', false);
         renderAgenda();
-        syncAfspraakTijdFromAgenda(document.getElementById('vervDate').value || todayStr(), false);
+        if (!activeVervoerId) {
+          syncAfspraakTijdFromAgenda(document.getElementById('vervDate').value || todayStr(), false);
+        }
       }, err => {
         setStatus('Firebase fout: ' + err.message, true);
       });
@@ -1560,8 +1590,8 @@
         DB.Vervoer = Object.values(raw).sort((a, b) => {
           const cmpD = val(b.Datum).localeCompare(val(a.Datum));
           if (cmpD !== 0) return cmpD;
-          const tA = val(a.Vertrek || a.Tijd || a.AfspraakTijd);
-          const tB = val(b.Vertrek || b.Tijd || b.AfspraakTijd);
+          const tA = val(a.AfspraakTijd || a.Vertrek || a.Tijd);
+          const tB = val(b.AfspraakTijd || b.Vertrek || b.Tijd);
           return tA.localeCompare(tB);
         });
         refreshVervoerDropdowns();
@@ -1590,7 +1620,9 @@
       } else if (sec === 'vervoer') {
         if (!document.getElementById('vervDate').value) document.getElementById('vervDate').value = todayStr();
         refreshVervoerDropdowns();
-        syncAfspraakTijdFromAgenda(document.getElementById('vervDate').value, true);
+        if (!activeVervoerId) {
+          syncAfspraakTijdFromAgenda(document.getElementById('vervDate').value, true);
+        }
         renderVervoer();
       }
       closePhoneNav();
@@ -1674,9 +1706,16 @@
         if (cat === 'Vocht') {
           const stats = getVochtDaySummary(val(item.Datum));
           extra += ` • ${stats.totalMl} / ${VOCHT_DAY_LIMIT} ml`;
+        } else if (cat === 'Vervoer') {
+          const existingRide = findVervoerRecordForAgendaItem(item);
+          if (existingRide) {
+            extra += ` • Rit aanwezig (${val(existingRide.Type)}${val(existingRide.Vertrek) ? ', vertrek ' + val(existingRide.Vertrek) : ''})`;
+          }
         }
         document.getElementById('agendaChoiceInfo').textContent = extra;
-        document.getElementById('btnOpenDayModule').textContent = `📋 ${cat} van die dag openen`;
+        document.getElementById('btnOpenDayModule').textContent = cat === 'Vervoer'
+          ? `🚕 Vervoer openen (${val(item.StartTijd)})`
+          : `📋 ${cat} van die dag openen`;
         document.getElementById('agendaChoiceModal').classList.add('open');
       } else {
         openAgendaDetailModal(item);
@@ -1884,10 +1923,8 @@
         setVoedNow();
         switchSection('voeding');
       } else if (cat === 'Vervoer') {
-        document.getElementById('vervDate').value = targetDate;
-        document.getElementById('vervShowAll').checked = false;
-        syncAfspraakTijdFromAgenda(targetDate, true);
         switchSection('vervoer');
+        openVervoerForAgendaItem(item);
       }
     }
 
@@ -2540,7 +2577,7 @@
       }).join('') || '<tr><td colspan="4" style="color:var(--g-muted);">Nog geen voeding geregistreerd op deze dag.</td></tr>';
     }
 
-    /* ---------------- VERVOER + AFSPRAAK TIJD UIT AGENDA (+ INLINE BEWERKEN) ---------------- */
+    /* ---------------- VERVOER + KOPPELING MET AGENDA-AFSPRAAK (ALTIJD ZELFDE REGEL) ---------------- */
     function setVervVertrekNow() { document.getElementById('vervVertrek').value = nowTimeStr(); }
     function setVervStopNow() { document.getElementById('vervStop').value = nowTimeStr(); }
 
@@ -2550,7 +2587,179 @@
         .sort((a, b) => val(a.StartTijd).localeCompare(val(b.StartTijd)));
     }
 
-    function syncAfspraakTijdFromAgenda(dStr, overwriteTime = true) {
+    function findVervoerRecordForAgendaItem(agItem) {
+      if (!agItem) return null;
+      const agId = val(agItem.ID);
+      const dStr = val(agItem.Datum);
+      const startT = val(agItem.StartTijd);
+      const titel = val(agItem.Titel).trim().toLowerCase();
+
+      // 1. Exacte koppeling op AgendaID
+      const byId = (DB.Vervoer || []).find(v => agId && val(v.AgendaID) === agId);
+      if (byId) return byId;
+
+      // 2. Koppeling op datum + exacte afspraaktijd (zodat 09:00 en 14:45 nooit door elkaar lopen)
+      if (dStr && startT) {
+        const byTime = (DB.Vervoer || []).find(v =>
+          val(v.Datum) === dStr && val(v.AfspraakTijd) === startT
+        );
+        if (byTime) return byTime;
+      }
+
+      // 3. Fallback op datum + exacte titel wanneer er maar 1 rit met die titel is
+      if (dStr && titel) {
+        const matches = (DB.Vervoer || []).filter(v =>
+          val(v.Datum) === dStr &&
+          (val(v.Afspraak) || val(v.Route)).trim().toLowerCase() === titel &&
+          (!val(v.AfspraakTijd) || val(v.AfspraakTijd) === startT)
+        );
+        if (matches.length === 1) return matches[0];
+      }
+
+      return null;
+    }
+
+    function setSelectOrNewValue(selectId, newWrapId, newInputId, value, formatter = null) {
+      const sel = document.getElementById(selectId);
+      const wrap = document.getElementById(newWrapId);
+      const inp = document.getElementById(newInputId);
+      const clean = val(value).trim();
+
+      if (!clean || clean === '-') {
+        sel.value = '';
+        wrap.style.display = 'none';
+        inp.value = '';
+        return;
+      }
+
+      const existingOpt = Array.from(sel.options).find(o => o.value.toLowerCase() === clean.toLowerCase());
+      if (existingOpt) {
+        sel.value = existingOpt.value;
+        wrap.style.display = 'none';
+        inp.value = '';
+      } else {
+        sel.value = '__NIEUW__';
+        wrap.style.display = 'block';
+        inp.value = formatter ? formatter(clean) : clean;
+      }
+    }
+
+    function updateVervoerActiveBanner(labelText = '') {
+      const banner = document.getElementById('vervActiveRecordBanner');
+      const bannerText = document.getElementById('vervActiveRecordText');
+      const heading = document.getElementById('vervFormHeading');
+      const saveBtn = document.getElementById('btnSaveVervoer');
+
+      if (activeVervoerId) {
+        banner.classList.add('open');
+        bannerText.textContent = labelText || 'Bestaande rit geladen — elke keer opslaan werkt deze zelfde regel bij';
+        heading.textContent = '🚕 Vervoer bewerken / aanvullen (zelfde regel)';
+        saveBtn.textContent = '💾 Wijzigingen opslaan in deze regel';
+      } else if (activeVervoerAgendaId) {
+        banner.classList.add('open');
+        bannerText.textContent = labelText || 'Gekoppeld aan agenda-afspraak — na opslaan blijft dit steeds dezelfde regel';
+        heading.textContent = '🚕 Invoer Vervoer (gekoppeld aan afspraak)';
+        saveBtn.textContent = '💾 Rit opslaan (koppelen aan afspraak)';
+      } else {
+        banner.classList.remove('open');
+        heading.textContent = '🚕 Invoer Vervoer';
+        saveBtn.textContent = '💾 Rit opslaan';
+      }
+    }
+
+    function loadVervoerRecordIntoForm(record, agendaItem = null) {
+      refreshVervoerDropdowns();
+      const dStr = val(record.Datum) || (agendaItem ? val(agendaItem.Datum) : '') || todayStr();
+
+      activeVervoerId = val(record.ID) || null;
+      activeVervoerAgendaId = val(record.AgendaID) || (agendaItem ? val(agendaItem.ID) : null);
+
+      document.getElementById('vervDate').value = dStr;
+      document.getElementById('vervShowAll').checked = false;
+
+      const afspraakVal = val(record.Afspraak) || val(record.Route) || (agendaItem ? val(agendaItem.Titel) : '');
+      const afspraakTijdVal = val(record.AfspraakTijd) || (agendaItem ? val(agendaItem.StartTijd) : '');
+
+      setSelectOrNewValue('vervAfspraakSelect', 'vervAfspraakNieuwWrap', 'vervAfspraakNieuw', afspraakVal);
+      document.getElementById('vervAfspraakTijd').value = afspraakTijdVal;
+      document.getElementById('vervVertrek').value = val(record.Vertrek) || val(record.Tijd);
+      document.getElementById('vervStop').value = val(record.Stop);
+      document.getElementById('vervTussenstopTijd').value = val(record.TussenstopTijd);
+      document.getElementById('vervTussenstopLocatie').value = val(record.TussenstopLocatie);
+
+      const typeSel = document.getElementById('vervType');
+      const rType = val(record.Type, 'Comtax');
+      typeSel.value = Array.from(typeSel.options).some(o => o.value === rType) ? rType : 'Comtax';
+
+      setSelectOrNewValue('vervChauffeurSelect', 'vervChauffeurNieuwWrap', 'vervChauffeurNieuw', val(record.Chauffeur));
+      setSelectOrNewValue('vervKentekenSelect', 'vervKentekenNieuwWrap', 'vervKentekenNieuw', val(record.Kenteken), formatKenteken);
+
+      syncAfspraakTijdFromAgenda(dStr, false, agendaItem ? val(agendaItem.ID) : null, afspraakTijdVal);
+      updateVervoerActiveBanner(`Rit van ${dStr}${afspraakTijdVal ? ' (' + afspraakTijdVal + ')' : ''} geladen — opslaan werkt altijd deze regel bij`);
+      renderVervoer();
+    }
+
+    function openVervoerForAgendaItem(agItem) {
+      if (!agItem) return;
+      const dStr = val(agItem.Datum) || todayStr();
+      const existing = findVervoerRecordForAgendaItem(agItem);
+
+      if (existing) {
+        loadVervoerRecordIntoForm(existing, agItem);
+        return;
+      }
+
+      // Nog geen rit opgeslagen voor deze specifieke afspraak: zet velden klaar met AgendaID
+      refreshVervoerDropdowns();
+      activeVervoerId = null;
+      activeVervoerAgendaId = val(agItem.ID) || null;
+
+      document.getElementById('vervDate').value = dStr;
+      document.getElementById('vervShowAll').checked = false;
+
+      setSelectOrNewValue('vervAfspraakSelect', 'vervAfspraakNieuwWrap', 'vervAfspraakNieuw', val(agItem.Titel));
+      document.getElementById('vervAfspraakTijd').value = val(agItem.StartTijd);
+      document.getElementById('vervVertrek').value = '';
+      document.getElementById('vervStop').value = '';
+      document.getElementById('vervTussenstopTijd').value = '';
+      document.getElementById('vervTussenstopLocatie').value = '';
+      document.getElementById('vervType').value = 'Comtax';
+      setSelectOrNewValue('vervChauffeurSelect', 'vervChauffeurNieuwWrap', 'vervChauffeurNieuw', '');
+      setSelectOrNewValue('vervKentekenSelect', 'vervKentekenNieuwWrap', 'vervKentekenNieuw', '');
+
+      syncAfspraakTijdFromAgenda(dStr, false, val(agItem.ID), val(agItem.StartTijd));
+      updateVervoerActiveBanner(`Afspraak "${val(agItem.Titel)}" (${val(agItem.StartTijd)}) geopend — opslaan bewaart steeds in dezelfde regel`);
+      renderVervoer();
+    }
+
+    function resetVervoerForm(keepDate = true) {
+      const currentD = document.getElementById('vervDate').value || todayStr();
+      activeVervoerId = null;
+      activeVervoerAgendaId = null;
+
+      document.getElementById('vervAfspraakNieuw').value = '';
+      document.getElementById('vervChauffeurNieuw').value = '';
+      document.getElementById('vervKentekenNieuw').value = '';
+      document.getElementById('vervVertrek').value = '';
+      document.getElementById('vervStop').value = '';
+      document.getElementById('vervTussenstopTijd').value = '';
+      document.getElementById('vervTussenstopLocatie').value = '';
+
+      document.getElementById('vervAfspraakSelect').value = '';
+      document.getElementById('vervChauffeurSelect').value = '';
+      document.getElementById('vervKentekenSelect').value = '';
+      onVervAfspraakChange();
+      onVervChauffeurChange();
+      onVervKentekenChange();
+
+      if (keepDate) {
+        document.getElementById('vervDate').value = currentD;
+        syncAfspraakTijdFromAgenda(currentD, true);
+      }
+      updateVervoerActiveBanner();
+    }
+
+    function syncAfspraakTijdFromAgenda(dStr, overwriteTime = true, preferredAgendaId = null, preferredTime = '') {
       const tijdEl = document.getElementById('vervAfspraakTijd');
       const matchWrap = document.getElementById('vervAgendaMatchWrap');
       const matchSel = document.getElementById('vervAgendaMatchSelect');
@@ -2567,12 +2776,21 @@
         return;
       }
 
-      const afSelVal = afSel ? afSel.value : '';
-      const matchedByAfspraak = afSelVal && afSelVal !== '__NIEUW__'
-        ? items.find(it => val(it.Titel).toLowerCase() === afSelVal.toLowerCase())
-        : null;
+      let chosen = null;
+      if (preferredAgendaId) {
+        chosen = items.find(it => val(it.ID) === preferredAgendaId) || null;
+      }
+      if (!chosen && preferredTime) {
+        chosen = items.find(it => val(it.StartTijd) === preferredTime) || null;
+      }
+      if (!chosen) {
+        const afSelVal = afSel ? afSel.value : '';
+        chosen = afSelVal && afSelVal !== '__NIEUW__'
+          ? items.find(it => val(it.Titel).toLowerCase() === afSelVal.toLowerCase())
+          : null;
+      }
+      if (!chosen) chosen = items[0];
 
-      const chosen = matchedByAfspraak || items[0];
       if (overwriteTime || !tijdEl.value) {
         tijdEl.value = val(chosen.StartTijd);
       }
@@ -2580,7 +2798,7 @@
       if (items.length > 1) {
         matchWrap.style.display = 'block';
         matchSel.innerHTML = items.map(it =>
-          `<option value="${esc(val(it.StartTijd))}" ${it === chosen ? 'selected' : ''}>${esc(val(it.StartTijd, '--:--'))} — ${esc(val(it.Titel, 'Afspraak'))}</option>`
+          `<option value="${esc(val(it.ID))}" ${it === chosen ? 'selected' : ''}>${esc(val(it.StartTijd, '--:--'))} — ${esc(val(it.Titel, 'Afspraak'))}</option>`
         ).join('');
       } else {
         matchWrap.style.display = 'none';
@@ -2594,14 +2812,31 @@
 
     function onVervDateChange() {
       const dStr = document.getElementById('vervDate').value || todayStr();
+      activeVervoerId = null;
+      activeVervoerAgendaId = null;
+      updateVervoerActiveBanner();
       syncAfspraakTijdFromAgenda(dStr, true);
       renderVervoer();
     }
 
     function onVervAgendaMatchChange() {
       const sel = document.getElementById('vervAgendaMatchSelect');
-      if (sel && sel.value) {
-        document.getElementById('vervAfspraakTijd').value = sel.value;
+      if (!sel || !sel.value) return;
+      const agItem = (DB.Agenda || []).find(it => val(it.ID) === sel.value);
+      if (agItem) {
+        openVervoerForAgendaItem(agItem);
+      }
+    }
+
+    function onVervAfspraakTijdManualChange() {
+      const dStr = document.getElementById('vervDate').value || todayStr();
+      const tVal = document.getElementById('vervAfspraakTijd').value;
+      if (!tVal) return;
+
+      // Als er voor die datum + tijd al een rit bestaat, laad die zodat je niet dubbel opslaat
+      const existing = (DB.Vervoer || []).find(v => val(v.Datum) === dStr && val(v.AfspraakTijd) === tVal);
+      if (existing && val(existing.ID) !== activeVervoerId) {
+        loadVervoerRecordIntoForm(existing);
       }
     }
 
@@ -2610,7 +2845,7 @@
       document.getElementById('vervAfspraakNieuwWrap').style.display = sel.value === '__NIEUW__' ? 'block' : 'none';
       if (sel.value === '__NIEUW__') {
         document.getElementById('vervAfspraakNieuw').focus();
-      } else if (sel.value) {
+      } else if (sel.value && !activeVervoerId && !activeVervoerAgendaId) {
         const dStr = document.getElementById('vervDate').value || todayStr();
         const items = getAgendaItemsForDate(dStr);
         const hit = items.find(it => val(it.Titel).toLowerCase() === sel.value.toLowerCase());
@@ -2694,10 +2929,25 @@
 
       if (!afspraak) return alert('Kies een afspraak of vul een nieuwe afspraak in.');
 
-      const id = uid('VR');
-      setStatus('Opslaan in Firebase...', true);
-      db.ref('lw_data/Vervoer/' + id).set({
+      // Zoek bestaande regel als die aan deze afspraak of datum+tijd hangt, zodat we nooit dubbel opslaan
+      let targetId = activeVervoerId;
+      if (!targetId && activeVervoerAgendaId) {
+        const byAg = (DB.Vervoer || []).find(v => val(v.AgendaID) === activeVervoerAgendaId);
+        if (byAg) targetId = val(byAg.ID);
+      }
+      if (!targetId && datum && afspraakTijd) {
+        const bySlot = (DB.Vervoer || []).find(v =>
+          val(v.Datum) === datum &&
+          val(v.AfspraakTijd) === afspraakTijd &&
+          (val(v.Afspraak) || val(v.Route)).trim().toLowerCase() === afspraak.toLowerCase()
+        );
+        if (bySlot) targetId = val(bySlot.ID);
+      }
+
+      const id = targetId || uid('VR');
+      const payload = {
         ID: id,
+        AgendaID: activeVervoerAgendaId || '',
         Datum: datum,
         Afspraak: afspraak,
         AfspraakTijd: afspraakTijd,
@@ -2708,21 +2958,16 @@
         Type: type,
         Chauffeur: chauffeur,
         Kenteken: kenteken
-      }).then(() => {
-        document.getElementById('vervAfspraakNieuw').value = '';
-        document.getElementById('vervChauffeurNieuw').value = '';
-        document.getElementById('vervKentekenNieuw').value = '';
-        document.getElementById('vervVertrek').value = '';
-        document.getElementById('vervStop').value = '';
-        document.getElementById('vervTussenstopTijd').value = '';
-        document.getElementById('vervTussenstopLocatie').value = '';
-        afSel.value = '';
-        chSel.value = '';
-        ktSel.value = '';
-        onVervAfspraakChange();
-        onVervChauffeurChange();
-        onVervKentekenChange();
-        syncAfspraakTijdFromAgenda(datum, true);
+      };
+
+      setStatus('Opslaan in Firebase...', true);
+      db.ref('lw_data/Vervoer/' + id).set(payload).then(() => {
+        activeVervoerId = id;
+        refreshVervoerDropdowns();
+        setSelectOrNewValue('vervAfspraakSelect', 'vervAfspraakNieuwWrap', 'vervAfspraakNieuw', afspraak);
+        setSelectOrNewValue('vervChauffeurSelect', 'vervChauffeurNieuwWrap', 'vervChauffeurNieuw', chauffeur);
+        setSelectOrNewValue('vervKentekenSelect', 'vervKentekenNieuwWrap', 'vervKentekenNieuw', kenteken, formatKenteken);
+        updateVervoerActiveBanner(`Opgeslagen in regel ${datum}${afspraakTijd ? ' (' + afspraakTijd + ')' : ''} — verdere wijzigingen blijven in deze zelfde regel`);
         setStatus('Live • lwsysteen', false);
       }).catch(err => {
         setStatus('Fout bij opslaan: ' + err.message, true);
@@ -2757,6 +3002,11 @@
 
     function deleteVervoerItem(id) {
       if (!confirm('Deze rit verwijderen?')) return;
+      if (activeVervoerId === id) {
+        activeVervoerId = null;
+        activeVervoerAgendaId = null;
+        updateVervoerActiveBanner();
+      }
       db.ref('lw_data/Vervoer/' + id).remove();
     }
 
@@ -2807,9 +3057,10 @@
         const ch = val(r.Chauffeur);
         const isPrive = val(r.Type) === 'Prive' || ['Luuk', 'Jenny'].includes(ch);
         const badgeCls = isPrive ? 'bg-orange' : (val(r.Type) === 'Bluecab' ? 'bg-blue' : 'bg-green');
+        const isActiveRow = activeVervoerId === id;
 
         return `
-          <tr>
+          <tr style="${isActiveRow ? 'background:var(--g-blue-soft);' : ''}">
             <td><strong>${esc(val(r.Datum, '-'))}</strong></td>
             <td><strong>${esc(afspraak)}</strong></td>
             <td><strong>${esc(afspraakTijd)}</strong></td>
