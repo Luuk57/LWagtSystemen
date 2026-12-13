@@ -3,22 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>L. Wagt — Data & Medicatie Inname</title>
+  <title>L. Wagt — Agenda, Vocht, Vervoer, Voeding, Dialyse & Medicatie</title>
   <style>
     :root {
       --bg: #eef2f7;
       --surface: #ffffff;
-      --surface-soft: #f8fafc;
+      --surface-2: #f8fafc;
       --ink: #0f172a;
       --muted: #64748b;
       --line: #cbd5e1;
-      --accent: #1d4ed8;
-      --accent-ink: #ffffff;
+      --primary: #1d4ed8;
+      --primary-ink: #ffffff;
       --ok: #15803d;
       --ok-bg: #dcfce7;
       --warn: #b45309;
       --warn-bg: #fef3c7;
-      --danger: #b91c1c;
+      --danger: #dc2626;
       --danger-bg: #fee2e2;
       --radius: 12px;
     }
@@ -33,123 +33,264 @@
       line-height: 1.45;
     }
 
-    .topbar {
+    .app-shell {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: 100vh;
+    }
+
+    body.mode-tablet .app-shell {
+      grid-template-columns: 235px 1fr;
+    }
+
+    .sidebar {
+      background: #ffffff;
+      border-right: 1px solid var(--line);
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
       position: sticky;
       top: 0;
-      z-index: 20;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      font-size: 0.9rem;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 1.05rem;
+    }
+
+    .weergave-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .weergave-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .weergave-btn {
+      padding: 7px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .weergave-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-nieuw-afspraak {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: none;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .nav-item:hover {
+      background: var(--surface-2);
+    }
+
+    .nav-item.active {
+      background: #eff6ff;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .sub-nav {
+      padding-left: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin: 2px 0 6px;
+    }
+
+    .sub-nav button {
+      border: none;
+      background: transparent;
+      text-align: left;
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sub-nav button.active {
+      color: var(--primary);
+      font-weight: 700;
+      background: #f1f5f9;
+    }
+
+    .cat-box {
+      border-top: 1px solid #e2e8f0;
+      padding-top: 10px;
+      font-size: 0.84rem;
+    }
+
+    .cat-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 2px;
+      font-weight: 600;
+    }
+
+    .cat-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--primary);
+      display: inline-block;
+    }
+
+    .main-area {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .top-bar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--line);
+      padding: 12px 18px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 12px 16px;
-      background: #0f172a;
-      color: #ffffff;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+      position: sticky;
+      top: 0;
+      z-index: 15;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 1.05rem;
+    .page-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin: 0;
     }
 
-    .badge-sub {
-      font-size: 0.78rem;
-      font-weight: 500;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.14);
-    }
-
-    .top-actions {
+    .top-pills {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
     }
 
-    button, input, select, textarea {
-      font: inherit;
-    }
-
-    button {
-      cursor: pointer;
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      padding: 8px 14px;
-      min-height: 38px;
-      background: var(--surface);
-      color: var(--ink);
-      font-weight: 600;
-    }
-
-    button.primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: var(--accent-ink);
-    }
-
-    button.success {
-      background: var(--ok);
-      border-color: var(--ok);
-      color: #ffffff;
-    }
-
-    button.danger {
-      background: var(--danger);
-      border-color: var(--danger);
-      color: #ffffff;
-    }
-
-    button.small {
+    .chip {
       padding: 5px 10px;
-      min-height: 32px;
-      font-size: 0.85rem;
-    }
-
-    .nav-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding: 12px 16px 0;
-      max-width: 1280px;
-      margin: 0 auto;
-    }
-
-    .nav-tab {
-      background: var(--surface);
+      border-radius: 999px;
       border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 9px 15px;
+      background: var(--surface-2);
+      font-size: 0.8rem;
       font-weight: 700;
-      color: var(--muted);
+      color: var(--ink);
     }
 
-    .nav-tab.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: var(--accent-ink);
+    .chip.ok {
+      background: var(--ok-bg);
+      color: var(--ok);
+      border-color: #86efac;
     }
 
-    .container {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 14px 16px 40px;
+    .content {
+      padding: 16px 18px 40px;
+      max-width: 1320px;
+      width: 100%;
+    }
+
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .seg-btn {
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: #ffffff;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
     }
 
     .card {
-      background: var(--surface);
+      background: #ffffff;
       border: 1px solid var(--line);
       border-radius: var(--radius);
       padding: 16px;
       margin-bottom: 14px;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
 
-    .card-header {
+    .card-head {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -158,13 +299,14 @@
       margin-bottom: 12px;
     }
 
-    h2, h3 {
+    .card-head h2, .card-head h3 {
       margin: 0;
+      font-size: 1.02rem;
     }
 
     .muted {
       color: var(--muted);
-      font-size: 0.9rem;
+      font-size: 0.86rem;
     }
 
     .grid-2 {
@@ -175,7 +317,7 @@
 
     .grid-3 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 12px;
     }
 
@@ -183,8 +325,12 @@
       display: flex;
       flex-direction: column;
       gap: 5px;
-      font-size: 0.88rem;
-      font-weight: 600;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    input, select, textarea, button {
+      font: inherit;
     }
 
     input[type="text"],
@@ -196,483 +342,591 @@
     select,
     textarea {
       width: 100%;
-      padding: 9px 11px;
-      min-height: 40px;
+      padding: 8px 10px;
+      min-height: 38px;
       border: 1px solid var(--line);
-      border-radius: 9px;
+      border-radius: 8px;
       background: #ffffff;
       color: var(--ink);
     }
 
-    .blok-bar {
+    body.mode-tablet input,
+    body.mode-tablet select,
+    body.mode-tablet button.btn-action {
+      min-height: 44px;
+      font-size: 0.95rem;
+    }
+
+    .btn-action {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #ffffff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-action.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-action.success {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #ffffff;
+    }
+
+    .btn-action.danger {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-action.small {
+      padding: 5px 10px;
+      min-height: 32px;
+      font-size: 0.82rem;
+    }
+
+    .blok-pills {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       margin-bottom: 12px;
     }
 
-    .blok-btn.active {
+    .blok-pill {
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+
+    .blok-pill.active {
       background: #0f172a;
       border-color: #0f172a;
       color: #ffffff;
     }
 
-    .med-item {
+    .med-card {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 12px;
+      gap: 10px;
+      padding: 11px 13px;
       border: 1px solid var(--line);
       border-radius: 10px;
-      background: var(--surface-soft);
+      background: var(--surface-2);
       margin-bottom: 8px;
     }
 
-    .med-item.done {
+    .med-card.done {
       background: var(--ok-bg);
       border-color: #86efac;
     }
 
-    .med-item.inactive {
+    .med-card.inactive {
       opacity: 0.72;
       background: #f1f5f9;
     }
 
-    .med-check-label {
+    .med-check {
       display: flex;
       flex-direction: row;
       align-items: center;
-      gap: 12px;
-      cursor: pointer;
+      gap: 11px;
       flex: 1 1 280px;
+      cursor: pointer;
       font-weight: 600;
     }
 
-    .med-check-label input[type="checkbox"] {
-      width: 22px;
-      height: 22px;
-      min-height: 22px;
+    .med-check input[type="checkbox"] {
+      width: 21px;
+      height: 21px;
+      min-height: 21px;
       accent-color: var(--ok);
       cursor: pointer;
     }
 
-    .pill {
+    .badge {
       display: inline-block;
       padding: 2px 8px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 700;
     }
 
-    .pill-ok { background: var(--ok-bg); color: var(--ok); }
-    .pill-warn { background: var(--warn-bg); color: var(--warn); }
-    .pill-off { background: #e2e8f0; color: #475569; }
+    .badge.ok { background: var(--ok-bg); color: var(--ok); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); }
+    .badge.off { background: #e2e8f0; color: #475569; }
 
     .banner {
-      padding: 12px 14px;
-      border-radius: 10px;
+      padding: 10px 13px;
+      border-radius: 9px;
       margin-bottom: 12px;
-      font-weight: 600;
-    }
-
-    .banner-ok { background: var(--ok-bg); color: var(--ok); border: 1px solid #86efac; }
-    .banner-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid #fcd34d; }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
+      font-weight: 700;
       font-size: 0.9rem;
     }
 
-    th, td {
-      text-align: left;
-      padding: 9px 10px;
-      border-bottom: 1px solid #e2e8f0;
-    }
+    .banner.ok { background: var(--ok-bg); color: var(--ok); border: 1px solid #86efac; }
+    .banner.warn { background: var(--warn-bg); color: var(--warn); border: 1px solid #fcd34d; }
 
-    th {
-      background: var(--surface-soft);
-      font-weight: 700;
-    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    th { background: var(--surface-2); font-weight: 700; }
 
-    .table-wrap {
-      overflow-x: auto;
-    }
-
-    .status-toast {
+    .toast {
       position: fixed;
       bottom: 16px;
       right: 16px;
-      z-index: 50;
-      padding: 10px 14px;
-      border-radius: 10px;
+      z-index: 60;
       background: #0f172a;
       color: #ffffff;
-      font-weight: 600;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.25);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-weight: 700;
       display: none;
     }
 
     .hidden { display: none !important; }
+
+    @media (max-width: 820px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--line); }
+    }
   </style>
 </head>
-<body>
-  <header class="topbar">
-    <div class="brand">
-      <span>L. Wagt</span>
-      <span class="badge-sub" id="syncStatusBadge">Lokale modus</span>
+<body class="mode-tablet">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-box">
+        <div class="brand-logo">LW</div>
+        <div>
+          <div class="brand-title">L. Wagt</div>
+          <div class="muted">Persoonlijk Systeem</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="weergave-label">Weergave</div>
+        <div class="weergave-switch" style="margin-top:6px;">
+          <button type="button" class="weergave-btn active" id="btnModeTablet">Tablet</button>
+          <button type="button" class="weergave-btn" id="btnModePc">PC</button>
+        </div>
+      </div>
+
+      <button type="button" class="btn-nieuw-afspraak" id="btnQuickAfspraak">+ Afspraak maken</button>
+
+      <nav class="nav-list" aria-label="Module navigatie">
+        <button type="button" class="nav-item active" data-nav="agenda">Agenda</button>
+        <div class="sub-nav" id="subnav-agenda">
+          <button type="button" data-sub="maand">Maandoverzicht</button>
+          <button type="button" data-sub="planning">Planning &amp; Herhalingen</button>
+        </div>
+
+        <button type="button" class="nav-item" data-nav="vocht">Vocht</button>
+        <button type="button" class="nav-item" data-nav="vervoer">Vervoer</button>
+        <button type="button" class="nav-item" data-nav="voeding">Voeding</button>
+
+        <button type="button" class="nav-item" data-nav="dialyse">Dialyse</button>
+        <div class="sub-nav" id="subnav-dialyse">
+          <button type="button" data-sub="actief">Actieve Sessie</button>
+          <button type="button" class="active" data-sub="overzicht">Overzicht</button>
+          <button type="button" data-sub="grafieken">Grafieken</button>
+          <button type="button" data-sub="instellingen">Instellingen</button>
+        </div>
+
+        <button type="button" class="nav-item" data-nav="bloeddruk">Bloeddruk</button>
+        <button type="button" class="nav-item" data-nav="medicatie">Medicatie inname</button>
+        <button type="button" class="nav-item" data-nav="archief">Digitaal Archief</button>
+        <button type="button" class="nav-item" data-nav="geluid">Geluid opnemen</button>
+      </nav>
+
+      <div class="cat-box">
+        <div class="weergave-label">Mijn Categorieën</div>
+        <div class="cat-row"><input type="checkbox" checked /> <span class="cat-dot"></span> <span>Agenda / Algemeen</span></div>
+        <div class="cat-row"><input type="checkbox" checked /> <span class="cat-dot" style="background:#0ea5e9;"></span> <span>Dialyse</span></div>
+        <div class="cat-row"><input type="checkbox" checked /> <span class="cat-dot" style="background:#16a34a;"></span> <span>Medicatie</span></div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="top-bar">
+        <h1 class="page-title" id="topPageTitle">Agenda</h1>
+        <div class="top-pills">
+          <span class="chip" id="clockChip">08:15</span>
+          <span class="chip ok" id="syncChip">Sheet OK</span>
+          <button type="button" class="btn-action small" id="btnToggleUrl">URL</button>
+          <button type="button" class="btn-action small primary" id="btnSyncNow">Vandaag / Sync</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="card hidden" id="urlConfigCard">
+          <div class="card-head">
+            <h3>Google Apps Script Web App URL</h3>
+            <span class="muted">Koppel jouw /exec URL voor live sync met Google Sheets</span>
+          </div>
+          <div class="grid-2">
+            <label>
+              Web App URL (/exec)
+              <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+            </label>
+            <div style="display:flex; align-items:flex-end; gap:8px;">
+              <button type="button" class="btn-action primary" id="btnSaveGasUrl">Opslaan &amp; Laden</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODULE: AGENDA -->
+        <section id="mod-agenda" class="mod-panel">
+          <div class="card" id="agendaFormCard">
+            <div class="card-head">
+              <h2>Nieuwe Afspraak</h2>
+              <span class="muted">Bij "Dialyse" wordt automatisch een dialysesessie aangemaakt</span>
+            </div>
+            <form id="agendaForm" class="grid-3">
+              <label>
+                Titel
+                <input type="text" id="agTitel" required placeholder="Bijv. Dialyse" />
+              </label>
+              <label>
+                Categorie
+                <select id="agCategorie">
+                  <option value="Dialyse">Dialyse</option>
+                  <option value="Agenda / Algemeen">Agenda / Algemeen</option>
+                  <option value="Vervoer">Vervoer</option>
+                  <option value="Medicatie">Medicatie</option>
+                </select>
+              </label>
+              <label>
+                Datum
+                <input type="date" id="agDatum" required />
+              </label>
+              <label>
+                Starttijd
+                <input type="time" id="agStartTijd" value="08:00" />
+              </label>
+              <label>
+                Eindtijd
+                <input type="time" id="agEindTijd" value="12:00" />
+              </label>
+              <label>
+                Herhaling
+                <select id="agHerhaling">
+                  <option value="Geen">Geen</option>
+                  <option value="Om de dag">Om de dag</option>
+                  <option value="Ma-Wo-Vrij">Ma-Wo-Vrij</option>
+                  <option value="Di-Do-Za">Di-Do-Za</option>
+                  <option value="Wekelijks">Wekelijks</option>
+                </select>
+              </label>
+              <div style="display:flex; align-items:flex-end;">
+                <button type="submit" class="btn-action primary" style="width:100%;">Afspraak opslaan</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Afsprakenoverzicht</h3>
+              <span class="muted" id="agendaCountLabel">0 afspraken</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Datum</th>
+                    <th>Tijd</th>
+                    <th>Titel</th>
+                    <th>Categorie</th>
+                    <th>Herhaling</th>
+                  </tr>
+                </thead>
+                <tbody id="agendaTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODULE: DIALYSE -->
+        <section id="mod-dialyse" class="mod-panel hidden">
+          <div class="seg-tabs" id="dialyseSubTabs">
+            <button type="button" class="seg-btn" data-dsub="actief">Actieve Sessie</button>
+            <button type="button" class="seg-btn active" data-dsub="overzicht">Overzicht</button>
+            <button type="button" class="seg-btn" data-dsub="grafieken">Grafieken</button>
+            <button type="button" class="seg-btn" data-dsub="instellingen">Instellingen</button>
+          </div>
+
+          <div class="card" id="dialyseActiefCard">
+            <div class="card-head">
+              <h2>Dialyse Beheer — Actieve Sessie</h2>
+              <span class="muted">Actief vanaf afspraakdatum/tijd - 4 uur tot stopdatum/tijd + 2 uur</span>
+            </div>
+
+            <div id="dlVensterBanner" class="banner warn">Geen actieve dialysesessie geselecteerd</div>
+
+            <div class="grid-3">
+              <label>
+                Sessie kiezen
+                <select id="dlSessieSelect"></select>
+              </label>
+              <label>
+                Datum
+                <input type="date" id="dlDatum" />
+              </label>
+              <label>
+                Status
+                <select id="dlStatus">
+                  <option value="Open">Open</option>
+                  <option value="Bezig">Bezig</option>
+                  <option value="Afgerond">Afgerond</option>
+                </select>
+              </label>
+              <label>
+                Afspraak datum/tijd
+                <input type="datetime-local" id="dlAfspraakDt" />
+              </label>
+              <label>
+                Start datum/tijd
+                <input type="datetime-local" id="dlStartDt" />
+              </label>
+              <label>
+                Stop datum/tijd
+                <input type="datetime-local" id="dlStopDt" />
+              </label>
+              <label>
+                Duur (uu:mm)
+                <input type="text" id="dlDuur" readonly value="00:00" />
+              </label>
+              <label>
+                Pre gewicht (kg)
+                <input type="number" step="0.1" id="dlPreGew" />
+              </label>
+              <label>
+                Droog gewicht (kg)
+                <input type="number" step="0.1" id="dlDroogGew" value="118.0" />
+              </label>
+              <label>
+                Post gewicht (kg)
+                <input type="number" step="0.1" id="dlPostGew" />
+              </label>
+              <label>
+                UF werkelijk (L)
+                <input type="number" step="0.01" id="dlUfWerkelijk" />
+              </label>
+              <label>
+                Verpleging
+                <input type="text" id="dlVerpleging" />
+              </label>
+            </div>
+
+            <label style="margin-top:12px;">
+              Verslag / notitie
+              <textarea id="dlVerslag" rows="2"></textarea>
+            </label>
+
+            <div style="margin-top:12px;">
+              <button type="button" class="btn-action primary" id="btnSaveDialyse">Dialysesessie opslaan</button>
+            </div>
+          </div>
+
+          <div class="card" id="dialyseOverzichtCard">
+            <div class="card-head">
+              <h3>Dialyse Overzicht (laatste bovenaan)</h3>
+              <span class="muted" id="dlOverzichtCount">0 sessies</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Datum</th>
+                    <th>Status</th>
+                    <th>Start - Stop</th>
+                    <th>Duur</th>
+                    <th>Invoervenster</th>
+                    <th>Pre / Post</th>
+                    <th>UF Werkelijk</th>
+                    <th>Verpleging</th>
+                    <th>Actie</th>
+                  </tr>
+                </thead>
+                <tbody id="dlOverzichtBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODULE: MEDICIJNEN & INNAME -->
+        <section id="mod-medicatie" class="mod-panel hidden">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Medicatie Inname — L. Wagt</h2>
+                <div class="muted">Volledige Medicijnenlijst (Gegenereerd op: zondag 13 december 2026)</div>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                <label style="flex-direction:row; align-items:center; gap:6px; margin:0;">
+                  <span>Datum</span>
+                  <input type="date" id="medDatum" style="min-height:34px; padding:4px 8px;" />
+                </label>
+                <label style="flex-direction:row; align-items:center; gap:6px; margin:0;">
+                  <span>Tijd</span>
+                  <input type="time" id="medTijd" style="min-height:34px; padding:4px 8px;" />
+                </label>
+              </div>
+            </div>
+
+            <div class="blok-pills" id="medBlokPills">
+              <button type="button" class="blok-pill active" data-blok="Ontbijt">Ontbijt</button>
+              <button type="button" class="blok-pill" data-blok="Lunch">Lunch</button>
+              <button type="button" class="blok-pill" data-blok="Avondeten">Avondeten</button>
+              <button type="button" class="blok-pill" data-blok="Op bed">Op bed</button>
+              <button type="button" class="blok-pill" data-blok="Specifiek tijdstip">Specifiek tijdstip</button>
+              <button type="button" class="blok-pill" data-blok="Alle actieve">Alle actieve</button>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
+              <div class="muted" id="medSelectieStatus">0 geselecteerd voor Ontbijt</div>
+              <div style="display:flex; gap:8px;">
+                <button type="button" class="btn-action small" id="btnMedVinkAlles">Alles in blok aanvinken</button>
+                <button type="button" class="btn-action success" id="btnMedSlaOp">Inname opslaan</button>
+              </div>
+            </div>
+
+            <div id="medBlokLijst"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Inname-historie</h3>
+              <span class="muted" id="medHistCount">0 regels</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Datum</th>
+                    <th>Tijd</th>
+                    <th>Blok</th>
+                    <th>Medicijn</th>
+                    <th>Sterkte</th>
+                    <th>Inname</th>
+                    <th>Actie</th>
+                  </tr>
+                </thead>
+                <tbody id="medHistBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Volledige Medicijnenlijst (Actief &amp; Niet actief)</h3>
+              <button type="button" class="btn-action small primary" id="btnMedNieuwToggle">+ Medicijn toevoegen</button>
+            </div>
+
+            <form id="medNieuwForm" class="hidden" style="margin-bottom:12px; padding:12px; border:1px solid var(--line); border-radius:10px; background:var(--surface-2);">
+              <div class="grid-3">
+                <label>Medicijnnaam <input type="text" id="medNmNaam" required /></label>
+                <label>Sterkte <input type="text" id="medNmSterkte" /></label>
+                <label>Inname <input type="text" id="medNmInname" value="1 stuk" /></label>
+                <label>
+                  Status
+                  <select id="medNmStatus">
+                    <option value="Actief">Actief</option>
+                    <option value="Niet actief">Niet actief</option>
+                  </select>
+                </label>
+                <label>Blok(ken) <input type="text" id="medNmBlokken" value="Ontbijt" /></label>
+                <label>Opmerkingen <input type="text" id="medNmOpm" /></label>
+              </div>
+              <div style="margin-top:10px; display:flex; gap:8px;">
+                <button type="submit" class="btn-action small primary">Opslaan</button>
+                <button type="button" class="btn-action small" id="btnMedNieuwAnnuleer">Annuleren</button>
+              </div>
+            </form>
+
+            <div id="medAlleLijst"></div>
+          </div>
+        </section>
+
+        <!-- OVERIGE MODULES -->
+        <section id="mod-vocht" class="mod-panel hidden">
+          <div class="card">
+            <div class="card-head">
+              <h2>Vochtregistratie (Daglimiet: 1.000 ml)</h2>
+              <span class="muted" id="vochtTotaalLabel">Vandaag: 0 / 1000 ml</span>
+            </div>
+            <form id="vochtForm" class="grid-3">
+              <label>Drankje <input type="text" id="vcDrankje" value="Water" required /></label>
+              <label>Hoeveelheid (ml) <input type="number" id="vcMl" value="150" min="1" required /></label>
+              <div style="display:flex; align-items:flex-end;">
+                <button type="submit" class="btn-action primary" style="width:100%;">+ Vocht toevoegen</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <section id="mod-vervoer" class="mod-panel hidden">
+          <div class="card"><h2>Vervoer</h2><p class="muted">Rittenoverzicht en registratie via Google Sheets.</p></div>
+        </section>
+        <section id="mod-voeding" class="mod-panel hidden">
+          <div class="card"><h2>Voeding</h2><p class="muted">Maaltijden en voedingsopties via Google Sheets.</p></div>
+        </section>
+        <section id="mod-bloeddruk" class="mod-panel hidden">
+          <div class="card"><h2>Bloeddruk</h2><p class="muted">Bloeddruk- en polsmetingen via Google Sheets.</p></div>
+        </section>
+        <section id="mod-archief" class="mod-panel hidden">
+          <div class="card"><h2>Digitaal Archief</h2><p class="muted">Overzicht van opgeslagen gegevens en exports.</p></div>
+        </section>
+        <section id="mod-geluid" class="mod-panel hidden">
+          <div class="card"><h2>Geluid opnemen</h2><p class="muted">Spraaknotities en opnames.</p></div>
+        </section>
+      </main>
     </div>
-    <div class="top-actions">
-      <button class="small" id="btnToggleConfig">Web App URL</button>
-      <button class="primary small" id="btnSync">Sync</button>
-    </div>
-  </header>
-
-  <div class="container">
-    <div class="card hidden" id="configCard">
-      <div class="card-header">
-        <h3>Google Apps Script Web App koppeling</h3>
-        <span class="muted">Plak hier de /exec URL van jouw Code.gs deployment</span>
-      </div>
-      <div class="grid-2">
-        <label>
-          Web App URL (/exec)
-          <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
-        </label>
-        <div style="display:flex; align-items:flex-end; gap:8px;">
-          <button class="primary" id="btnSaveUrl">Opslaan &amp; Laden</button>
-        </div>
-      </div>
-    </div>
-
-    <nav class="nav-tabs" aria-label="Hoofdnavigatie">
-      <button class="nav-tab active" data-tab="medicatie">Medicatie Inname</button>
-      <button class="nav-tab" data-tab="dialyse">Dialyse</button>
-      <button class="nav-tab" data-tab="vocht">Vocht</button>
-      <button class="nav-tab" data-tab="agenda">Agenda</button>
-    </nav>
-
-    <!-- TAB 1: MEDICIJNEN & INNAME -->
-    <section id="tab-medicatie" class="tab-panel">
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2>Medicatie Inname — L. Wagt</h2>
-            <div class="muted" id="medDatumSubtitel">Gegenereerd op: zondag 13 december 2026</div>
-          </div>
-          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-            <label style="flex-direction:row; align-items:center; gap:6px; margin:0;">
-              <span>Datum</span>
-              <input type="date" id="medDatumInput" style="min-height:36px; padding:5px 8px;" />
-            </label>
-            <label style="flex-direction:row; align-items:center; gap:6px; margin:0;">
-              <span>Tijd</span>
-              <input type="time" id="medTijdInput" style="min-height:36px; padding:5px 8px;" />
-            </label>
-          </div>
-        </div>
-
-        <div class="blok-bar" id="medBlokButtons">
-          <button type="button" class="blok-btn active" data-blok="Ontbijt">Ontbijt</button>
-          <button type="button" class="blok-btn" data-blok="Lunch">Lunch</button>
-          <button type="button" class="blok-btn" data-blok="Avondeten">Avondeten</button>
-          <button type="button" class="blok-btn" data-blok="Op bed">Op bed</button>
-          <button type="button" class="blok-btn" data-blok="Specifiek tijdstip">Specifiek tijdstip</button>
-          <button type="button" class="blok-btn" data-blok="Alle actieve">Alle actieve</button>
-        </div>
-
-        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
-          <div id="medVoortgangTekst" class="muted">0 van 0 geselecteerd voor dit blok</div>
-          <div style="display:flex; flex-wrap:wrap; gap:8px;">
-            <button type="button" class="small" id="btnVinkAllesBlok">Alles in blok aanvinken</button>
-            <button type="button" class="success" id="btnSlaBlokOp">Inname opslaan</button>
-          </div>
-        </div>
-
-        <div id="medBlokLijst"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <h3>Inname-historie</h3>
-          <span class="muted" id="medHistorieTeller">0 regels</span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Datum</th>
-                <th>Tijd</th>
-                <th>Blok</th>
-                <th>Medicijn</th>
-                <th>Sterkte</th>
-                <th>Inname</th>
-                <th>Actie</th>
-              </tr>
-            </thead>
-            <tbody id="medHistorieBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <h3>Volledige Medicijnenlijst (Actief &amp; Niet actief)</h3>
-          <button type="button" class="small primary" id="btnToggleNieuwMed">+ Medicijn toevoegen</button>
-        </div>
-
-        <form id="nieuwMedForm" class="hidden" style="margin-bottom:14px; padding:12px; border:1px solid var(--line); border-radius:10px; background:var(--surface-soft);">
-          <div class="grid-3">
-            <label>
-              Medicijnnaam
-              <input type="text" id="nmNaam" required placeholder="Bijv. Pantoprazol tablet msr" />
-            </label>
-            <label>
-              Sterkte
-              <input type="text" id="nmSterkte" placeholder="Bijv. 40 mg" />
-            </label>
-            <label>
-              Inname
-              <input type="text" id="nmInname" value="1 stuk" placeholder="Bijv. 1 stuk" />
-            </label>
-            <label>
-              Status
-              <select id="nmStatus">
-                <option value="Actief">Actief</option>
-                <option value="Niet actief">Niet actief</option>
-              </select>
-            </label>
-            <label>
-              Innameblok(ken)
-              <input type="text" id="nmBlokken" value="Ontbijt" placeholder="Ontbijt + Avondeten" />
-            </label>
-            <label>
-              Opmerkingen
-              <input type="text" id="nmOpmerkingen" placeholder="Bijv. 1 x daags bij ontbijt" />
-            </label>
-          </div>
-          <div style="margin-top:10px; display:flex; gap:8px;">
-            <button type="submit" class="primary small">Medicijn opslaan</button>
-            <button type="button" class="small" id="btnAnnuleerMed">Annuleren</button>
-          </div>
-        </form>
-
-        <div id="volledigeMedLijst"></div>
-      </div>
-    </section>
-
-    <!-- TAB 2: DIALYSE -->
-    <section id="tab-dialyse" class="tab-panel hidden">
-      <div class="card">
-        <div class="card-header">
-          <h2>Dialyse Beheer — Actieve Invoer</h2>
-          <span class="muted">Actief van afspraakdatum/tijd - 4 uur tot stopdatum/tijd + 2 uur</span>
-        </div>
-
-        <div id="dialyseVensterBanner" class="banner banner-warn">
-          Geen actieve dialysesessie gevonden
-        </div>
-
-        <div class="grid-3">
-          <label>
-            Geselecteerde sessie
-            <select id="dlSessieSelect"></select>
-          </label>
-          <label>
-            Datum
-            <input type="date" id="dlDatum" />
-          </label>
-          <label>
-            Status
-            <select id="dlStatus">
-              <option value="Open">Open</option>
-              <option value="Bezig">Bezig</option>
-              <option value="Afgerond">Afgerond</option>
-            </select>
-          </label>
-          <label>
-            Afspraak datum/tijd
-            <input type="datetime-local" id="dlAfspraakDt" />
-          </label>
-          <label>
-            Start datum/tijd
-            <input type="datetime-local" id="dlStartDt" />
-          </label>
-          <label>
-            Stop datum/tijd
-            <input type="datetime-local" id="dlStopDt" />
-          </label>
-          <label>
-            Duur (uu:mm)
-            <input type="text" id="dlDuur" readonly value="00:00" />
-          </label>
-          <label>
-            Pre gewicht (kg)
-            <input type="number" step="0.1" id="dlPreGew" />
-          </label>
-          <label>
-            Droog gewicht (kg)
-            <input type="number" step="0.1" id="dlDroogGew" value="118.0" />
-          </label>
-          <label>
-            Post gewicht (kg)
-            <input type="number" step="0.1" id="dlPostGew" />
-          </label>
-          <label>
-            UF werkelijk (L)
-            <input type="number" step="0.01" id="dlUfWerkelijk" />
-          </label>
-          <label>
-            Verpleging
-            <input type="text" id="dlVerpleging" />
-          </label>
-        </div>
-
-        <label style="margin-top:12px;">
-          Verslag / notitie
-          <textarea id="dlVerslag" rows="2"></textarea>
-        </label>
-
-        <div style="margin-top:12px; display:flex; gap:8px;">
-          <button type="button" class="primary" id="btnSlaDialyseOp">Dialysesessie opslaan</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <h3>Dialyse Overzicht</h3>
-          <span class="muted" id="dlOverzichtTeller">0 sessies</span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Datum</th>
-                <th>Status</th>
-                <th>Start - Stop</th>
-                <th>Duur</th>
-                <th>Invoervenster</th>
-                <th>Verpleging</th>
-              </tr>
-            </thead>
-            <tbody id="dlOverzichtBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 3: VOCHT -->
-    <section id="tab-vocht" class="tab-panel hidden">
-      <div class="card">
-        <div class="card-header">
-          <h2>Vochtregistratie (Daglimiet: 1.000 ml)</h2>
-          <span class="muted" id="vochtDagTotaalTekst">Vandaag: 0 / 1000 ml</span>
-        </div>
-        <form id="vochtForm" class="grid-3">
-          <label>
-            Drankje
-            <input type="text" id="vcDrankje" value="Water" required />
-          </label>
-          <label>
-            Hoeveelheid (ml)
-            <input type="number" id="vcMl" value="150" min="1" required />
-          </label>
-          <div style="display:flex; align-items:flex-end;">
-            <button type="submit" class="primary" style="width:100%;">+ Vocht toevoegen</button>
-          </div>
-        </form>
-      </div>
-    </section>
-
-    <!-- TAB 4: AGENDA -->
-    <section id="tab-agenda" class="tab-panel hidden">
-      <div class="card">
-        <div class="card-header">
-          <h2>Nieuwe Agenda-afspraak</h2>
-          <span class="muted">Bij "Dialyse" wordt automatisch een dialysesessie aangemaakt</span>
-        </div>
-        <form id="agendaForm" class="grid-3">
-          <label>
-            Titel
-            <input type="text" id="agTitel" required placeholder="Bijv. Dialyse" />
-          </label>
-          <label>
-            Categorie
-            <select id="agCategorie">
-              <option value="Dialyse">Dialyse</option>
-              <option value="Agenda / Algemeen">Agenda / Algemeen</option>
-              <option value="Vervoer">Vervoer</option>
-              <option value="Medicatie">Medicatie</option>
-            </select>
-          </label>
-          <label>
-            Datum
-            <input type="date" id="agDatum" required />
-          </label>
-          <label>
-            Starttijd
-            <input type="time" id="agStartTijd" value="08:00" />
-          </label>
-          <label>
-            Eindtijd
-            <input type="time" id="agEindTijd" value="12:00" />
-          </label>
-          <label>
-            Herhaling
-            <select id="agHerhaling">
-              <option value="Geen">Geen</option>
-              <option value="Om de dag">Om de dag</option>
-              <option value="Ma-Wo-Vrij">Ma-Wo-Vrij</option>
-              <option value="Di-Do-Za">Di-Do-Za</option>
-              <option value="Wekelijks">Wekelijks</option>
-            </select>
-          </label>
-          <div style="display:flex; align-items:flex-end;">
-            <button type="submit" class="primary" style="width:100%;">Afspraak opslaan</button>
-          </div>
-        </form>
-      </div>
-    </section>
   </div>
 
-  <div class="status-toast" id="toast"></div>
+  <div class="toast" id="toastBox"></div>
 
   <script>
-    const STORAGE_URL_KEY = 'LWAGT_GAS_WEBAPP_URL';
-    const STORAGE_STATE_KEY = 'LWAGT_LOCAL_STATE_V1';
+    const URL_KEY = 'LWAGT_GAS_URL';
+    const STATE_KEY = 'LWAGT_STATE_FULL_V1';
 
-    const DEFAULT_MEDICIJNEN = [
-      { id: 'MED-01', status: 'Actief', actief: true, medicijn: 'Pantoprazol tablet msr', sterkte: '40 mg', inname: '1 stuk', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: '1 x daags bij ontbijt', isDialyseMedicatie: false },
-      { id: 'MED-02', status: 'Actief', actief: true, medicijn: 'Bisoprolol tablet', sterkte: '2,5 mg', inname: '1 stuk', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: '1 x daags', isDialyseMedicatie: false },
-      { id: 'MED-03', status: 'Actief', actief: true, medicijn: 'Amiodaron tablet', sterkte: '200 mg', inname: '1 stuk', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: '1 x daags', isDialyseMedicatie: false },
-      { id: 'MED-04', status: 'Actief', actief: true, medicijn: 'FLUoxetine capsule', sterkte: '20 mg', inname: '1 stuk', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: '1 x daags', isDialyseMedicatie: false },
-      { id: 'MED-05', status: 'Actief', actief: true, medicijn: 'Alfacalcidol capsule', sterkte: '0,25 ug', inname: '2 stuks', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: '1 x daags 2 stuk (dosisreductie naar 2 tabl/dag)', isDialyseMedicatie: false },
-      { id: 'MED-06', status: 'Actief', actief: true, medicijn: 'Sacubitril/valsartan tablet', sterkte: '24/26 mg', inname: '1 stuk', blokken: 'Ontbijt + Avondeten', blokkenLijst: ['Ontbijt', 'Avondeten'], opmerkingen: '2 x daags 1 stuk (ochtend en avond)', isDialyseMedicatie: false },
-      { id: 'MED-07', status: 'Actief', actief: true, medicijn: 'Beclometason/formoterol inhpr 120d next', sterkte: '200/6 ug/do', inname: '2 dosis', blokken: 'Ontbijt + Op bed', blokkenLijst: ['Ontbijt', 'Op bed'], opmerkingen: '2 x daags 2 dosis (ochtend en avond)', isDialyseMedicatie: false },
-      { id: 'MED-08', status: 'Actief', actief: true, medicijn: 'Sevelameer tablet (carbonaat)', sterkte: '800 mg', inname: '2 stuks', blokken: 'Ontbijt + Lunch + Avondeten', blokkenLijst: ['Ontbijt', 'Lunch', 'Avondeten'], opmerkingen: 'Bij maaltijden (zo nodig extra 1 à 2 tabl bij tussendoortjes)', isDialyseMedicatie: false },
-      { id: 'MED-09', status: 'Niet actief', actief: false, medicijn: 'Acenocoumarol tablet', sterkte: '1 mg', inname: 'Volgens schema', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: '1 x daags volgens schema trombosedienst', isDialyseMedicatie: false },
-      { id: 'MED-10', status: 'Actief', actief: true, medicijn: 'Pramipexol tablet (0,088 mg base)', sterkte: '0,125 mg', inname: '1 stuk', blokken: 'Specifiek tijdstip', blokkenLijst: ['Specifiek tijdstip'], opmerkingen: '1 x daags voor het slapen', isDialyseMedicatie: false },
-      { id: 'MED-11', status: 'Actief', actief: true, medicijn: 'Vitamine C (Dialyse medicatie)', sterkte: '500 mg', inname: '1 tablet', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: 'Dialyse medicatie — 3x/week', isDialyseMedicatie: true },
-      { id: 'MED-12', status: 'Actief', actief: true, medicijn: 'Multivit HD (Dialyse medicatie)', sterkte: 'Standaard', inname: '1 capsule', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: 'Dialyse medicatie — 3x/week', isDialyseMedicatie: true },
-      { id: 'MED-13', status: 'Actief', actief: true, medicijn: 'Aranesp (Dialyse medicatie)', sterkte: '30 mcg', inname: '1 injectie', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: 'Dialyse medicatie — wekelijks (gewijzigd 19/08/26)', isDialyseMedicatie: true },
-      { id: 'MED-14', status: 'Actief', actief: true, medicijn: 'Venofer (Dialyse medicatie)', sterkte: '100 mg', inname: '1 toediening', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: 'Dialyse medicatie — elke twee weken', isDialyseMedicatie: true },
-      { id: 'MED-15', status: 'Niet actief', actief: false, medicijn: 'Macrogol/elektrolyten poeder voor drank', sterkte: '13,7 g', inname: '1 sachet', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: 'Zo nodig (dosering null in overzicht)', isDialyseMedicatie: false },
-      { id: 'MED-16', status: 'Actief', actief: true, medicijn: 'Diclofinac', sterkte: '50 mg', inname: '1 stuk', blokken: 'Ontbijt + Specifiek tijdstip', blokkenLijst: ['Ontbijt', 'Specifiek tijdstip'], opmerkingen: '', isDialyseMedicatie: false },
-      { id: 'MED-17', status: 'Actief', actief: true, medicijn: 'Paracetemol', sterkte: '500 mg', inname: '2 stuk', blokken: 'Ontbijt + Specifiek tijdstip', blokkenLijst: ['Ontbijt', 'Specifiek tijdstip'], opmerkingen: '', isDialyseMedicatie: false },
-      { id: 'MED-18', status: 'Actief', actief: true, medicijn: 'Eliquise', sterkte: '2,5 mg', inname: '1 stuk', blokken: 'Ontbijt + Avondeten', blokkenLijst: ['Ontbijt', 'Avondeten'], opmerkingen: '', isDialyseMedicatie: false }
+    const DEFAULT_MEDS = [
+      { id: 'MED-01', status: 'Actief', medicijn: 'Pantoprazol tablet msr', sterkte: '40 mg', inname: '1 stuk', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: '1 x daags bij ontbijt', isDialyseMedicatie: false },
+      { id: 'MED-02', status: 'Actief', medicijn: 'Bisoprolol tablet', sterkte: '2,5 mg', inname: '1 stuk', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: '1 x daags', isDialyseMedicatie: false },
+      { id: 'MED-03', status: 'Actief', medicijn: 'Amiodaron tablet', sterkte: '200 mg', inname: '1 stuk', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: '1 x daags', isDialyseMedicatie: false },
+      { id: 'MED-04', status: 'Actief', medicijn: 'FLUoxetine capsule', sterkte: '20 mg', inname: '1 stuk', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: '1 x daags', isDialyseMedicatie: false },
+      { id: 'MED-05', status: 'Actief', medicijn: 'Alfacalcidol capsule', sterkte: '0,25 ug', inname: '2 stuks', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: '1 x daags 2 stuk (dosisreductie naar 2 tabl/dag)', isDialyseMedicatie: false },
+      { id: 'MED-06', status: 'Actief', medicijn: 'Sacubitril/valsartan tablet', sterkte: '24/26 mg', inname: '1 stuk', blokken: 'Ontbijt + Avondeten', blokkenLijst: ['Ontbijt', 'Avondeten'], opmerkingen: '2 x daags 1 stuk (ochtend en avond)', isDialyseMedicatie: false },
+      { id: 'MED-07', status: 'Actief', medicijn: 'Beclometason/formoterol inhpr 120d next', sterkte: '200/6 ug/do', inname: '2 dosis', blokken: 'Ontbijt + Op bed', blokkenLijst: ['Ontbijt', 'Op bed'], opmerkingen: '2 x daags 2 dosis (ochtend en avond)', isDialyseMedicatie: false },
+      { id: 'MED-08', status: 'Actief', medicijn: 'Sevelameer tablet (carbonaat)', sterkte: '800 mg', inname: '2 stuks', blokken: 'Ontbijt + Lunch + Avondeten', blokkenLijst: ['Ontbijt', 'Lunch', 'Avondeten'], opmerkingen: 'Bij maaltijden (zo nodig extra 1 à 2 tabl bij tussendoortjes)', isDialyseMedicatie: false },
+      { id: 'MED-09', status: 'Niet actief', medicijn: 'Acenocoumarol tablet', sterkte: '1 mg', inname: 'Volgens schema', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: '1 x daags volgens schema trombosedienst', isDialyseMedicatie: false },
+      { id: 'MED-10', status: 'Actief', medicijn: 'Pramipexol tablet (0,088 mg base)', sterkte: '0,125 mg', inname: '1 stuk', blokken: 'Specifiek tijdstip', blokkenLijst: ['Specifiek tijdstip'], opmerkingen: '1 x daags voor het slapen', isDialyseMedicatie: false },
+      { id: 'MED-11', status: 'Actief', medicijn: 'Vitamine C (Dialyse medicatie)', sterkte: '500 mg', inname: '1 tablet', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: 'Dialyse medicatie — 3x/week', isDialyseMedicatie: true },
+      { id: 'MED-12', status: 'Actief', medicijn: 'Multivit HD (Dialyse medicatie)', sterkte: 'Standaard', inname: '1 capsule', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: 'Dialyse medicatie — 3x/week', isDialyseMedicatie: true },
+      { id: 'MED-13', status: 'Actief', medicijn: 'Aranesp (Dialyse medicatie)', sterkte: '30 mcg', inname: '1 injectie', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: 'Dialyse medicatie — wekelijks (gewijzigd 19/08/26)', isDialyseMedicatie: true },
+      { id: 'MED-14', status: 'Actief', medicijn: 'Venofer (Dialyse medicatie)', sterkte: '100 mg', inname: '1 toediening', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: 'Dialyse medicatie — elke twee weken', isDialyseMedicatie: true },
+      { id: 'MED-15', status: 'Niet actief', medicijn: 'Macrogol/elektrolyten poeder voor drank', sterkte: '13,7 g', inname: '1 sachet', blokken: 'Ontbijt', blokkenLijst: ['Ontbijt'], opmerkingen: 'Zo nodig (dosering null in overzicht)', isDialyseMedicatie: false },
+      { id: 'MED-16', status: 'Actief', medicijn: 'Diclofinac', sterkte: '50 mg', inname: '1 stuk', blokken: 'Ontbijt + Specifiek tijdstip', blokkenLijst: ['Ontbijt', 'Specifiek tijdstip'], opmerkingen: '', isDialyseMedicatie: false },
+      { id: 'MED-17', status: 'Actief', medicijn: 'Paracetemol', sterkte: '500 mg', inname: '2 stuk', blokken: 'Ontbijt + Specifiek tijdstip', blokkenLijst: ['Ontbijt', 'Specifiek tijdstip'], opmerkingen: '', isDialyseMedicatie: false },
+      { id: 'MED-18', status: 'Actief', medicijn: 'Eliquise', sterkte: '2,5 mg', inname: '1 stuk', blokken: 'Ontbijt + Avondeten', blokkenLijst: ['Ontbijt', 'Avondeten'], opmerkingen: '', isDialyseMedicatie: false }
     ];
 
     function vandaagIso() {
       const d = new Date();
-      const yyyy = d.getFullYear();
-      const mm = String(d.getMonth() + 1).padStart(2, '0');
-      const dd = String(d.getDate()).padStart(2, '0');
-      return `${yyyy}-${mm}-${dd}`;
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
-    function nuTijdHhMm() {
+    function nuHhMm() {
       const d = new Date();
       return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     }
@@ -682,45 +936,45 @@
       afspraken: [],
       vochtEntries: [],
       dialyseSessies: [],
-      medicijnen: DEFAULT_MEDICIJNEN.slice(),
+      medicijnen: DEFAULT_MEDS.slice(),
       medicatieInnames: [],
       daglimietVochtMl: 1000,
       droogGewichtKg: 118.0
     };
 
-    let actiefBlok = 'Ontbijt';
-    let geselecteerdeMedIds = new Set();
+    let currentNav = 'agenda';
+    let currentMedBlok = 'Ontbijt';
+    let selectedMedIds = new Set();
 
-    function showToast(msg) {
-      const el = document.getElementById('toast');
+    function toast(msg) {
+      const el = document.getElementById('toastBox');
       el.textContent = msg;
       el.style.display = 'block';
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => { el.style.display = 'none'; }, 2800);
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => { el.style.display = 'none'; }, 2600);
     }
 
     function getGasUrl() {
-      return (localStorage.getItem(STORAGE_URL_KEY) || '').trim();
+      return (localStorage.getItem(URL_KEY) || '').trim();
     }
 
-    function saveLocalState() {
-      localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(state));
+    function saveLocal() {
+      localStorage.setItem(STATE_KEY, JSON.stringify(state));
     }
 
-    function loadLocalState() {
+    function loadLocal() {
       try {
-        const raw = localStorage.getItem(STORAGE_STATE_KEY);
+        const raw = localStorage.getItem(STATE_KEY);
         if (raw) {
-          const parsed = JSON.parse(raw);
-          state = Object.assign({}, state, parsed);
-          if (!Array.isArray(state.medicijnen) || state.medicijnen.length === 0) {
-            state.medicijnen = DEFAULT_MEDICIJNEN.slice();
+          state = Object.assign({}, state, JSON.parse(raw));
+          if (!Array.isArray(state.medicijnen) || !state.medicijnen.length) {
+            state.medicijnen = DEFAULT_MEDS.slice();
           }
         }
       } catch (_) {}
     }
 
-    async function callApi(action, payload = {}) {
+    async function postApi(action, payload = {}) {
       const url = getGasUrl();
       if (!url) return null;
       const res = await fetch(url, {
@@ -728,12 +982,12 @@
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action, payload })
       });
-      const json = await res.json();
-      if (!json.ok) throw new Error(json.error || 'API fout');
-      return json.data;
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'API fout');
+      return data.data;
     }
 
-    function verrijkDialyseSessie(s) {
+    function verrijkDialyse(s) {
       const datum = s.datum || vandaagIso();
       const afspraakDt = s.afspraakDatumTijd || (s.startDatumTijd ? s.startDatumTijd.slice(0, 16) : `${datum}T08:00`);
       const startDt = s.startDatumTijd || afspraakDt;
@@ -747,7 +1001,7 @@
         return isNaN(d.getTime()) ? null : d;
       };
 
-      const toLocalStr = (d) => {
+      const fmtLocal = (d) => {
         if (!d || isNaN(d.getTime())) return '';
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
       };
@@ -773,105 +1027,219 @@
         startDatumTijd: startDt,
         stopDatumTijd: stopDt,
         duurUurMin: duur,
-        invoerVanafDatumTijd: toLocalStr(vanafDate),
-        invoerTotDatumTijd: toLocalStr(totDate),
+        invoerVanafDatumTijd: fmtLocal(vanafDate),
+        invoerTotDatumTijd: fmtLocal(totDate),
         isInvoerActief
       });
     }
 
-    async function syncAll() {
+    async function syncFromSheet() {
       const url = getGasUrl();
-      const badge = document.getElementById('syncStatusBadge');
+      const chip = document.getElementById('syncChip');
       if (!url) {
-        badge.textContent = 'Lokale modus';
+        chip.textContent = 'Lokaal';
         renderAll();
         return;
       }
       try {
-        badge.textContent = 'Synchroniseren...';
+        chip.textContent = 'Sync...';
         const res = await fetch(url);
         const json = await res.json();
         if (json && json.ok && json.data) {
           state = Object.assign({}, state, json.data);
-          if (!Array.isArray(state.medicijnen) || state.medicijnen.length === 0) {
-            state.medicijnen = DEFAULT_MEDICIJNEN.slice();
+          if (!Array.isArray(state.medicijnen) || !state.medicijnen.length) {
+            state.medicijnen = DEFAULT_MEDS.slice();
           }
-          saveLocalState();
-          badge.textContent = 'Sheet OK';
-          showToast('Gegevens gesynchroniseerd');
+          saveLocal();
+          chip.textContent = 'Sheet OK';
+          toast('Gesynchroniseerd met Google Sheets');
         }
       } catch (err) {
-        badge.textContent = 'Offline / Lokaal';
-        showToast('Sync melding: ' + err.message);
+        chip.textContent = 'Offline';
+        toast('Sync melding: ' + err.message);
       }
       renderAll();
     }
 
-    function getMedicijnenVoorBlok(blok) {
+    function setNav(navName, subName = '') {
+      currentNav = navName;
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.nav === navName));
+      document.querySelectorAll('.mod-panel').forEach(p => p.classList.toggle('hidden', p.id !== `mod-${navName}`));
+
+      const titles = {
+        agenda: 'Agenda',
+        vocht: 'Vocht',
+        vervoer: 'Vervoer',
+        voeding: 'Voeding',
+        dialyse: 'Dialyse Beheer',
+        bloeddruk: 'Bloeddruk',
+        medicatie: 'Medicatie inname — L. Wagt',
+        archief: 'Digitaal Archief',
+        geluid: 'Geluid opnemen'
+      };
+      document.getElementById('topPageTitle').textContent = titles[navName] || 'L. Wagt';
+
+      if (navName === 'dialyse' && subName) {
+        document.querySelectorAll('#dialyseSubTabs .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.dsub === subName));
+        if (subName === 'actief') {
+          document.getElementById('dialyseActiefCard').scrollIntoView({ behavior: 'smooth' });
+        }
+      }
+    }
+
+    function renderAgenda() {
+      const lijst = (state.afspraken || []).slice().reverse();
+      document.getElementById('agendaCountLabel').textContent = `${lijst.length} afspraken`;
+      const tbody = document.getElementById('agendaTableBody');
+      tbody.innerHTML = '';
+      lijst.forEach(a => {
+        const tr = document.createElement('tr');
+        const tijdStr = a.heleDag ? 'Hele dag' : `${a.startTijd || '--:--'} - ${a.eindTijd || '--:--'}`;
+        tr.innerHTML = `
+          <td>${a.datum}</td>
+          <td>${tijdStr}</td>
+          <td><strong>${a.titel}</strong></td>
+          <td>${a.categorie || 'Agenda / Algemeen'}</td>
+          <td>${a.herhaling || 'Geen'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderDialyse() {
+      const sessies = (state.dialyseSessies || []).map(verrijkDialyse);
+      const sel = document.getElementById('dlSessieSelect');
+      const prevId = sel.value;
+      sel.innerHTML = '';
+
+      sessies.forEach((s, i) => {
+        const opt = document.createElement('option');
+        opt.value = s.id || String(i);
+        opt.textContent = `${s.datum} • ${s.status} ${s.isInvoerActief ? '[ACTIEF]' : ''}`;
+        sel.appendChild(opt);
+      });
+
+      const current =
+        sessies.find(s => (s.id || '') === prevId) ||
+        sessies.find(s => s.isInvoerActief) ||
+        sessies[0] ||
+        null;
+
+      const banner = document.getElementById('dlVensterBanner');
+      if (current) {
+        sel.value = current.id || '0';
+        document.getElementById('dlDatum').value = current.datum || vandaagIso();
+        document.getElementById('dlStatus').value = current.status || 'Open';
+        document.getElementById('dlAfspraakDt').value = current.afspraakDatumTijd || '';
+        document.getElementById('dlStartDt').value = current.startDatumTijd || '';
+        document.getElementById('dlStopDt').value = current.stopDatumTijd || '';
+        document.getElementById('dlDuur').value = current.duurUurMin || '00:00';
+        document.getElementById('dlPreGew').value = current.preGewichtKg ?? '';
+        document.getElementById('dlDroogGew').value = current.droogGewichtKg ?? state.droogGewichtKg ?? 118.0;
+        document.getElementById('dlPostGew').value = current.postGewichtKg ?? '';
+        document.getElementById('dlUfWerkelijk').value = current.ufWerkelijkL ?? '';
+        document.getElementById('dlVerpleging').value = current.verpleging || '';
+        document.getElementById('dlVerslag').value = current.verslag || '';
+
+        if (current.isInvoerActief) {
+          banner.className = 'banner ok';
+          banner.textContent = `Dialyse-invoer ACTIEF (${current.invoerVanafDatumTijd.replace('T', ' ')} tot ${current.invoerTotDatumTijd.replace('T', ' ')})`;
+        } else {
+          banner.className = 'banner warn';
+          banner.textContent = `Invoervenster: ${current.invoerVanafDatumTijd.replace('T', ' ')} tot ${current.invoerTotDatumTijd.replace('T', ' ')}`;
+        }
+      } else {
+        banner.className = 'banner warn';
+        banner.textContent = 'Nog geen dialysesessie — plan een afspraak met "Dialyse" in de Agenda.';
+      }
+
+      document.getElementById('dlOverzichtCount').textContent = `${sessies.length} sessies`;
+      const tbody = document.getElementById('dlOverzichtBody');
+      tbody.innerHTML = '';
+      sessies.slice().reverse().forEach(s => {
+        const sT = s.startDatumTijd && s.startDatumTijd.includes('T') ? s.startDatumTijd.split('T')[1].slice(0, 5) : '--:--';
+        const eT = s.stopDatumTijd && s.stopDatumTijd.includes('T') ? s.stopDatumTijd.split('T')[1].slice(0, 5) : '--:--';
+        const pre = s.preGewichtKg !== '' && s.preGewichtKg !== undefined ? s.preGewichtKg : '-';
+        const post = s.postGewichtKg !== '' && s.postGewichtKg !== undefined ? s.postGewichtKg : '-';
+        const uf = s.ufWerkelijkL !== '' && s.ufWerkelijkL !== undefined ? `${s.ufWerkelijkL} L` : '-';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${s.datum}</td>
+          <td>${s.status}</td>
+          <td>${sT} - ${eT}</td>
+          <td>${s.duurUurMin}</td>
+          <td>${s.isInvoerActief ? '<span class="badge ok">Actief</span>' : '<span class="badge off">Venster</span>'}</td>
+          <td>${pre} / ${post} kg</td>
+          <td>${uf}</td>
+          <td>${s.verpleging || '-'}</td>
+          <td><button type="button" class="btn-action small">Bewerk</button></td>
+        `;
+        tr.querySelector('button').addEventListener('click', () => {
+          sel.value = s.id;
+          renderDialyse();
+          setNav('dialyse', 'actief');
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function getMedsInBlok(blok) {
       return (state.medicijnen || []).map(m => {
         const blokkenLijst = Array.isArray(m.blokkenLijst) && m.blokkenLijst.length
           ? m.blokkenLijst
           : String(m.blokken || '').split('+').map(x => x.trim()).filter(Boolean);
-        return Object.assign({}, m, { blokkenLijst, actief: String(m.status || 'Actief').toLowerCase() === 'actief' });
+        return Object.assign({}, m, { blokkenLijst });
       }).filter(m => {
-        if (!m.actief) return false;
+        if (String(m.status || 'Actief').toLowerCase() !== 'actief') return false;
         if (blok === 'Alle actieve') return true;
         return m.blokkenLijst.includes(blok);
       });
     }
 
-    function isAlIngenomenVandaag(medId, datum, blok) {
-      return (state.medicatieInnames || []).some(item =>
-        item.medicijnId === medId &&
-        item.datum === datum &&
-        (blok === 'Alle actieve' || item.blok === blok) &&
-        item.ingenomen !== false
-      );
-    }
-
     function renderMedicatie() {
-      const datum = document.getElementById('medDatumInput').value || vandaagIso();
-      const lijst = getMedicijnenVoorBlok(actiefBlok);
-      const container = document.getElementById('medBlokLijst');
-      container.innerHTML = '';
+      const datum = document.getElementById('medDatum').value || vandaagIso();
+      const lijst = getMedsInBlok(currentMedBlok);
+      const box = document.getElementById('medBlokLijst');
+      box.innerHTML = '';
 
-      if (lijst.length === 0) {
-        container.innerHTML = `<div class="muted">Geen actieve medicatie gekoppeld aan "${actiefBlok}".</div>`;
+      if (!lijst.length) {
+        box.innerHTML = `<div class="muted">Geen actieve medicatie voor "${currentMedBlok}".</div>`;
       } else {
-        lijst.forEach(med => {
-          const alGedaan = isAlIngenomenVandaag(med.id, datum, actiefBlok);
-          const geselecteerd = geselecteerdeMedIds.has(med.id);
+        lijst.forEach(m => {
+          const gedaan = (state.medicatieInnames || []).some(n =>
+            n.medicijnId === m.id && n.datum === datum && (currentMedBlok === 'Alle actieve' || n.blok === currentMedBlok)
+          );
+          const checked = selectedMedIds.has(m.id);
           const row = document.createElement('div');
-          row.className = `med-item ${alGedaan ? 'done' : ''}`;
+          row.className = `med-card ${gedaan ? 'done' : ''}`;
           row.innerHTML = `
-            <label class="med-check-label">
-              <input type="checkbox" data-med-id="${med.id}" ${geselecteerd ? 'checked' : ''} />
+            <label class="med-check">
+              <input type="checkbox" ${checked ? 'checked' : ''} />
               <div>
-                <div>${med.medicijn} <span class="muted">(${med.sterkte || '-'})</span></div>
-                <div class="muted">Inname: <strong>${med.inname}</strong> • Blokken: ${med.blokken}${med.opmerkingen ? ' • ' + med.opmerkingen : ''}</div>
+                <div>${m.medicijn} <span class="muted">(${m.sterkte || '-'})</span></div>
+                <div class="muted">Inname: <strong>${m.inname}</strong> • Blokken: ${m.blokken}${m.opmerkingen ? ' • ' + m.opmerkingen : ''}</div>
               </div>
             </label>
-            <div>
-              ${alGedaan ? '<span class="pill pill-ok">Vandaag ingenomen</span>' : '<span class="pill pill-warn">Nog niet ingenomen</span>'}
-            </div>
+            <div>${gedaan ? '<span class="badge ok">Ingenomen</span>' : '<span class="badge warn">Open</span>'}</div>
           `;
           row.querySelector('input[type="checkbox"]').addEventListener('change', (e) => {
-            if (e.target.checked) geselecteerdeMedIds.add(med.id);
-            else geselecteerdeMedIds.delete(med.id);
-            updateMedVoortgang(lijst.length);
+            if (e.target.checked) selectedMedIds.add(m.id);
+            else selectedMedIds.delete(m.id);
+            document.getElementById('medSelectieStatus').textContent =
+              `${selectedMedIds.size} van ${lijst.length} geselecteerd voor ${currentMedBlok}`;
           });
-          container.appendChild(row);
+          box.appendChild(row);
         });
       }
 
-      updateMedVoortgang(lijst.length);
+      document.getElementById('medSelectieStatus').textContent =
+        `${selectedMedIds.size} van ${lijst.length} geselecteerd voor ${currentMedBlok}`;
 
-      // Historie
-      const historie = (state.medicatieInnames || []).slice().reverse();
-      document.getElementById('medHistorieTeller').textContent = `${historie.length} regels`;
-      const tbody = document.getElementById('medHistorieBody');
+      const hist = (state.medicatieInnames || []).slice().reverse();
+      document.getElementById('medHistCount').textContent = `${hist.length} regels`;
+      const tbody = document.getElementById('medHistBody');
       tbody.innerHTML = '';
-      historie.forEach(h => {
+      hist.forEach(h => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td>${h.datum}</td>
@@ -880,227 +1248,156 @@
           <td>${h.medicijn}</td>
           <td>${h.sterkte || '-'}</td>
           <td>${h.inname}</td>
-          <td><button type="button" class="small" data-del-inname="${h.id}">Wis</button></td>
+          <td><button type="button" class="btn-action small">Wis</button></td>
         `;
         tr.querySelector('button').addEventListener('click', async () => {
           state.medicatieInnames = (state.medicatieInnames || []).filter(x => x.id !== h.id);
-          saveLocalState();
+          saveLocal();
           renderMedicatie();
-          await callApi('verwijderMedicatieInname', { id: h.id });
-          showToast('Innameregel verwijderd');
+          await postApi('verwijderMedicatieInname', { id: h.id });
+          toast('Inname verwijderd');
         });
         tbody.appendChild(tr);
       });
 
-      // Volledige medicijnenlijst
-      const fullBox = document.getElementById('volledigeMedLijst');
-      fullBox.innerHTML = '';
+      const alleBox = document.getElementById('medAlleLijst');
+      alleBox.innerHTML = '';
       (state.medicijnen || []).forEach(m => {
         const actief = String(m.status || 'Actief').toLowerCase() === 'actief';
         const div = document.createElement('div');
-        div.className = `med-item ${actief ? '' : 'inactive'}`;
+        div.className = `med-card ${actief ? '' : 'inactive'}`;
         div.innerHTML = `
           <div>
-            <div><strong>${m.medicijn}</strong> <span class="muted">(${m.sterkte || '-'})</span> <span class="pill ${actief ? 'pill-ok' : 'pill-off'}">${m.status}</span></div>
+            <div><strong>${m.medicijn}</strong> <span class="muted">(${m.sterkte || '-'})</span> <span class="badge ${actief ? 'ok' : 'off'}">${m.status}</span></div>
             <div class="muted">Inname: ${m.inname} • Blok(ken): ${m.blokken}${m.opmerkingen ? ' • ' + m.opmerkingen : ''}</div>
           </div>
-          <button type="button" class="small" data-toggle-status="${m.id}">${actief ? 'Zet Niet actief' : 'Zet Actief'}</button>
+          <button type="button" class="btn-action small">${actief ? 'Zet Niet actief' : 'Zet Actief'}</button>
         `;
         div.querySelector('button').addEventListener('click', async () => {
-          const nieuweStatus = actief ? 'Niet actief' : 'Actief';
-          m.status = nieuweStatus;
-          m.actief = nieuweStatus === 'Actief';
-          saveLocalState();
+          const nextStatus = actief ? 'Niet actief' : 'Actief';
+          m.status = nextStatus;
+          saveLocal();
           renderMedicatie();
-          await callApi('bewerkMedicijn', { id: m.id, status: nieuweStatus });
-          showToast(`${m.medicijn} -> ${nieuweStatus}`);
+          await postApi('bewerkMedicijn', { id: m.id, status: nextStatus });
+          toast(`${m.medicijn} -> ${nextStatus}`);
         });
-        fullBox.appendChild(div);
-      });
-    }
-
-    function updateMedVoortgang(totaal) {
-      document.getElementById('medVoortgangTekst').textContent =
-        `${geselecteerdeMedIds.size} van ${totaal} geselecteerd voor blok "${actiefBlok}"`;
-    }
-
-    function renderDialyse() {
-      const sessies = (state.dialyseSessies || []).map(verrijkDialyseSessie);
-      const sel = document.getElementById('dlSessieSelect');
-      const huidigeId = sel.value;
-      sel.innerHTML = '';
-
-      sessies.forEach((s, idx) => {
-        const opt = document.createElement('option');
-        opt.value = s.id || String(idx);
-        opt.textContent = `${s.datum} • ${s.status} ${s.isInvoerActief ? '(ACTIEF INVOERVENSTER)' : ''}`;
-        sel.appendChild(opt);
-      });
-
-      const actieveSessie =
-        sessies.find(s => (s.id || '') === huidigeId) ||
-        sessies.find(s => s.isInvoerActief) ||
-        sessies[0] ||
-        null;
-
-      const banner = document.getElementById('dialyseVensterBanner');
-      if (actieveSessie) {
-        sel.value = actieveSessie.id || '0';
-        document.getElementById('dlDatum').value = actieveSessie.datum || vandaagIso();
-        document.getElementById('dlStatus').value = actieveSessie.status || 'Open';
-        document.getElementById('dlAfspraakDt').value = actieveSessie.afspraakDatumTijd || '';
-        document.getElementById('dlStartDt').value = actieveSessie.startDatumTijd || '';
-        document.getElementById('dlStopDt').value = actieveSessie.stopDatumTijd || '';
-        document.getElementById('dlDuur').value = actieveSessie.duurUurMin || '00:00';
-        document.getElementById('dlPreGew').value = actieveSessie.preGewichtKg ?? '';
-        document.getElementById('dlDroogGew').value = actieveSessie.droogGewichtKg ?? state.droogGewichtKg ?? 118.0;
-        document.getElementById('dlPostGew').value = actieveSessie.postGewichtKg ?? '';
-        document.getElementById('dlUfWerkelijk').value = actieveSessie.ufWerkelijkL ?? '';
-        document.getElementById('dlVerpleging').value = actieveSessie.verpleging || '';
-        document.getElementById('dlVerslag').value = actieveSessie.verslag || '';
-
-        if (actieveSessie.isInvoerActief) {
-          banner.className = 'banner banner-ok';
-          banner.textContent = `Dialyse-invoer ACTIEF (${actieveSessie.invoerVanafDatumTijd.replace('T', ' ')} t/m ${actieveSessie.invoerTotDatumTijd.replace('T', ' ')})`;
-        } else {
-          banner.className = 'banner banner-warn';
-          banner.textContent = `Buiten actief venster (${actieveSessie.invoerVanafDatumTijd.replace('T', ' ')} t/m ${actieveSessie.invoerTotDatumTijd.replace('T', ' ')}) — invoer blijft bewerkbaar`;
-        }
-      } else {
-        banner.className = 'banner banner-warn';
-        banner.textContent = 'Geen dialysesessies aanwezig — maak een afspraak met "Dialyse" in de Agenda.';
-      }
-
-      document.getElementById('dlOverzichtTeller').textContent = `${sessies.length} sessies`;
-      const tbody = document.getElementById('dlOverzichtBody');
-      tbody.innerHTML = '';
-      sessies.slice().reverse().forEach(s => {
-        const startT = s.startDatumTijd && s.startDatumTijd.includes('T') ? s.startDatumTijd.split('T')[1].slice(0, 5) : '--:--';
-        const stopT = s.stopDatumTijd && s.stopDatumTijd.includes('T') ? s.stopDatumTijd.split('T')[1].slice(0, 5) : '--:--';
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td>${s.datum}</td>
-          <td>${s.status}</td>
-          <td>${startT} - ${stopT}</td>
-          <td>${s.duurUurMin}</td>
-          <td>${s.isInvoerActief ? '<span class="pill pill-ok">Actief</span>' : '<span class="pill pill-off">Venster</span>'}</td>
-          <td>${s.verpleging || '-'}</td>
-        `;
-        tbody.appendChild(tr);
+        alleBox.appendChild(div);
       });
     }
 
     function renderVocht() {
-      const vandaag = vandaagIso();
-      const totaal = (state.vochtEntries || [])
-        .filter(v => v.datum === vandaag)
-        .reduce((acc, v) => acc + Number(v.hoeveelheidMl || 0), 0);
-      document.getElementById('vochtDagTotaalTekst').textContent =
-        `Vandaag: ${totaal} / ${state.daglimietVochtMl || 1000} ml`;
+      const d = vandaagIso();
+      const tot = (state.vochtEntries || []).filter(v => v.datum === d).reduce((s, v) => s + Number(v.hoeveelheidMl || 0), 0);
+      document.getElementById('vochtTotaalLabel').textContent = `Vandaag: ${tot} / ${state.daglimietVochtMl || 1000} ml`;
     }
 
     function renderAll() {
-      renderMedicatie();
+      document.getElementById('clockChip').textContent = nuHhMm();
+      renderAgenda();
       renderDialyse();
+      renderMedicatie();
       renderVocht();
     }
 
-    // Event listeners
-    document.querySelectorAll('.nav-tab').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        const target = btn.dataset.tab;
-        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${target}`));
-      });
+    // Events
+    document.getElementById('btnModeTablet').addEventListener('click', () => {
+      document.body.classList.add('mode-tablet');
+      document.getElementById('btnModeTablet').classList.add('active');
+      document.getElementById('btnModePc').classList.remove('active');
     });
 
-    document.querySelectorAll('#medBlokButtons .blok-btn').forEach(btn => {
+    document.getElementById('btnModePc').addEventListener('click', () => {
+      document.body.classList.remove('mode-tablet');
+      document.getElementById('btnModePc').classList.add('active');
+      document.getElementById('btnModeTablet').classList.remove('active');
+    });
+
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      btn.addEventListener('click', () => setNav(btn.dataset.nav));
+    });
+
+    document.querySelectorAll('#subnav-dialyse button').forEach(btn => {
+      btn.addEventListener('click', () => setNav('dialyse', btn.dataset.sub));
+    });
+
+    document.getElementById('btnQuickAfspraak').addEventListener('click', () => {
+      setNav('agenda');
+      document.getElementById('agTitel').focus();
+    });
+
+    document.querySelectorAll('#medBlokPills .blok-pill').forEach(btn => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('#medBlokButtons .blok-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('#medBlokPills .blok-pill').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-        actiefBlok = btn.dataset.blok;
-        geselecteerdeMedIds.clear();
+        currentMedBlok = btn.dataset.blok;
+        selectedMedIds.clear();
         renderMedicatie();
       });
     });
 
-    document.getElementById('btnVinkAllesBlok').addEventListener('click', () => {
-      const lijst = getMedicijnenVoorBlok(actiefBlok);
-      geselecteerdeMedIds = new Set(lijst.map(m => m.id));
+    document.getElementById('btnMedVinkAlles').addEventListener('click', () => {
+      selectedMedIds = new Set(getMedsInBlok(currentMedBlok).map(m => m.id));
       renderMedicatie();
     });
 
-    document.getElementById('btnSlaBlokOp').addEventListener('click', async () => {
-      const datum = document.getElementById('medDatumInput').value || vandaagIso();
-      const tijd = document.getElementById('medTijdInput').value || nuTijdHhMm();
-      const lijst = getMedicijnenVoorBlok(actiefBlok).filter(m => geselecteerdeMedIds.has(m.id));
-      if (!lijst.length) {
-        showToast('Vink eerst minstens één medicijn aan');
+    document.getElementById('btnMedSlaOp').addEventListener('click', async () => {
+      const datum = document.getElementById('medDatum').value || vandaagIso();
+      const tijd = document.getElementById('medTijd').value || nuHhMm();
+      const gekozen = getMedsInBlok(currentMedBlok).filter(m => selectedMedIds.has(m.id));
+      if (!gekozen.length) {
+        toast('Vink eerst medicijnen aan');
         return;
       }
-
-      const nieuweRegels = lijst.map((m, i) => ({
+      const regels = gekozen.map((m, i) => ({
         id: `MI-${Date.now()}-${i}`,
         datum,
         tijd,
-        blok: actiefBlok,
+        blok: currentMedBlok,
         medicijnId: m.id,
         medicijn: m.medicijn,
         sterkte: m.sterkte,
         inname: m.inname,
-        ingenomen: true,
-        notitie: ''
+        ingenomen: true
       }));
-
-      state.medicatieInnames = (state.medicatieInnames || []).concat(nieuweRegels);
-      geselecteerdeMedIds.clear();
-      saveLocalState();
+      state.medicatieInnames = (state.medicatieInnames || []).concat(regels);
+      selectedMedIds.clear();
+      saveLocal();
       renderMedicatie();
-
-      await callApi('slaMedicatieBlokOp', {
-        datum,
-        tijd,
-        blok: actiefBlok,
-        items: nieuweRegels
-      });
-      showToast(`${nieuweRegels.length} medicijninname(s) opgeslagen`);
+      await postApi('slaMedicatieBlokOp', { datum, tijd, blok: currentMedBlok, items: regels });
+      toast(`${regels.length} inname(s) opgeslagen`);
     });
 
-    document.getElementById('btnToggleNieuwMed').addEventListener('click', () => {
-      document.getElementById('nieuwMedForm').classList.toggle('hidden');
+    document.getElementById('btnMedNieuwToggle').addEventListener('click', () => {
+      document.getElementById('medNieuwForm').classList.toggle('hidden');
     });
 
-    document.getElementById('btnAnnuleerMed').addEventListener('click', () => {
-      document.getElementById('nieuwMedForm').classList.add('hidden');
+    document.getElementById('btnMedNieuwAnnuleer').addEventListener('click', () => {
+      document.getElementById('medNieuwForm').classList.add('hidden');
     });
 
-    document.getElementById('nieuwMedForm').addEventListener('submit', async (e) => {
+    document.getElementById('medNieuwForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const status = document.getElementById('nmStatus').value;
-      const blokken = document.getElementById('nmBlokken').value.trim() || 'Ontbijt';
-      const medObj = {
+      const blokken = document.getElementById('medNmBlokken').value.trim() || 'Ontbijt';
+      const item = {
         id: `MED-${Date.now().toString().slice(-5)}`,
-        status,
-        actief: status === 'Actief',
-        medicijn: document.getElementById('nmNaam').value.trim(),
-        sterkte: document.getElementById('nmSterkte').value.trim(),
-        inname: document.getElementById('nmInname').value.trim() || '1 stuk',
+        status: document.getElementById('medNmStatus').value,
+        medicijn: document.getElementById('medNmNaam').value.trim(),
+        sterkte: document.getElementById('medNmSterkte').value.trim(),
+        inname: document.getElementById('medNmInname').value.trim() || '1 stuk',
         blokken,
         blokkenLijst: blokken.split('+').map(x => x.trim()).filter(Boolean),
-        opmerkingen: document.getElementById('nmOpmerkingen').value.trim(),
-        isDialyseMedicatie: false
+        opmerkingen: document.getElementById('medNmOpm').value.trim()
       };
-      state.medicijnen.push(medObj);
-      saveLocalState();
+      state.medicijnen.push(item);
+      saveLocal();
       renderMedicatie();
       e.target.reset();
-      document.getElementById('nieuwMedForm').classList.add('hidden');
-      await callApi('slaMedicijnOp', medObj);
-      showToast('Medicijn toegevoegd');
+      document.getElementById('medNieuwForm').classList.add('hidden');
+      await postApi('slaMedicijnOp', item);
+      toast('Medicijn toegevoegd');
     });
 
-    document.getElementById('btnSlaDialyseOp').addEventListener('click', async () => {
+    document.getElementById('btnSaveDialyse').addEventListener('click', async () => {
       const id = document.getElementById('dlSessieSelect').value || `DL-${Date.now()}`;
       const payload = {
         id,
@@ -1116,31 +1413,13 @@
         verpleging: document.getElementById('dlVerpleging').value,
         verslag: document.getElementById('dlVerslag').value
       };
-
       const idx = (state.dialyseSessies || []).findIndex(s => s.id === id);
       if (idx >= 0) state.dialyseSessies[idx] = Object.assign({}, state.dialyseSessies[idx], payload);
       else state.dialyseSessies.push(payload);
-
-      saveLocalState();
+      saveLocal();
       renderDialyse();
-      await callApi('bewerkDialyse', payload);
-      showToast('Dialysesessie opgeslagen');
-    });
-
-    document.getElementById('vochtForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const entry = {
-        id: `VC-${Date.now()}`,
-        datum: vandaagIso(),
-        tijd: nuTijdHhMm(),
-        drankje: document.getElementById('vcDrankje').value.trim() || 'Water',
-        hoeveelheidMl: Number(document.getElementById('vcMl').value || 0)
-      };
-      state.vochtEntries.push(entry);
-      saveLocalState();
-      renderVocht();
-      await callApi('slaVochtOp', entry);
-      showToast(`${entry.hoeveelheidMl} ml opgeslagen`);
+      await postApi('bewerkDialyse', payload);
+      toast('Dialysesessie opgeslagen');
     });
 
     document.getElementById('agendaForm').addEventListener('submit', async (e) => {
@@ -1152,17 +1431,7 @@
       const eindTijd = document.getElementById('agEindTijd').value;
       const herhaling = document.getElementById('agHerhaling').value;
 
-      const afspraak = {
-        id: `AF-${Date.now()}`,
-        datum,
-        startTijd,
-        eindTijd,
-        titel,
-        categorie,
-        herhaling
-      };
-      state.afspraken.push(afspraak);
-
+      state.afspraken.push({ id: `AF-${Date.now()}`, datum, startTijd, eindTijd, titel, categorie, herhaling });
       if (`${titel} ${categorie}`.toLowerCase().includes('dialyse')) {
         state.dialyseSessies.push({
           id: `DL-${Date.now()}`,
@@ -1176,33 +1445,47 @@
           verslag: titel
         });
       }
-
-      saveLocalState();
-      renderDialyse();
-      await callApi('slaAfspraakOp', { datum, startTijd, eindTijd, titel, categorie, herhaling });
-      showToast('Agenda-afspraak opgeslagen');
+      saveLocal();
+      renderAll();
+      await postApi('slaAfspraakOp', { datum, startTijd, eindTijd, titel, categorie, herhaling });
+      toast('Afspraak opgeslagen');
     });
 
-    document.getElementById('btnToggleConfig').addEventListener('click', () => {
-      document.getElementById('configCard').classList.toggle('hidden');
+    document.getElementById('vochtForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const entry = {
+        id: `VC-${Date.now()}`,
+        datum: vandaagIso(),
+        tijd: nuHhMm(),
+        drankje: document.getElementById('vcDrankje').value.trim() || 'Water',
+        hoeveelheidMl: Number(document.getElementById('vcMl').value || 0)
+      };
+      state.vochtEntries.push(entry);
+      saveLocal();
+      renderVocht();
+      await postApi('slaVochtOp', entry);
+      toast(`${entry.hoeveelheidMl} ml toegevoegd`);
     });
 
-    document.getElementById('btnSaveUrl').addEventListener('click', () => {
-      localStorage.setItem(STORAGE_URL_KEY, document.getElementById('gasUrlInput').value.trim());
-      document.getElementById('configCard').classList.add('hidden');
-      syncAll();
+    document.getElementById('btnToggleUrl').addEventListener('click', () => {
+      document.getElementById('urlConfigCard').classList.toggle('hidden');
     });
 
-    document.getElementById('btnSync').addEventListener('click', syncAll);
+    document.getElementById('btnSaveGasUrl').addEventListener('click', () => {
+      localStorage.setItem(URL_KEY, document.getElementById('gasUrlInput').value.trim());
+      document.getElementById('urlConfigCard').classList.add('hidden');
+      syncFromSheet();
+    });
 
-    // Initialisatie
-    loadLocalState();
+    document.getElementById('btnSyncNow').addEventListener('click', syncFromSheet);
+
+    loadLocal();
     document.getElementById('gasUrlInput').value = getGasUrl();
-    document.getElementById('medDatumInput').value = vandaagIso();
-    document.getElementById('medTijdInput').value = nuTijdHhMm();
+    document.getElementById('medDatum').value = vandaagIso();
+    document.getElementById('medTijd').value = nuHhMm();
     document.getElementById('agDatum').value = vandaagIso();
     renderAll();
-    if (getGasUrl()) syncAll();
+    if (getGasUrl()) syncFromSheet();
   </script>
 </body>
 </html>
