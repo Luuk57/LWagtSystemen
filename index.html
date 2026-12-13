@@ -290,27 +290,27 @@
       margin-bottom: 16px;
     }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
 
-    label { display: block; font-size: 0.82rem; color: var(--g-muted); font-weight: 500; margin-bottom: 5px; }
+    label { display: block; font-size: 0.84rem; color: var(--g-muted); font-weight: 500; margin-bottom: 6px; }
     input, select, textarea {
       width: 100%;
-      padding: 11px 12px;
+      padding: 12px 13px;
       border-radius: 10px;
       border: 1px solid var(--g-border);
       background: var(--g-bg);
       color: var(--g-text);
-      font-size: 0.96rem;
+      font-size: 1rem;
     }
     input:focus, select:focus { outline: none; border-color: var(--g-blue); }
 
     .btn {
-      padding: 10px 16px;
+      padding: 10px 18px;
       border-radius: 999px;
       border: 1px solid transparent;
       font-weight: 500;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -328,6 +328,23 @@
     body.dark .btn-red { color: #2b0604; }
     .btn-sm { padding: 7px 12px; font-size: 0.84rem; }
 
+    /* Voortgangsbalk Vocht */
+    .progress-track {
+      width: 100%;
+      height: 14px;
+      background: var(--g-surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 6px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--g-green);
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; margin-top: 8px; }
     th, td {
@@ -341,6 +358,8 @@
 
     .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; display: inline-block; }
     .bg-green { background: var(--g-green-soft); color: var(--g-green); }
+    .bg-orange { background: var(--g-yellow-soft); color: var(--g-yellow); }
+    .bg-red { background: var(--g-red-soft); color: var(--g-red); }
     .bg-blue { background: var(--g-blue-soft); color: var(--g-blue); }
 
     .section { display: none; }
@@ -526,21 +545,71 @@
         </div>
       </section>
 
-      <!-- ================= VOCHT (KLAAR VOOR UITBOUW) ================= -->
+      <!-- ================= VOCHT (ZELFLERENDE DROPDOWNS + DATUM & TIJD) ================= -->
       <section id="sec-vocht" class="section">
+        <!-- Dagtotaal balk -->
         <div class="g-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-            <h3 style="margin:0;">💧 Vocht — Invoerlijst van geselecteerde dag</h3>
-            <div style="display:flex;gap:8px;align-items:center;">
-              <input type="date" id="vochtDate" style="width:auto;" onchange="renderVochtPlaceholder()" />
-              <button class="btn btn-tonal btn-sm" onclick="switchSection('agenda')">Terug naar Agenda</button>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div>
+              <span style="font-size:0.86rem;color:var(--g-muted);">Dagtotaal vocht (<strong id="vochtHeaderDate"></strong>)</span>
+              <div style="font-size:1.55rem;font-weight:700;margin-top:2px;">
+                <span id="vochtDayTotal">0</span> / 1000 ml
+              </div>
+            </div>
+            <span id="vochtStatusBadge" class="badge bg-green">Binnen limiet</span>
+          </div>
+          <div class="progress-track">
+            <div id="vochtProgressBar" class="progress-fill"></div>
+          </div>
+          <div style="font-size:0.84rem;color:var(--g-muted);" id="vochtRemainingLabel">Nog 1000 ml over</div>
+        </div>
+
+        <!-- Invoerkaart met zelflerende dropdowns voor Drank en Hoeveelheid + Datum en Tijd -->
+        <div class="g-card">
+          <h3>💧 Invoer Vocht</h3>
+          <div class="grid-2">
+            <div>
+              <label for="vochtDrank">Drank (kies uit lijst of typ nieuw)</label>
+              <input id="vochtDrank" list="drankOptions" placeholder="Kies of typ drankje..." autocomplete="off" />
+              <datalist id="drankOptions"></datalist>
+            </div>
+
+            <div>
+              <label for="vochtHoeveelheid">Hoeveelheid in ml (kies uit lijst of typ nieuw)</label>
+              <input id="vochtHoeveelheid" list="hoeveelheidOptions" type="number" inputmode="numeric" placeholder="Bijv. 150" autocomplete="off" />
+              <datalist id="hoeveelheidOptions"></datalist>
+            </div>
+
+            <div>
+              <label for="vochtDate">Datum</label>
+              <input type="date" id="vochtDate" onchange="renderVocht()" />
+            </div>
+
+            <div>
+              <label for="vochtTime">Tijd</label>
+              <div style="display:flex;gap:8px;">
+                <input type="time" id="vochtTime" />
+                <button type="button" class="btn btn-outlined btn-sm" onclick="setVochtNow()" title="Zet op huidige tijd">Nu</button>
+              </div>
             </div>
           </div>
-          <p id="vochtDayPlaceholderInfo" style="color:var(--g-muted);"></p>
+
+          <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-green" onclick="saveVocht()">💾 Vocht opslaan</button>
+            <button class="btn btn-tonal btn-sm" onclick="switchSection('agenda')">Terug naar Agenda</button>
+          </div>
+        </div>
+
+        <!-- Invoerlijst van geselecteerde dag -->
+        <div class="g-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <h4 style="margin:0;">Invoerlijst van <span id="vochtListDateLabel"></span></h4>
+            <span id="vochtCountLabel" style="font-size:0.85rem;color:var(--g-muted);">0 registraties</span>
+          </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Tijd</th><th>Drankje</th><th>Hoeveelheid</th></tr></thead>
-              <tbody id="vochtDayPlaceholderBody"></tbody>
+              <thead><tr><th>Tijd</th><th>Drank</th><th>Hoeveelheid</th><th>Actie</th></tr></thead>
+              <tbody id="vochtDayBody"></tbody>
             </table>
           </div>
         </div>
@@ -595,11 +664,22 @@
     let agSelectedDate = '';
     let pendingAgendaVochtItem = null;
 
+    const DEFAULT_DRANKEN = [
+      'Koffie', 'Thee', 'Water', 'Ranja', 'Frisdrank',
+      'Toetje', 'Kwark', 'Waterijsje', 'Soep'
+    ];
+    const DEFAULT_HOEVEELHEDEN = [100, 125, 150, 200, 250, 300, 330, 500];
+
     const val = (v, fb = '') => (v === undefined || v === null || String(v) === 'undefined') ? fb : String(v);
 
     function todayStr() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function nowTimeStr() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     }
 
     function uid(prefix) {
@@ -645,10 +725,12 @@
       agSelectedDate = todayStr();
       document.getElementById('agDatum').value = agSelectedDate;
       document.getElementById('vochtDate').value = agSelectedDate;
+      document.getElementById('vochtTime').value = nowTimeStr();
       document.getElementById('todayLabel').textContent = new Date().toLocaleDateString('nl-NL', {
         weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
       });
 
+      refreshVochtDropdowns();
       setStatus('Verbinden met Firebase...', true);
 
       db.ref('lw_data/Agenda').on('value', snap => {
@@ -662,8 +744,12 @@
 
       db.ref('lw_data/Vocht').on('value', snap => {
         const raw = snap.val() || {};
-        DB.Vocht = Object.values(raw).sort((a, b) => val(b.Datum).localeCompare(val(a.Datum)));
-        renderVochtPlaceholder();
+        DB.Vocht = Object.values(raw).sort((a, b) => {
+          const cmpD = val(b.Datum).localeCompare(val(a.Datum));
+          return cmpD !== 0 ? cmpD : val(b.Tijd).localeCompare(val(a.Tijd));
+        });
+        refreshVochtDropdowns();
+        renderVocht();
       });
     };
 
@@ -674,6 +760,11 @@
       const activeBtn = btn || document.querySelector(`.g-nav-item[data-sec="${sec}"]`);
       if (activeBtn) activeBtn.classList.add('active');
       document.getElementById('pageTitle').textContent = activeBtn ? activeBtn.textContent : sec;
+      if (sec === 'vocht') {
+        if (!document.getElementById('vochtDate').value) document.getElementById('vochtDate').value = todayStr();
+        if (!document.getElementById('vochtTime').value) setVochtNow();
+        renderVocht();
+      }
       closePhoneNav();
     }
 
@@ -754,8 +845,9 @@
       closeVochtChoiceModal();
       const targetDate = (item && val(item.Datum)) ? val(item.Datum) : (agSelectedDate || todayStr());
       document.getElementById('vochtDate').value = targetDate;
+      setVochtNow();
       switchSection('vocht');
-      renderVochtPlaceholder();
+      renderVocht();
     }
 
     function saveAgenda() {
@@ -902,19 +994,112 @@
       `).join('');
     }
 
-    /* ---------------- VOCHT DAGLIJST KOPPELING ---------------- */
-    function renderVochtPlaceholder() {
+    /* ---------------- VOCHT: ZELFLERENDE DROPDOWNS & INVOER ---------------- */
+    function setVochtNow() {
+      document.getElementById('vochtTime').value = nowTimeStr();
+    }
+
+    function refreshVochtDropdowns() {
+      const drankSet = new Set(DEFAULT_DRANKEN);
+      const hoeveelheidSet = new Set(DEFAULT_HOEVEELHEDEN.map(String));
+
+      (DB.Vocht || []).forEach(r => {
+        const d = val(r.Drankje).trim();
+        if (d) drankSet.add(d);
+        const h = Number(r.Hoeveelheid);
+        if (!isNaN(h) && h > 0) hoeveelheidSet.add(String(h));
+      });
+
+      const drankList = Array.from(drankSet);
+      document.getElementById('drankOptions').innerHTML = drankList
+        .map(d => `<option value="${d.replace(/"/g, '&quot;')}"></option>`)
+        .join('');
+
+      const hoeveelheidList = Array.from(hoeveelheidSet)
+        .map(Number)
+        .sort((a, b) => a - b);
+      document.getElementById('hoeveelheidOptions').innerHTML = hoeveelheidList
+        .map(h => `<option value="${h}">${h} ml</option>`)
+        .join('');
+    }
+
+    function saveVocht() {
+      const rawDrank = document.getElementById('vochtDrank').value.trim();
+      const hoeveelheid = Number(document.getElementById('vochtHoeveelheid').value);
+      const datum = document.getElementById('vochtDate').value || todayStr();
+      const tijd = document.getElementById('vochtTime').value || nowTimeStr();
+
+      if (!rawDrank) return alert('Kies of typ een drank.');
+      if (!hoeveelheid || hoeveelheid <= 0) return alert('Kies of typ een geldige hoeveelheid in ml.');
+
+      // Netjes hoofdletter aan het begin zodat de zelflerende lijst schoon blijft
+      const drank = rawDrank.charAt(0).toUpperCase() + rawDrank.slice(1);
+      const id = uid('VO');
+
+      setStatus('Opslaan in Firebase...', true);
+      db.ref('lw_data/Vocht/' + id).set({
+        ID: id,
+        Datum: datum,
+        Tijd: tijd,
+        Drankje: drank,
+        Hoeveelheid: hoeveelheid
+      }).then(() => {
+        document.getElementById('vochtDrank').value = '';
+        document.getElementById('vochtHoeveelheid').value = '';
+        setVochtNow();
+        setStatus('Live • lwsysteen', false);
+      }).catch(err => {
+        setStatus('Fout bij opslaan: ' + err.message, true);
+      });
+    }
+
+    function deleteVochtItem(id) {
+      if (!confirm('Deze vochtregistratie verwijderen?')) return;
+      db.ref('lw_data/Vocht/' + id).remove();
+    }
+
+    function renderVocht() {
       const selDate = document.getElementById('vochtDate').value || todayStr();
       const rows = (DB.Vocht || []).filter(r => val(r.Datum) === selDate);
-      document.getElementById('vochtDayPlaceholderInfo').textContent =
-        `Geselecteerde dag: ${selDate} (${rows.length} registraties)`;
-      document.getElementById('vochtDayPlaceholderBody').innerHTML = rows.map(r => `
+      const totalMl = rows.reduce((sum, r) => sum + (Number(r.Hoeveelheid) || 0), 0);
+      const limitMl = 1000;
+      const pct = Math.min(100, Math.round((totalMl / limitMl) * 100));
+
+      document.getElementById('vochtHeaderDate').textContent = selDate;
+      document.getElementById('vochtListDateLabel').textContent = selDate;
+      document.getElementById('vochtDayTotal').textContent = totalMl;
+      document.getElementById('vochtCountLabel').textContent = `${rows.length} registraties`;
+
+      const bar = document.getElementById('vochtProgressBar');
+      const badge = document.getElementById('vochtStatusBadge');
+      const rem = document.getElementById('vochtRemainingLabel');
+
+      bar.style.width = pct + '%';
+      if (totalMl > limitMl) {
+        bar.style.background = 'var(--g-red)';
+        badge.className = 'badge bg-red';
+        badge.textContent = 'Limiet overschreden';
+        rem.textContent = `${totalMl - limitMl} ml boven de daglimiet van ${limitMl} ml`;
+      } else if (totalMl >= 800) {
+        bar.style.background = 'var(--g-yellow)';
+        badge.className = 'badge bg-orange';
+        badge.textContent = 'Let op (bijna vol)';
+        rem.textContent = `Nog ${limitMl - totalMl} ml over van ${limitMl} ml`;
+      } else {
+        bar.style.background = 'var(--g-green)';
+        badge.className = 'badge bg-green';
+        badge.textContent = 'Binnen limiet';
+        rem.textContent = `Nog ${limitMl - totalMl} ml over van ${limitMl} ml`;
+      }
+
+      document.getElementById('vochtDayBody').innerHTML = rows.map(r => `
         <tr>
           <td>${val(r.Tijd, '-')}</td>
-          <td>${val(r.Drankje, '-')}</td>
-          <td><strong>${val(r.Hoeveelheid, '0')} ml</strong></td>
+          <td><strong>${val(r.Drankje, '-')}</strong></td>
+          <td>${val(r.Hoeveelheid, '0')} ml</td>
+          <td><button class="btn btn-red btn-sm" onclick="deleteVochtItem('${val(r.ID)}')">🗑️</button></td>
         </tr>
-      `).join('') || '<tr><td colspan="3" style="color:var(--g-muted);">Nog geen vochtinnames op deze dag. Klaar om hier de POS-invoer op te bouwen.</td></tr>';
+      `).join('') || '<tr><td colspan="4" style="color:var(--g-muted);">Nog geen vochtinnames geregistreerd op deze dag.</td></tr>';
     }
   </script>
 </body>
